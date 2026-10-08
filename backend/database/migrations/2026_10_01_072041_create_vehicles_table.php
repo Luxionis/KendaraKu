@@ -13,6 +13,12 @@ return new class extends Migration
     {
         Schema::create('vehicles', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('category_id')->constrained()->cascadeOnDelete();
+            $table->string('name');
+            $table->string('license_plate')->unique();
+            $table->decimal('daily_rate', 12, 2);
+            $table->enum('status', ['available', 'rented', 'maintenance'])->default('available');
+            $table->string('image_url')->nullable();
             $table->timestamps();
         });
     }

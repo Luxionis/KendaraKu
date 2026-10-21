@@ -57,7 +57,7 @@ export default function PaymentModal({ rental, onClose, onSubmitted }) {
     }
   }
 
-  return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Kirim bukti pembayaran" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+  return <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Kirim bukti pembayaran" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <form onSubmit={submitPayment} className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl">
       <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
         <div>

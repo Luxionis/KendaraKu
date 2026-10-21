@@ -1,5 +1,11 @@
 # React + Vite
 
+## Backend integration
+
+Set `VITE_API_BASE_URL` to the Laravel API URL (default: `http://localhost:8000/api`). Set the Laravel `FRONTEND_URL` to the frontend origin (default: `http://localhost:5173`) for CORS. The catalog loads vehicles and categories from `/vehicles` and `/categories`; checkout creates a rental through `/rentals`, and the payment dialog submits multipart form data to `/payments`.
+
+Authenticated customer requests require a Sanctum bearer token in `localStorage` under `auth_token`. The checkout sends `items` containing `vehicle_id`, `start_date`, and `end_date` for each rented unit, plus the customer's contact and pickup details in `notes`. Payment amounts are calculated by the backend; the browser only uploads the payment method and proof image.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

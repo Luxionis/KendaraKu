@@ -2,24 +2,272 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Vehicle;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    /* seeding database*/
+    public function run(): void {
+        /* admin & customer */
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@kendaraku.com'],
+            [
+                'name' => 'Administrator Kendaraku',
+                'password' => Hash::make('password123'),
+                'role' => 'admin',
+                'phone' => '08123456789',
+                'id_card_number' => '5171012345670001',
+            ]
+        );
 
-    /**
-     * Seed the application's database.
-     */
-    public function run(): void
-    {
-        // User::factory(10)->create();
+        $customer = User::firstOrCreate(
+            ['email' => 'customer@kendaraku.com'],
+            [
+                'name' => 'Pelanggan Kendaraku',
+                'password' => Hash::make('password123'),
+                'role' => 'customer',
+                'phone' => '08123456788',
+                'id_card_number' => '5171012345670002',
+            ]
+        );
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        /* seeder category vehicle (aligned w/frontend) */
+        $categories = [
+            ['name' => 'MPV', 'slug' => 'mpv', 'description' => 'Multi-Purpose Vehicles yang luas dan nyaman untuk keluarga.'], 
+            ['name' => 'SUV', 'slug' => 'suv', 'description' => 'Sport Utility Vehicles yang tangguh untuk perjalanan bisnis dan liburan.'],
+            ['name' => 'City Car', 'slug' => 'city-car', 'description' => 'Lincah, praktis, dan hemat bahan bakar di perkotaan.'],
+            ['name' => 'SUV Premium', 'slug' => 'suv-premium', 'description' => 'Sport Utility Vehicle yang tidak hanya tangguh, juga mewah dan berkelas untuk kenyamanan maksimal'],
+            ['name' => 'Minibus', 'slug' => 'minibus', 'description' => 'Kendaraan berkapasitas besar untuk perjalanan skala tinggi kemanapun dan dimanapun.'],
+        ];
+
+        /* save category & map id */
+        $categoryMap = [];
+        foreach ($categories as $cat) {
+            $created = Category::firstOrCreate(['slug' => $cat['slug']], $cat);
+            $categoryMap[$cat['name']] = $created -> id;
+        }
+
+        $vehicles = [
+            /* mpv */
+            [
+                'name'          => 'Toyota Avanza Veloz',
+                'category_id'   => $categoryMap['MPV'],
+                'license_plate' => 'DK 1420 AB',
+                'daily_rate'    => 550000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Mitsubishi Xpander',
+                'category_id'   => $categoryMap['MPV'],
+                'license_plate' => 'DK 3110 CD',
+                'daily_rate'    => 600000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Toyota Kijang Innova Reborn',
+                'category_id'   => $categoryMap['MPV'],
+                'license_plate' => 'DK 4555 EF',
+                'daily_rate'    => 750000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1617469767053-d3b523a0b982?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Suzuki Ertiga GX',
+                'category_id'   => $categoryMap['MPV'],
+                'license_plate' => 'DK 6231 JK',
+                'daily_rate'    => 500000.00,
+                'status'        => 'rented',
+                'image_url'     => 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Daihatsu All New Xenia',
+                'category_id'   => $categoryMap['MPV'],
+                'license_plate' => 'DK 8124 LM',
+                'daily_rate'    => 480000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1000&q=85',
+            ],
+
+            /* SUV */
+            [
+                'name'          => 'Honda HR-V SE',
+                'category_id'   => $categoryMap['SUV'],
+                'license_plate' => 'DK 2024 XY',
+                'daily_rate'    => 750000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Suzuki XL7 Alpha',
+                'category_id'   => $categoryMap['SUV'],
+                'license_plate' => 'DK 5882 GH',
+                'daily_rate'    => 650000.00,
+                'status'        => 'maintenance',
+                'image_url'     => 'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Hyundai Creta Prime',
+                'category_id'   => $categoryMap['SUV'],
+                'license_plate' => 'DK 3390 OP',
+                'daily_rate'    => 700000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Mitsubishi Pajero Sport Dakar',
+                'category_id'   => $categoryMap['SUV'],
+                'license_plate' => 'DK 7788 QR',
+                'daily_rate'    => 1200000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1533106497176-45ae19e68ba2?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Honda CR-V Turbo Prestige',
+                'category_id'   => $categoryMap['SUV'],
+                'license_plate' => 'DK 9911 ST',
+                'daily_rate'    => 1100000.00,
+                'status'        => 'rented',
+                'image_url'     => 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=85',
+            ],
+
+            /* city car */
+            [
+                'name'          => 'Honda Brio RS',
+                'category_id'   => $categoryMap['City Car'],
+                'license_plate' => 'DK 7712 IJ',
+                'daily_rate'    => 400000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Toyota Yaris GR Sport',
+                'category_id'   => $categoryMap['City Car'],
+                'license_plate' => 'DK 1122 UV',
+                'daily_rate'    => 550000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1619682817481-e994891cd1f5?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Toyota All New Agya GR',
+                'category_id'   => $categoryMap['City Car'],
+                'license_plate' => 'DK 4455 WX',
+                'daily_rate'    => 380000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1590362891991-f776e747a588?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Daihatsu New Sirion',
+                'category_id'   => $categoryMap['City Car'],
+                'license_plate' => 'DK 6677 YZ',
+                'daily_rate'    => 420000.00,
+                'status'        => 'rented',
+                'image_url'     => 'https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Suzuki Ignis Sport',
+                'category_id'   => $categoryMap['City Car'],
+                'license_plate' => 'DK 8810 AA',
+                'daily_rate'    => 430000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1000&q=85',
+            ],
+
+            /*SUV PREMIUM (5 Unit) */
+            [
+                'name'          => 'Toyota Fortuner 2.8 VRZ',
+                'category_id'   => $categoryMap['SUV Premium'],
+                'license_plate' => 'DK 1001 VIP',
+                'daily_rate'    => 1400000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Toyota Innova Zenix Q Hybrid',
+                'category_id'   => $categoryMap['SUV Premium'],
+                'license_plate' => 'DK 2345 BB',
+                'daily_rate'    => 1100000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1617469767053-d3b523a0b982?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Hyundai Palisade Signature AWD',
+                'category_id'   => $categoryMap['SUV Premium'],
+                'license_plate' => 'DK 6789 CC',
+                'daily_rate'    => 1800000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'BMW X5 xDrive40i M Sport',
+                'category_id'   => $categoryMap['SUV Premium'],
+                'license_plate' => 'DK 1111 DD',
+                'daily_rate'    => 2800000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Mercedes-Benz GLE 450 4MATIC',
+                'category_id'   => $categoryMap['SUV Premium'],
+                'license_plate' => 'DK 7777 EE',
+                'daily_rate'    => 3200000.00,
+                'status'        => 'maintenance',
+                'image_url'     => 'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=1000&q=85',
+            ],
+
+            /* minibus */
+            [
+                'name'          => 'Toyota HiAce Premio Luxury',
+                'category_id'   => $categoryMap['Minibus'],
+                'license_plate' => 'DK 8899 KL',
+                'daily_rate'    => 1800000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Toyota HiAce Commuter',
+                'category_id'   => $categoryMap['Minibus'],
+                'license_plate' => 'DK 9001 FF',
+                'daily_rate'    => 1300000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Isuzu Elf Microbus NLR 55',
+                'category_id'   => $categoryMap['Minibus'],
+                'license_plate' => 'DK 5500 GG',
+                'daily_rate'    => 1600000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Hyundai H-1 Royale CRDi',
+                'category_id'   => $categoryMap['Minibus'],
+                'license_plate' => 'DK 4433 HH',
+                'daily_rate'    => 1500000.00,
+                'status'        => 'rented',
+                'image_url'     => 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1000&q=85',
+            ],
+            [
+                'name'          => 'Mercedes-Benz Sprinter 315 CDI',
+                'category_id'   => $categoryMap['Minibus'],
+                'license_plate' => 'DK 9999 II',
+                'daily_rate'    => 3500000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1000&q=85',
+            ],
+        ];
+
+        /* save master data vehicle */
+        foreach ($vehicles as $vehicle) {
+            Vehicle::firstOrCreate(['license_plate' => $vehicle['license_plate']], $vehicle);
+        }
+
     }
+
 }

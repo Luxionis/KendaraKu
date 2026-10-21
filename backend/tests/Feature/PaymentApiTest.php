@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -166,6 +167,20 @@ class PaymentApiTest extends TestCase
         $this->assertSame($admin->id, $payment->fresh()->verified_by);
     }
 
+    public function test_admin_can_list_pending_payments_with_rental_and_customer_details(): void
+    {
+        $customer = $this->makeUser();
+        $admin = $this->makeUser('admin');
+        $rental = $this->makeRental($customer);
+        $this->makePayment($rental, 'dp');
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/admin/payments')
+            ->assertOk()
+            ->assertJsonPath('data.0.rental.booking_code', $rental->booking_code)
+            ->assertJsonPath('data.0.rental.user.id', $customer->id);
+    }
+
     public function test_admin_can_reject_payment_with_a_reason(): void
     {
         $customer = $this->makeUser();
@@ -191,12 +206,16 @@ class PaymentApiTest extends TestCase
 
     private function makeRental(User $user, string $status = 'pending'): Rental
     {
-        return Rental::query()->create([
+        $id = DB::table('rentals')->insertGetId([
             'booking_code' => $this->faker->unique()->bothify('BK-#####'),
             'user_id' => $user->id,
             'grand_total' => 1000,
             'status' => $status,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
+
+        return Rental::query()->findOrFail($id);
     }
 
     private function makePayment(Rental $rental, string $type): Payment

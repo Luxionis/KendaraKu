@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Models\Rental;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ class PaymentController extends Controller
 
                 abort_unless($rental->user_id === $request->user()->id, 404);
 
-                $payments = $rental->payments();
+                $payments = Payment::query()->where('rental_id', $rental->id);
                 $hasPendingPayment = (clone $payments)
                     ->where('payment_type', $validated['payment_type'])
                     ->where('status', 'pending')
@@ -110,25 +111,34 @@ class PaymentController extends Controller
         $this->ensureAdmin($request);
 
         $payments = Payment::query()
-            ->with(['rental.user'])
+            ->with('rental')
             ->where('status', 'pending')
             ->latest()
+            ->get();
+        $users = User::query()
+            ->whereKey($payments->pluck('rental.user_id')->unique())
             ->get()
-            ->map(function (Payment $payment): array {
-                $data = $this->paymentData($payment);
-                $data['rental'] = [
-                    'id' => $payment->rental->id,
-                    'booking_code' => $payment->rental->booking_code,
-                    'grand_total' => $payment->rental->grand_total,
-                    'user' => [
-                        'id' => $payment->rental->user->id,
-                        'name' => $payment->rental->user->name,
-                        'email' => $payment->rental->user->email,
-                    ],
-                ];
+            ->keyBy('id');
 
-                return $data;
-            });
+        $payments = $payments->map(function (Payment $payment) use ($users): array {
+            $data = $this->paymentData($payment);
+            $rental = $payment->rental;
+            $user = $users->get($rental->user_id);
+            abort_if($user === null, 404, 'Penyewa invoice tidak ditemukan.');
+
+            $data['rental'] = [
+                'id' => $rental->id,
+                'booking_code' => $rental->booking_code,
+                'grand_total' => $rental->grand_total,
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ],
+            ];
+
+            return $data;
+        });
 
         return response()->json(['data' => $payments]);
     }

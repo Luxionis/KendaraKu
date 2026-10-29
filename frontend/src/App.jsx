@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ArrowRight,
   CalendarDays,
@@ -9,25 +9,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  CreditCard,
-  FileText,
-  Fuel,
   Gauge,
   Info,
-  Lock,
   MapPin,
   Menu,
   MessageCircle,
-  Minus,
   Plus,
   Search,
   ShoppingBag,
-  SlidersHorizontal,
-  Sparkles,
-  Star,
   Trash2,
   Upload,
-  Users,
   X,
   Zap,
 } from 'lucide-react'
@@ -51,6 +42,7 @@ export const FLEET_DATABASE = [
     name: 'Bugatti Chiron Sport',
     brand: 'Bugatti',
     category: 'hypercar',
+    available: true,
     dailyRate: 65000000,
     hp: '1.500 HP',
     acceleration: '2.4s (0-100)',
@@ -59,7 +51,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98+)',
     seats: 2,
     plate: 'DK 1 CHR',
-    available: true,
     image: 'https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1200&q=85',
     description: 'Puncak mahakarya otomotif dunia bertenaga W16 Quad-Turbo. Eksklusivitas tanpa kompromi untuk impresi puncak di Bali.',
     specs: [['Mesin', '8.0L W16 Quad-Turbo'], ['Akselerasi', '0-100 km/h dalam 2.4 detik'], ['Kapasitas', '2 Penumpang'], ['Transmisi', 'Otomatis Dual-Clutch']],
@@ -69,6 +60,7 @@ export const FLEET_DATABASE = [
     name: 'McLaren P1 GTR Track Edition',
     brand: 'McLaren',
     category: 'hypercar',
+    available: true,
     dailyRate: 55000000,
     hp: '986 HP',
     acceleration: '2.8s (0-100)',
@@ -77,7 +69,6 @@ export const FLEET_DATABASE = [
     fuel: 'Hybrid / Petrol',
     seats: 2,
     plate: 'DK 986 P1',
-    available: true,
     image: 'https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1200&q=85',
     description: 'Kombinasi sasis serat karbon monokok dan aerodinamika Formula 1 untuk sensasi berkendara sirkuit di jalan raya.',
     specs: [['Mesin', '3.8L Twin-Turbo V8 Hybrid'], ['Sasis', 'MonoCage Carbon Fibre'], ['Bobot Kering', '1.395 kg'], ['Aero', 'DRS Active Rear Wing']],
@@ -87,6 +78,7 @@ export const FLEET_DATABASE = [
     name: 'Porsche 918 Spyder Weissach',
     brand: 'Porsche',
     category: 'hypercar',
+    available: true,
     dailyRate: 48000000,
     hp: '887 HP',
     acceleration: '2.6s (0-100)',
@@ -95,7 +87,6 @@ export const FLEET_DATABASE = [
     fuel: 'Plug-in Hybrid',
     seats: 2,
     plate: 'DK 918 PS',
-    available: true,
     image: 'https://images.unsplash.com/photo-1621135802920-133df287f89c?auto=format&fit=crop&w=1200&q=85',
     description: 'Harmoni presisi antara mesin naturally aspirated V8 4.6L dengan sepasang motor listrik bertenaga buas.',
     specs: [['Mesin', '4.6L V8 + Dual Electric Motors'], ['Penggerak', 'All-Wheel Drive'], ['Paket', 'Weissach Lightweight Carbon'], ['Top Speed', '345 km/h']],
@@ -105,6 +96,7 @@ export const FLEET_DATABASE = [
     name: 'Koenigsegg Regera Carbon Package',
     brand: 'Koenigsegg',
     category: 'hypercar',
+    available: false,
     dailyRate: 70000000,
     hp: '1.500+ HP',
     acceleration: '2.8s (0-100)',
@@ -113,7 +105,6 @@ export const FLEET_DATABASE = [
     fuel: 'E85 / Biofuel Ready',
     seats: 2,
     plate: 'DK 1 KNG',
-    available: false,
     image: 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1200&q=85',
     description: 'Megacar revolusioner berteknologi DirectDrive tanpa girboks konvensional. Simbol kasta tertinggi kemewahan jalanan.',
     specs: [['Transmisi', 'Koenigsegg Direct Drive'], ['Torsi Maksimal', '2.000 Nm'], ['Bahan Bodi', 'Pre-preg Carbon Fibre'], ['Status', 'Dalam Masa Reservasi']],
@@ -125,6 +116,7 @@ export const FLEET_DATABASE = [
     name: 'Ferrari 458 Italia GT2',
     brand: 'Ferrari',
     category: 'sportscar',
+    available: true,
     dailyRate: 15000000,
     hp: '570 HP',
     acceleration: '3.4s (0-100)',
@@ -133,7 +125,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98)',
     seats: 2,
     plate: 'DK 458 IT',
-    available: true,
     image: 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=85',
     description: 'Armada ikonik poster showcase. Raungan mesin naturally aspirated V8 9.000 RPM khas Maranello yang legendaris.',
     specs: [['Mesin', '4.5L Naturally Aspirated V8'], ['Redline', '9.000 RPM'], ['Knalpot', 'Triple Inconel Exhaust'], ['Sistem Rem', 'Brembo Carbon Ceramic']],
@@ -143,6 +134,7 @@ export const FLEET_DATABASE = [
     name: 'Porsche 911 GT3 RS (992)',
     brand: 'Porsche',
     category: 'sportscar',
+    available: true,
     dailyRate: 17500000,
     hp: '525 HP',
     acceleration: '3.2s (0-100)',
@@ -151,7 +143,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98)',
     seats: 2,
     plate: 'DK 992 RS',
-    available: true,
     image: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=85',
     description: 'Monster sirkuit berlisensi jalan raya dengan sayap active aero dan suspensi double-wishbone berteknologi balap Le Mans.',
     specs: [['Mesin', '4.0L High-Rev Boxer 6'], ['Downforce', '860 kg @ 285 km/h'], ['Transmisi', 'Short-Ratio PDK'], ['Kabin', 'Clubsport Carbon Bucket']],
@@ -161,6 +152,7 @@ export const FLEET_DATABASE = [
     name: 'Nissan GT-R R35 Nismo Edition',
     brand: 'Nissan',
     category: 'sportscar',
+    available: true,
     dailyRate: 11000000,
     hp: '600 HP',
     acceleration: '2.7s (0-100)',
@@ -169,7 +161,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98)',
     seats: 4,
     plate: 'DK 35 GTR',
-    available: true,
     image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85',
     description: 'Julukan Godzilla bertenaga Twin-Turbo VR38DETT dengan sistem penggerak cerdas ATTESA E-TS teruji di Nürburgring.',
     specs: [['Mesin', '3.8L Twin-Turbocharged V6'], ['Turbocharger', 'GT3-Spec Turbine'], ['Penggerak', 'All-Wheel Drive'], ['Kapasitas', '2+2 Penumpang']],
@@ -179,6 +170,7 @@ export const FLEET_DATABASE = [
     name: 'BMW M4 Competition Coupe M-xDrive',
     brand: 'BMW',
     category: 'sportscar',
+    available: true,
     dailyRate: 8500000,
     hp: '510 HP',
     acceleration: '3.5s (0-100)',
@@ -187,7 +179,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98)',
     seats: 4,
     plate: 'DK 444 BM',
-    available: true,
     image: 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=85',
     description: 'Performa coupe agresif beratap karbon dengan handling lincah khas divisi BMW Motorsport untuk rute pesisir Bali.',
     specs: [['Mesin', '3.0L S58 M TwinPower Turbo'], ['Penggerak', 'M xDrive (2WD RWD Mode)'], ['Atap', 'CFRP Carbon'], ['Audio', 'Harman Kardon Surround']],
@@ -199,6 +190,7 @@ export const FLEET_DATABASE = [
     name: 'Mercedes-AMG S63 E-Performance Long',
     brand: 'Mercedes-Benz',
     category: 'sedan',
+    available: true,
     dailyRate: 14000000,
     hp: '802 HP',
     acceleration: '3.3s (0-100)',
@@ -207,7 +199,6 @@ export const FLEET_DATABASE = [
     fuel: 'Hybrid / Petrol',
     seats: 4,
     plate: 'DK 63 VIP',
-    available: true,
     image: 'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=1200&q=85',
     description: 'Kabin First-Class mewah dengan suspensi udara AIRMATIC dan performa buas V8 Bi-Turbo Formula 1.',
     specs: [['Mesin', '4.0L V8 Bi-Turbo + Electric Motor'], ['Kabin', 'First-Class Chauffeur Suite'], ['Audio', 'Burmester 4D High-End Sound'], ['Suspensi', 'Active Ride Control']],
@@ -217,6 +208,7 @@ export const FLEET_DATABASE = [
     name: 'Audi RS7 Sportback Carbon Black',
     brand: 'Audi',
     category: 'sedan',
+    available: true,
     dailyRate: 10500000,
     hp: '600 HP',
     acceleration: '3.6s (0-100)',
@@ -225,7 +217,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98)',
     seats: 5,
     plate: 'DK 777 RS',
-    available: true,
     image: 'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?auto=format&fit=crop&w=1200&q=85',
     description: 'Siluet fastback dramatis berpintu frameless yang menyatukan kepraktisan 5 pintu dengan daya pacu supercar.',
     specs: [['Mesin', '4.0L TFSI Twin-Turbo V8'], ['Penggerak', 'Permanent Quattro AWD'], ['Velg', '22-inch 5-V Spoke Carbon'], ['Lampu', 'HD Matrix LED Laser Light']],
@@ -235,6 +226,7 @@ export const FLEET_DATABASE = [
     name: 'BMW M5 Competition LCI',
     brand: 'BMW',
     category: 'sedan',
+    available: true,
     dailyRate: 9500000,
     hp: '625 HP',
     acceleration: '3.3s (0-100)',
@@ -243,7 +235,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98)',
     seats: 5,
     plate: 'DK 555 BM',
-    available: true,
     image: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=85',
     description: 'Sedan bisnis bertenaga buas. Memberikan kenyamanan perjalanan jarak jauh dengan stabilitas mutlak.',
     specs: [['Mesin', '4.4L M TwinPower Turbo V8'], ['Differential', 'Active M Differential'], ['Mode Drive', '4WD / 4WD Sport / 2WD RWD'], ['Kenyamanan', 'Ventilated M Multifunction Seats']],
@@ -253,6 +244,7 @@ export const FLEET_DATABASE = [
     name: 'Lexus LS 500 Executive Takumi',
     brand: 'Lexus',
     category: 'sedan',
+    available: true,
     dailyRate: 7500000,
     hp: '415 HP',
     acceleration: '4.6s (0-100)',
@@ -261,7 +253,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 95+)',
     seats: 4,
     plate: 'DK 500 LX',
-    available: true,
     image: 'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=85',
     description: 'Kesenian kerajinan tangan khas Jepang (Takumi Craftsmanship) dengan kabin senyap kedap suara dan kursi pijat Shiatsu.',
     specs: [['Kabin', 'Ottoman Reclining Seat with Shiatsu'], ['Panel', 'Kiriko Cut Glass Trim'], ['Audio', 'Mark Levinson 23-Speaker'], ['Kenyamanan', 'Pneumatic Air Suspension']],
@@ -273,6 +264,7 @@ export const FLEET_DATABASE = [
     name: 'Ducati Panigale V4 S Corse',
     brand: 'Ducati',
     category: 'bike',
+    available: true,
     dailyRate: 3500000,
     hp: '215 HP',
     acceleration: '3.1s (0-100)',
@@ -281,7 +273,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98)',
     seats: 1,
     plate: 'DK 4444 DC',
-    available: true,
     image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=85',
     description: 'Karakter murni motor balap MotoGP. Dilengkapi winglet aerodinamis dan suspensi elektronik Öhlins Smart EC 2.0.',
     specs: [['Mesin', '1.103cc Desmosedici Stradale V4'], ['Suspensi', 'Öhlins Smart EC 2.0'], ['Bobot Basah', '195 kg'], ['Pengereman', 'Brembo Stylema Calipers']],
@@ -291,6 +282,7 @@ export const FLEET_DATABASE = [
     name: 'BMW S1000RR M-Package',
     brand: 'BMW Motorrad',
     category: 'bike',
+    available: true,
     dailyRate: 3200000,
     hp: '207 HP',
     acceleration: '3.0s (0-100)',
@@ -299,7 +291,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98)',
     seats: 1,
     plate: 'DK 1000 RR',
-    available: true,
     image: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=1200&q=85',
     description: 'Superbike Jerman berteknologi ShiftCam dengan velg karbon M-Carbon. Penguasa jalur aspal cepat dan berliku.',
     specs: [['Mesin', '999cc 4-Silinder BMW ShiftCam'], ['Velg', 'M-Carbon Wheels'], ['Elektronik', 'DTC Traction Control 6-Axis'], ['Layar', '6.5-inch TFT Connectivity']],
@@ -309,6 +300,7 @@ export const FLEET_DATABASE = [
     name: 'Kawasaki Ninja H2 Supercharged Carbon',
     brand: 'Kawasaki',
     category: 'bike',
+    available: true,
     dailyRate: 3800000,
     hp: '231 HP',
     acceleration: '2.9s (0-100)',
@@ -317,7 +309,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 98)',
     seats: 1,
     plate: 'DK 2222 H2',
-    available: true,
     image: 'https://images.unsplash.com/photo-1571188654249-7a9621147a46?auto=format&fit=crop&w=1200&q=85',
     description: 'Satu-satunya motor produksi massal di dunia dengan Supercharger induksi paksa untuk akselerasi tak tertandingi.',
     specs: [['Mesin', '998cc In-Line 4 Supercharged'], ['Turbin', 'Kawasaki Aerospace Turbine'], ['Bodi', 'Carbon Upper Cowl'], ['Finishing', 'Mirror Coated Matte Spark']],
@@ -327,6 +318,7 @@ export const FLEET_DATABASE = [
     name: 'Vespa Sei Giorni 300 HPE Special Edition',
     brand: 'Vespa',
     category: 'bike',
+    available: true,
     dailyRate: 950000,
     hp: '23.8 HP',
     acceleration: '7.8s (0-100)',
@@ -335,7 +327,6 @@ export const FLEET_DATABASE = [
     fuel: 'Bensin (RON 92+)',
     seats: 2,
     plate: 'DK 6666 VS',
-    available: true,
     image: 'https://images.unsplash.com/photo-1609630875171-b1321377ee65?auto=format&fit=crop&w=1200&q=85',
     description: 'Gaya retro legenda balap 6 hari Varese 1951 dipadu mesin modern HPE 300cc lincah untuk menyusuri Canggu & Seminyak.',
     specs: [['Mesin', '278cc High Performance Engine (HPE)'], ['Gaya', 'Faro Basso (Headlamp Spakbor)'], ['Pengereman', 'ABS Dual-Channel + ASR'], ['Kapasitas', '2 Penumpang Nyaman']],
@@ -363,30 +354,6 @@ export const ADDONS_REGISTRY = [
     description: 'Perlindungan komprehensif tanpa potongan klaim untuk bodi, kaca, dan velg.',
     pricePerDay: 250000,
     applicableCategories: ['hypercar', 'sportscar', 'sedan', 'bike'],
-  },
-]
-
-export const SERVICES_DATA = [
-  {
-    title: 'Lepas Kunci (Self-Drive)',
-    subtitle: 'Murni Kontrol Penuh',
-    description: 'Bagi antusias yang ingin mengeksplorasi tenaga mesin secara langsung. Didukung inspeksi mekanik 120-titik sebelum serah terima.',
-    features: ['Inspeksi komprehensif sebelum jalan', 'Dukungan roadside 24 jam nonstop', 'Pengantaran tepat waktu ke villa/bandara'],
-    rate: 'Mulai dari Rp 950.000 / hari',
-  },
-  {
-    title: 'Chauffeur VVIP Service',
-    subtitle: 'Kenyamanan Eksekutif Terjaga',
-    description: 'Duduk tenang dan nikmati perjalanan dengan pengemudi terlatih yang memahami rute terbaik dan mengutamakan privasi Anda.',
-    features: ['Sopir berstandar protokoler VIP', 'Memahami rute jalanan bebas macet Bali', 'Pakaian formal rapi & sopan'],
-    rate: 'Mulai dari Rp 7.500.000 / hari',
-  },
-  {
-    title: 'Track Day & Coastal Escapes',
-    subtitle: 'Rute Khusus & Pendampingan',
-    description: 'Paket sewa berpemandu untuk rute coastal touring eksotis (Uluwatu, Kintamani) atau sesi track day sirkuit dengan tim mekanik siaga.',
-    features: ['Rute terpilih aspal mulus pemandangan eksotis', 'Tim teknis mekanik mengiringi rombongan', 'Dokumentasi sinematik resolusi tinggi'],
-    rate: 'Paket VIP Sesuai Reservasi',
   },
 ]
 
@@ -693,7 +660,6 @@ function EditorialShowcasePoster({ onSelectVehicle, onAddToCart }) {
   ], [])
 
   const [currentIndex, setCurrentIndex] = useState(0)
-  const activeCar = posterUnits[currentIndex]
 
   const total = posterUnits.length
   const nextCar = () => setCurrentIndex((prev) => (prev + 1) % total)
@@ -750,7 +716,6 @@ function EditorialShowcasePoster({ onSelectVehicle, onAddToCart }) {
             const isActive = diff === 0
             const isRight = diff === 1
             const isLeft = diff === -1
-            const isBehind = Math.abs(diff) >= 2
 
             // Positional classes based on circular offset
             let positionClasses = 'scale-[0.7] opacity-0 pointer-events-none z-0'
@@ -1205,7 +1170,7 @@ function MultiItemCartDrawer({
   if (!isOpen) return null
 
   // Financial calculations
-  const { subtotal, addonsTotal, discountTotal, grandTotal, dpAmount } = cart.reduce(
+  const { subtotal, addonsTotal, discountTotal } = cart.reduce(
     (acc, item) => {
       const days = durationInDays(item.startDate, item.endDate)
       const basePrice = item.vehicle.dailyRate * days
@@ -1615,7 +1580,7 @@ function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) 
 
   const grandTotal = Math.max(0, subtotal - discountTotal + addonsTotal)
   const dpAmount = Math.round(grandTotal * 0.3)
-  const bookingCode = useMemo(() => `KK-SP-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${Math.floor(100 + Math.random() * 900)}`, [])
+  const [bookingCode] = useState(() => `KK-SP-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${Math.floor(100 + Math.random() * 900)}`)
 
   if (!isOpen) return null
 
@@ -2256,10 +2221,6 @@ function HowToRentAndFAQ() {
 
 // --- 3.12 MINIMALIST EDITORIAL FOOTER (BESPOKE ATELIER FINALE) ---
 function Footer() {
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
   return (
     <footer className="relative overflow-hidden border-t border-white/[0.08] bg-[#07080A] pt-20 pb-12 text-[#9DA1AD]">
       {/* Subtle Ambient Radial Lighting */}

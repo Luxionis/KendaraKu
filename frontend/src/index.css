@@ -1,3 +1,13 @@
+/**
+ * =============================================================================
+ * KENDARAKU — HIGH-END AUTOMOTIVE ATELIER GLOBAL STYLESHEET
+ * =============================================================================
+ * Menggunakan Tailwind CSS v4 dengan konfigurasi tipografi bertingkat:
+ * - font-display   : 'Syne' (Header tajam, display angka kecepatan, judul armada)
+ * - font-editorial : 'Instrument Serif' (Aksen editorial gaya hidup mewah)
+ * - font-telemetry : 'Space Grotesk' (Data teknis mesin, HP, RPM, monospaced data)
+ * - font-default   : 'Plus Jakarta Sans' (Body copy & interface data)
+ */
 @import "tailwindcss";
 
 :root {

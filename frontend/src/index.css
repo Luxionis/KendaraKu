@@ -74,22 +74,3 @@ button:disabled {
   background: #D90429;
 }
 
-/* Custom scrollbar for dark luxury theme */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #0B0C0E;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #1C1D21;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #D90429;
-}
-

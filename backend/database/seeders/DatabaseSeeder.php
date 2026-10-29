@@ -37,11 +37,17 @@ class DatabaseSeeder extends Seeder
 
         /* seeder category vehicle (aligned w/frontend) */
         $categories = [
-            ['name' => 'MPV', 'slug' => 'mpv', 'description' => 'Multi-Purpose Vehicles yang luas dan nyaman untuk keluarga.'], 
+            /* Kategori standar armada Bali */
+            ['name' => 'MPV', 'slug' => 'mpv', 'description' => 'Multi-Purpose Vehicles yang luas dan nyaman untuk keluarga.'],
             ['name' => 'SUV', 'slug' => 'suv', 'description' => 'Sport Utility Vehicles yang tangguh untuk perjalanan bisnis dan liburan.'],
             ['name' => 'City Car', 'slug' => 'city-car', 'description' => 'Lincah, praktis, dan hemat bahan bakar di perkotaan.'],
-            ['name' => 'SUV Premium', 'slug' => 'suv-premium', 'description' => 'Sport Utility Vehicle yang tidak hanya tangguh, juga mewah dan berkelas untuk kenyamanan maksimal'],
+            ['name' => 'SUV Premium', 'slug' => 'suv-premium', 'description' => 'Sport Utility Vehicle yang tidak hanya tangguh, juga mewah dan berkelas untuk kenyamanan maksimal.'],
             ['name' => 'Minibus', 'slug' => 'minibus', 'description' => 'Kendaraan berkapasitas besar untuk perjalanan skala tinggi kemanapun dan dimanapun.'],
+            /* Kategori luxury / high-performance (aligned w/ frontend FE) */
+            ['name' => 'Hyper Car', 'slug' => 'hypercar', 'description' => 'Kendaraan hypercar berperforma ekstrem — puncak rekayasa otomotif dunia.'],
+            ['name' => 'Sports Car', 'slug' => 'sportscar', 'description' => 'Mobil sport bertenaga tinggi untuk pengalaman berkendara terbaik di Bali.'],
+            ['name' => 'Executive Sedan', 'slug' => 'sedan', 'description' => 'Sedan eksekutif kelas chauffeur untuk perjalanan bisnis dan VIP.'],
+            ['name' => 'Superbike & Scooter', 'slug' => 'bike', 'description' => 'Motor performa tinggi dan skuter premium untuk eksplorasi Bali.'],
         ];
 
         /* save category & map id */
@@ -260,6 +266,142 @@ class DatabaseSeeder extends Seeder
                 'daily_rate'    => 3500000.00,
                 'status'        => 'available',
                 'image_url'     => 'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1000&q=85',
+            ],
+
+            /* HYPER CAR (4 Unit) */
+            [
+                'name'          => 'Bugatti Chiron Sport',
+                'category_id'   => $categoryMap['Hyper Car'],
+                'license_plate' => 'DK 1 CHR',
+                'daily_rate'    => 65000000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'McLaren P1 GTR Track Edition',
+                'category_id'   => $categoryMap['Hyper Car'],
+                'license_plate' => 'DK 986 P1',
+                'daily_rate'    => 55000000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'Porsche 918 Spyder Weissach',
+                'category_id'   => $categoryMap['Hyper Car'],
+                'license_plate' => 'DK 918 PS',
+                'daily_rate'    => 48000000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1621135802920-133df287f89c?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'Koenigsegg Regera Carbon Package',
+                'category_id'   => $categoryMap['Hyper Car'],
+                'license_plate' => 'DK 1 KNG',
+                'daily_rate'    => 70000000.00,
+                'status'        => 'rented',
+                'image_url'     => 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1200&q=85',
+            ],
+
+            /* SPORTS CAR (4 Unit) */
+            [
+                'name'          => 'Ferrari 458 Italia GT2',
+                'category_id'   => $categoryMap['Sports Car'],
+                'license_plate' => 'DK 458 IT',
+                'daily_rate'    => 15000000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'Porsche 911 GT3 RS (992)',
+                'category_id'   => $categoryMap['Sports Car'],
+                'license_plate' => 'DK 992 RS',
+                'daily_rate'    => 17500000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'Nissan GT-R R35 Nismo Edition',
+                'category_id'   => $categoryMap['Sports Car'],
+                'license_plate' => 'DK 35 GTR',
+                'daily_rate'    => 11000000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'BMW M4 Competition Coupe M-xDrive',
+                'category_id'   => $categoryMap['Sports Car'],
+                'license_plate' => 'DK 444 BM',
+                'daily_rate'    => 8500000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=85',
+            ],
+
+            /* EXECUTIVE SEDAN (4 Unit) */
+            [
+                'name'          => 'Mercedes-AMG S63 E-Performance Long',
+                'category_id'   => $categoryMap['Executive Sedan'],
+                'license_plate' => 'DK 63 VIP',
+                'daily_rate'    => 14000000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'Audi RS7 Sportback Carbon Black',
+                'category_id'   => $categoryMap['Executive Sedan'],
+                'license_plate' => 'DK 777 RS',
+                'daily_rate'    => 10500000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'BMW M5 Competition LCI',
+                'category_id'   => $categoryMap['Executive Sedan'],
+                'license_plate' => 'DK 555 BM',
+                'daily_rate'    => 9500000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'Lexus LS 500 Executive Takumi',
+                'category_id'   => $categoryMap['Executive Sedan'],
+                'license_plate' => 'DK 500 LX',
+                'daily_rate'    => 7500000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=85',
+            ],
+
+            /* SUPERBIKE & SCOOTER (4 Unit) */
+            [
+                'name'          => 'Ducati Panigale V4 S Corse',
+                'category_id'   => $categoryMap['Superbike & Scooter'],
+                'license_plate' => 'DK 4444 DC',
+                'daily_rate'    => 3500000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'BMW S1000RR M-Package',
+                'category_id'   => $categoryMap['Superbike & Scooter'],
+                'license_plate' => 'DK 1000 RR',
+                'daily_rate'    => 3200000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'Kawasaki Ninja H2 Supercharged Carbon',
+                'category_id'   => $categoryMap['Superbike & Scooter'],
+                'license_plate' => 'DK 2222 H2',
+                'daily_rate'    => 3800000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1571188654249-7a9621147a46?auto=format&fit=crop&w=1200&q=85',
+            ],
+            [
+                'name'          => 'Vespa Sei Giorni 300 HPE Special Edition',
+                'category_id'   => $categoryMap['Superbike & Scooter'],
+                'license_plate' => 'DK 6666 VS',
+                'daily_rate'    => 950000.00,
+                'status'        => 'available',
+                'image_url'     => 'https://images.unsplash.com/photo-1609630875171-b1321377ee65?auto=format&fit=crop&w=1200&q=85',
             ],
         ];
 

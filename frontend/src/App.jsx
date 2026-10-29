@@ -1,4 +1,46 @@
-import { useMemo, useState } from 'react'
+/**
+ * =============================================================================
+ * KENDARAKU — HIGH-END AUTOMOTIVE RENTAL PLATFORM (FRONTEND CLIENT)
+ * =============================================================================
+ * Platform Single-Page Application (SPA) untuk penyewaan mobil mewah & superbike di Bali.
+ * Dibangun menggunakan React 19, Tailwind CSS v4, dan Lucide React.
+ *
+ * DAFTAR ISI FILE (TABLE OF CONTENTS):
+ * -----------------------------------------------------------------------------
+ * 1. DATA MASTER & REGISTRI STATIS
+ *    - CATEGORIES       : Daftar kategori kendaraan untuk filter katalog
+ *    - FLEET_DATABASE   : Koleksi 16 unit armada unggulan (akan diganti API GET /api/vehicles)
+ *    - ADDONS_REGISTRY  : Opsi add-on layanan sewa tambahan (Chauffeur, Gear, Asuransi)
+ *    - FAQS_DATA        : Data tanya jawab seputar syarat & ketentuan sewa
+ *
+ * 2. FUNGSI UTILITAS & HELPER
+ *    - formatRupiah     : Format angka nominal ke mata uang Rupiah
+ *    - dateString       : Format objek Date JS ke string ISO (YYYY-MM-DD)
+ *    - today            : Mendapatkan tanggal hari ini (YYYY-MM-DD)
+ *    - futureDate       : Menghitung tanggal di masa depan (n hari dari hari ini)
+ *    - durationInDays   : Menghitung selisih durasi sewa dalam satuan hari
+ *
+ * 3. KOMPONEN UI INTERFACE:
+ *    - 3.1 FloatingNavbar          : Navigasi kapsul melayang dengan counter keranjang
+ *    - 3.2 HeroSection             : Banner pembuka dengan konsol reservasi instan
+ *    - 3.3 EditorialShowcasePoster : 3D Revolving Overslide Carousel armada unggulan
+ *    - 3.4 FleetCatalog            : Katalog lengkap armada dengan filter & live search
+ *    - 3.5 VehicleDetailModal      : Modal dialog inspeksi spesifikasi teknis unit
+ *    - 3.6 MultiItemCartDrawer     : Slide-over drawer keranjang sewa multi-armada
+ *    - 3.7 QuickAuthModal          : Modal autentikasi/login cepat customer
+ *    - 3.8 PaymentPreviewModal     : Modal invoice DP 30% dan simulasi pembayaran
+ *    - 3.9 ServicesSection         : Pilar layanan gaya hidup eksklusif KendaraKu
+ *    - 3.10 HeritageMetrics        : Metrik keunggulan operasional & standar APM
+ *    - 3.11 HowToRentAndFAQ        : Panduan alur 4 tahap sewa dan accordion FAQ
+ *    - 3.12 Footer                 : Footer atelier dengan banner callout concierge
+ *
+ * 4. KOMPONEN INDUK APLIKASI:
+ *    - App (default export)        : State orchestrator (Cart, Auth, Filter, Toast)
+ * =============================================================================
+ */
+
+import { useEffect, useMemo, useState } from 'react'
+import api from './api/axios'
 import {
   ArrowRight,
   CalendarDays,
@@ -24,17 +66,31 @@ import {
 } from 'lucide-react'
 
 // =============================================================================
-// 1. DATA COLLECTIONS & CONSTANTS (FE-PRD.md & DESIGN.md)
+// 1. DATA MASTER & REGISTRI STATIS
+// Catatan untuk Contributor:
+// CATEGORIES & FLEET_DATABASE di bawah ini adalah DATA FALLBACK (hardcode).
+// Saat koneksi ke backend Laravel berhasil, data ini digantikan oleh respons API:
+//   GET /api/categories  →  mengisi tab filter kategori
+//   GET /api/vehicles    →  mengisi katalog armada
+// Field enrichment (hp, acceleration, topSpeed, dll.) tetap dari data lokal ini
+// karena field tersebut belum ada di schema tabel vehicles backend.
 // =============================================================================
 
+/* Registri kategori armada untuk tab filter katalog (FALLBACK — diganti oleh GET /api/categories) */
 export const CATEGORIES = [
   { id: 'all', name: 'Semua Armada', tag: 'Full Roster' },
   { id: 'hypercar', name: 'Hyper Car', tag: '1000+ HP Apex' },
   { id: 'sportscar', name: 'Sports Car', tag: 'Track & Sprint' },
   { id: 'sedan', name: 'Executive Sedan', tag: 'Chauffeur Class' },
   { id: 'bike', name: 'Superbike & Scooter', tag: 'Two-Wheel Thrill' },
+  { id: 'mpv', name: 'MPV', tag: 'Family Comfort' },
+  { id: 'suv', name: 'SUV', tag: 'Adventure Ready' },
+  { id: 'city-car', name: 'City Car', tag: 'Urban Explorer' },
+  { id: 'suv-premium', name: 'SUV Premium', tag: 'Prestige Class' },
+  { id: 'minibus', name: 'Minibus', tag: 'Group Travel' },
 ]
 
+/* Database armada kendaraan utama KendaraKu */
 export const FLEET_DATABASE = [
   // --- 1. HYPER CAR ---
   {
@@ -333,6 +389,7 @@ export const FLEET_DATABASE = [
   },
 ]
 
+/* Registri opsi layanan tambahan (Add-ons) yang dapat dipilih di keranjang sewa */
 export const ADDONS_REGISTRY = [
   {
     id: 'addon-driver',
@@ -357,6 +414,7 @@ export const ADDONS_REGISTRY = [
   },
 ]
 
+/* Registri data tanya jawab FAQ seputar persyaratan & alur sewa KendaraKu */
 export const FAQS_DATA = [
   ['Apa syarat utama untuk menyewa supercar / motor performa tinggi di KendaraKu?', 'Penyewa wajib memiliki SIM A / SIM C aktif, identitas diri resmi (KTP / Paspor), serta menyelesaikan proses verifikasi identitas instan dan penempatan deposit jaminan sebelum serah terima unit.'],
   ['Bagaimana skema pembayaran uang muka (DP 30%) dan pelunasannya?', 'Untuk mengamankan jadwal sewa, Anda cukup membayar Down Payment (DP) sebesar 30% dari total nilai transaksi. Pelunasan sisa 70% dapat dilakukan saat unit diserahterimakan di lokasi penjemputan.'],
@@ -366,24 +424,52 @@ export const FAQS_DATA = [
 ]
 
 // =============================================================================
-// 2. HELPER UTILITIES
+// 2. HELPER UTILITIES (FUNGSI PENDUKUNG MATEMATIKA & FORMATTING TANGGAL)
 // =============================================================================
 
+/* Function formatRupiah:
+ * Mengonversi angka integer nominal menjadi format mata uang Rupiah Indonesia (IDR).
+ * Contoh: 65000000 -> "Rp 65.000.000"
+ */
 export const formatRupiah = (amount) => `Rp ${new Intl.NumberFormat('id-ID').format(amount)}`
+
+/* Function dateString:
+ * Mengonversi objek Date bawaan JavaScript menjadi string ISO tanggal "YYYY-MM-DD".
+ */
 export const dateString = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+/* Function today:
+ * Mengambil tanggal hari ini dalam format string "YYYY-MM-DD".
+ */
 export const today = () => dateString(new Date())
+
+/* Function futureDate:
+ * Menghitung tanggal di masa depan (hari ini + n hari).
+ * Berguna untuk menetapkan default tanggal sewa di form pemesanan instan.
+ */
 export const futureDate = (days) => {
   const date = new Date()
   date.setDate(date.getDate() + days)
   return dateString(date)
 }
+
+/* Function durationInDays:
+ * Menghitung selisih durasi sewa antara tanggal mulai (start) dan selesai (end) dalam satuan hari.
+ * Logic: Selisih timestamp milidetik dibagi 86.400.000 (1 hari), dibulatkan ke atas (Math.ceil),
+ * dan diproteksi minimal bernilai 1 hari (Math.max).
+ */
 export const durationInDays = (start, end) => Math.max(1, Math.ceil((new Date(`${end}T00:00:00`) - new Date(`${start}T00:00:00`)) / 86400000))
 
 // =============================================================================
-// 3. COMPONENT IMPLEMENTATIONS
+// 3. IMPLEMENTASI KOMPONEN UI ANTARMUKA
 // =============================================================================
 
-// --- 3.1 FLOATING CAPSULE NAVBAR (BESPOKE AUTOMOTIVE ELEGANCE) ---
+/* =============================================================================
+ * 3.1 FLOATING NAVBAR (NAVIGASI KAPSUL MELAYANG)
+ * Komponen ini untuk: Header navigasi utama bertema luxury glassmorphism (sticky).
+ * Berisi identitas brand KendaraKu, tautan anchor scroll halus, indikator counter
+ * keranjang armada, dan tombol pembuka modal login/status pengguna.
+ * ============================================================================= */
 function FloatingNavbar({ cartCount, onOpenCart, user, onOpenAuth }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const links = [
@@ -394,6 +480,10 @@ function FloatingNavbar({ cartCount, onOpenCart, user, onOpenAuth }) {
     ['FAQ', 'faq'],
   ]
 
+  /* Function scrollTo:
+   * Melakukan scroll halus (smooth scroll) ke elemen section target berdasarkan ID,
+   * serta otomatis menutup menu drawer mobile jika sedang dalam keadaan terbuka.
+   */
   const scrollTo = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
     setMobileMenuOpen(false)
@@ -512,8 +602,18 @@ function FloatingNavbar({ cartCount, onOpenCart, user, onOpenAuth }) {
   )
 }
 
-// --- 3.2 HERO SECTION ---
-function HeroSection({ globalDates, setGlobalDates, onSearchCategory }) {
+/* =============================================================================
+ * 3.2 HERO SECTION (BANNER UTAMA & KONSOL RESERVASI CEPAT)
+ * Komponen ini untuk: Bagian visual pembuka berisikan headline filosofi brand,
+ * ringkasan penawaran, serta panel formulir reservasi instan untuk memilih
+ * tanggal pengambilan/pengembalian armada dan filter kategori cepat.
+ * ============================================================================= */
+function HeroSection({
+  globalDates,
+  setGlobalDates,
+  onSearchCategory,
+  categories = CATEGORIES,
+}) {
   const [selectedCat, setSelectedCat] = useState('all')
 
   return (
@@ -606,8 +706,8 @@ function HeroSection({ globalDates, setGlobalDates, onSearchCategory }) {
               <span className="text-[11px] font-mono uppercase tracking-wider text-[#9DA1AD]">
                 Kategori Pilihan
               </span>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {CATEGORIES.filter((c) => c.id !== 'all').map((cat) => (
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 max-h-40 overflow-y-auto pr-1">
+                {categories.filter((c) => c.id !== 'all').map((cat) => (
                   <button
                     key={cat.id}
                     onClick={() => setSelectedCat(cat.id)}
@@ -648,10 +748,14 @@ function HeroSection({ globalDates, setGlobalDates, onSearchCategory }) {
   )
 }
 
-// --- 3.3 EDITORIAL SHOWCASE POSTER ---
-// --- 3.3 EDITORIAL SHOWCASE POSTER (REVOLVING OVERSLIDE STAGE) ---
+/* =============================================================================
+ * 3.3 EDITORIAL SHOWCASE POSTER (REVOLVING OVERSLIDE 3D CAROUSEL)
+ * Komponen ini untuk: Panggung interaktif showcase armada unggulan (flagship) dengan
+ * efek Revolving Overslide 3D multi-card carousel dan kontrol tombol overlay kiri-kanan.
+ * Menampilkan 4 unit mahakarya dari masing-masing kategori disiplin.
+ * ============================================================================= */
 function EditorialShowcasePoster({ onSelectVehicle, onAddToCart }) {
-  // 4 iconic flagship vehicles from the 4 distinct disciplines
+  // 4 unit armada representatif dari database utama
   const posterUnits = useMemo(() => [
     FLEET_DATABASE.find((v) => v.id === 'sc-1') || FLEET_DATABASE[4], // Ferrari 458 Italia GT2
     FLEET_DATABASE.find((v) => v.id === 'hc-1') || FLEET_DATABASE[0], // Bugatti Chiron Sport
@@ -662,10 +766,22 @@ function EditorialShowcasePoster({ onSelectVehicle, onAddToCart }) {
   const [currentIndex, setCurrentIndex] = useState(0)
 
   const total = posterUnits.length
+
+  /* Function nextCar & prevCar:
+   * Menggeser index kartu aktif secara sirkular berulang (loop modulo)
+   * ke arah maju (next) atau mundur (prev).
+   */
   const nextCar = () => setCurrentIndex((prev) => (prev + 1) % total)
   const prevCar = () => setCurrentIndex((prev) => (prev - 1 + total) % total)
 
-  // Circular offset calculation for Revolving Overslide
+  /* Function getOffset:
+   * Menghitung posisi jarak relatif sirkular antara kartu index ke-idx dengan unit aktif.
+   * Nilai offset:
+   *   0  -> Kartu utama (posisi tengah, skala 100%, z-index 30, opacity penuh)
+   *   1  -> Kartu kanan (geser ke kanan, skala 84%, z-index 10, opacity 45%)
+   *  -1  -> Kartu kiri (geser ke kiri, skala 84%, z-index 10, opacity 45%)
+   *  >=2 -> Kartu belakang (tersembunyi)
+   */
   const getOffset = (idx) => {
     let diff = (idx - currentIndex) % total
     if (diff > total / 2) diff -= total
@@ -852,7 +968,16 @@ function EditorialShowcasePoster({ onSelectVehicle, onAddToCart }) {
   )
 }
 
-// --- 3.4 FLEET CATALOG GRID ---
+/* =============================================================================
+ * 3.4 FLEET CATALOG GRID (KATALOG LENGKAP & PENCARIAN REAL-TIME)
+ * Komponen ini untuk: Menampilkan seluruh daftar armada kendaraan yang dapat disewa.
+ * Dilengkapi fitur:
+ * - Filter kategori armada (Semua, Hypercar, Sportscar, Sedan, Bike).
+ * - Live search pencarian instan nama model atau merk kendaraan.
+ * - Kartu spesifikasi teknis (output HP, akselerasi, top speed, transmisi).
+ * - Indikator ketersediaan unit ("TERSEDIA" / "DIRESERVASI").
+ * - Aksi sewa instan langsung ke keranjang atau buka modal detail teknis.
+ * ============================================================================= */
 function FleetCatalog({
   activeCategory,
   onCategoryChange,
@@ -860,17 +985,26 @@ function FleetCatalog({
   onSearchChange,
   onSelectVehicle,
   onAddToCart,
+  vehicles,
+  categories,
+  isLoading,
+  apiError,
 }) {
+  /* Logic filteredVehicles:
+   * Melakukan penyaringan ganda terhadap daftar armada (dari API atau fallback lokal) berdasarkan:
+   * 1. Kategori aktif (activeCategory === 'all' atau cocok dengan car.category/slug).
+   * 2. Kata kunci pencarian nama atau brand kendaraan secara case-insensitive.
+   */
   const filteredVehicles = useMemo(() => {
-    return FLEET_DATABASE.filter((car) => {
+    return vehicles.filter((car) => {
       const matchCat = activeCategory === 'all' || car.category === activeCategory
       const matchQuery =
         searchQuery.trim() === '' ||
         car.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        car.brand.toLowerCase().includes(searchQuery.toLowerCase())
+        (car.brand || '').toLowerCase().includes(searchQuery.toLowerCase())
       return matchCat && matchQuery
     })
-  }, [activeCategory, searchQuery])
+  }, [vehicles, activeCategory, searchQuery])
 
   return (
     <section id="katalog" className="scroll-mt-24 py-16 sm:py-24">
@@ -892,7 +1026,7 @@ function FleetCatalog({
         <div className="mt-8 flex flex-col gap-4 border-y border-white/10 py-5 sm:flex-row sm:items-center sm:justify-between">
           {/* Category Tabs */}
           <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => onCategoryChange(cat.id)}
@@ -922,7 +1056,22 @@ function FleetCatalog({
 
         {/* Fleet Grid */}
         <div className="mt-8">
-          {filteredVehicles.length > 0 ? (
+          {/* Banner fallback jika API tidak tersedia */}
+          {apiError && (
+            <div className="mb-6 flex items-center gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-xs text-amber-400">
+              <Info size={15} />
+              <span>{apiError} Data akan diperbarui saat server aktif.</span>
+            </div>
+          )}
+
+          {/* Skeleton loading */}
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="h-80 animate-pulse rounded-2xl border border-white/5 bg-[#141416]" />
+              ))}
+            </div>
+          ) : filteredVehicles.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredVehicles.map((car) => (
                 <article
@@ -1037,7 +1186,16 @@ function FleetCatalog({
   )
 }
 
-// --- 3.5 VEHICLE DETAIL MODAL ---
+/* =============================================================================
+ * 3.5 VEHICLE DETAIL MODAL (INSPEKSI SPESIFIKASI MENDALAM)
+ * Komponen ini untuk: Modal dialog rincian teknis unit armada yang dipilih pengguna.
+ * Fitur & Informasi:
+ * - Pratinjau foto resolusi tinggi.
+ * - Chip metrik performa (Tenaga Puncak HP & Akselerasi 0-100 km/h).
+ * - Matriks teknis OEM dari APM resmi (mesin, transmisi, knalpot, sasis).
+ * - Panduan diskon durasi sewa bertingkat (>= 3 hari 10%, >= 7 hari 20%).
+ * - Tombol aksi tambah unit ke keranjang belanja armada.
+ * ============================================================================= */
 function VehicleDetailModal({ vehicle, onClose, onAddToCart }) {
   if (!vehicle) return null
 
@@ -1125,7 +1283,7 @@ function VehicleDetailModal({ vehicle, onClose, onAddToCart }) {
                 <span className="font-bold">Keuntungan Sewa Berdurasi:</span>
               </div>
               <p className="mt-1 text-[11px] text-[#9DA1AD]">
-                Sewa $\ge$ 3 hari mendapatkan diskon 10%, dan sewa $\ge$ 7 hari mendapatkan diskon spesial 20% langsung di keranjang.
+                Sewa ≥ 3 hari mendapatkan diskon 10%, dan sewa ≥ 7 hari mendapatkan diskon spesial 20% langsung di keranjang.
               </p>
             </div>
           </div>
@@ -1157,7 +1315,17 @@ function VehicleDetailModal({ vehicle, onClose, onAddToCart }) {
   )
 }
 
-// --- 3.6 MULTI-ITEM CART DRAWER (MODE OPERATE) ---
+/* =============================================================================
+ * 3.6 MULTI-ITEM CART DRAWER (DRAWER KERANJANG MULTI-ARMADA)
+ * Komponen ini untuk: Panel geser (slide-over) sisi kanan yang menampilkan daftar
+ * armada sewa yang dipilih oleh customer beserta kalkulasi keuangan instan.
+ * Kemampuan Utama:
+ * - Menampilkan seluruh unit yang dipilih dalam satu invoice terpadu.
+ * - Modifikasi tanggal sewa (start & end date) per kendaraan secara mandiri.
+ * - Pemilihan add-on layanan opsional (Chauffeur VVIP, Gear Set Balap, Zero Waiver).
+ * - Perhitungan otomatis diskon durasi (10% jika >= 3 hari, 20% jika >= 7 hari).
+ * - Kalkulasi Down Payment (DP 30%) dan sisa pelunasan 70%.
+ * ============================================================================= */
 function MultiItemCartDrawer({
   isOpen,
   onClose,
@@ -1169,15 +1337,18 @@ function MultiItemCartDrawer({
 }) {
   if (!isOpen) return null
 
-  // Financial calculations
+  /* Logic Kalkulasi Finansial Keranjang:
+   * Menghitung subtotal tarif dasar, total diskon durasi bertingkat,
+   * serta total add-on per hari yang dipilih customer.
+   */
   const { subtotal, addonsTotal, discountTotal } = cart.reduce(
     (acc, item) => {
       const days = durationInDays(item.startDate, item.endDate)
       const basePrice = item.vehicle.dailyRate * days
-      // 10% discount for >= 3 days, 20% discount for >= 7 days
+      // Diskon otomatis: 10% untuk sewa >= 3 hari, 20% untuk sewa >= 7 hari
       const discount = days >= 7 ? basePrice * 0.2 : days >= 3 ? basePrice * 0.1 : 0
 
-      // Addons calculation
+      // Akumulasi harga layanan tambahan yang dipilih per unit
       const itemAddons = item.selectedAddons.reduce((sum, addonId) => {
         const addon = ADDONS_REGISTRY.find((a) => a.id === addonId)
         return sum + (addon ? addon.pricePerDay * days : 0)
@@ -1191,7 +1362,9 @@ function MultiItemCartDrawer({
     { subtotal: 0, addonsTotal: 0, discountTotal: 0 },
   )
 
+  // Total akhir yang harus dibayar (tidak boleh negatif)
   const finalGrandTotal = Math.max(0, subtotal - discountTotal + addonsTotal)
+  // Uang muka wajib 30% dari grand total transaksi
   const finalDp = Math.round(finalGrandTotal * 0.3)
 
   return (
@@ -1433,13 +1606,22 @@ function MultiItemCartDrawer({
   )
 }
 
-// --- 3.7 QUICK AUTH MODAL (INLINE MODAL GATE) ---
+/* =============================================================================
+ * 3.7 QUICK AUTH MODAL (MODAL IDENTITAS PEMESAN CEPAT)
+ * Komponen ini untuk: Formulir input identitas penyewa (nama, WhatsApp, email).
+ * Digunakan sebagai gate sebelum pembayaran jika user belum login,
+ * sehingga transaksi dapat tercatat atas nama customer yang valid.
+ * ============================================================================= */
 function QuickAuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [form, setForm] = useState({ name: '', phone: '', email: '' })
   const [error, setError] = useState('')
 
   if (!isOpen) return null
 
+  /* Function handleSubmit:
+   * Memvalidasi input formulir (nama tidak boleh kosong, no HP diawali 08, format email).
+   * Jika valid, memicu callback onAuthSuccess untuk memperbarui state user di root App.
+   */
   const handleSubmit = (e) => {
     e.preventDefault()
     setError('')
@@ -1553,14 +1735,22 @@ function QuickAuthModal({ isOpen, onClose, onAuthSuccess }) {
   )
 }
 
-// --- 3.8 PAYMENT PREVIEW MODAL (DP 30% & RECEIPT UPLOAD SIMULATION) ---
+/* =============================================================================
+ * 3.8 PAYMENT PREVIEW MODAL (INVOICE DP 30% & INSTRUKSI PEMBAYARAN)
+ * Komponen ini untuk: Modal faktur tagihan dan konfirmasi uang muka pemesanan.
+ * Alur Proses:
+ * - Menghasilkan kode booking unik format 'KK-SP-YYYYMM-XXX'.
+ * - Memilih metode transfer: BCA Virtual Account, Mandiri, QRIS, atau Kartu Kredit.
+ * - Opsi simulasi upload bukti transfer pembayaran DP 30%.
+ * - Menampilkan status pemesanan berhasil beserta rekap detail transaksi.
+ * ============================================================================= */
 function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) {
   const [method, setMethod] = useState('bca')
   const [proofFile, setProofFile] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [bookingResult, setBookingResult] = useState(null)
 
-  // Compute Grand Total & DP 30%
+  // Perhitungan Grand Total & DP 30%
   const { subtotal, addonsTotal, discountTotal } = cart.reduce(
     (acc, item) => {
       const days = durationInDays(item.startDate, item.endDate)
@@ -1584,6 +1774,11 @@ function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) 
 
   if (!isOpen) return null
 
+  /* Function handleConfirmPayment:
+   * Menangani submit pembayaran DP. Mensimulasikan jeda request jaringan perbankan (1 detik),
+   * menyusun objek hasil booking transaksi, memicu callback onPaymentSuccess,
+   * dan menampilkan kartu konfirmasi sukses di dalam modal.
+   */
   const handleConfirmPayment = (e) => {
     e.preventDefault()
     setIsSubmitting(true)
@@ -1759,7 +1954,13 @@ function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) 
   )
 }
 
-// --- 3.9 SERVICES SECTION (IMPECCABLE EDITORIAL MAGAZINE SPREAD) ---
+/* =============================================================================
+ * 3.9 SERVICES SECTION (PILAR LAYANAN & PENGALAMAN EKSKLUSIF)
+ * Komponen ini untuk: Menampilkan 3 disiplin layanan utama KendaraKu:
+ * 1. Lepas Kunci (Self-Drive Experience): Inspeksi 120-titik, unlimited coastal.
+ * 2. Chauffeur VVIP Concierge: Sopir protokoler, NDA kerahasiaan, rute bebas macet.
+ * 3. Track Day & Coastal Touring: Rute panorama Uluwatu/Kintamani & mekanik siaga.
+ * ============================================================================= */
 function ServicesSection() {
   const chapters = [
     {
@@ -1923,7 +2124,14 @@ function ServicesSection() {
   )
 }
 
-// --- 3.10 HERITAGE METRICS & OPERATIONAL TELEMETRY ---
+/* =============================================================================
+ * 3.10 HERITAGE METRICS & OPERATIONAL TELEMETRY (STANDAR APM & KREDIBILITAS)
+ * Komponen ini untuk: Menampilkan metrik jaminan operasional armada di Bali:
+ * - 100% Sertifikasi resmi APM (zero cannibalized parts).
+ * - 24/7 Bali Rapid Squad (unit servis mobile darurat & towing hidrolik).
+ * - 15 Menit respon darurat di wilayah Denpasar/Badung.
+ * - Tab switcher interaktif untuk membaca spesifikasi telemetri diagnostik.
+ * ============================================================================= */
 function HeritageMetrics() {
   const [activeMetric, setActiveMetric] = useState(0)
 
@@ -2082,9 +2290,25 @@ function HeritageMetrics() {
   )
 }
 
-// --- 3.11 SEAMLESS CONCIERGE PROTOCOL & EDITORIAL FAQ ---
+/* =============================================================================
+ * 3.11 HOW TO RENT & FAQ (ALUR SEWA PROTOKOLER & TANYA JAWAB)
+ * Komponen ini untuk: Panduan 4 tahap mudah penyewaan armada:
+ * 1. Pilih & Kurasi Armada Impian
+ * 2. Verifikasi Identitas & DP 30%
+ * 3. Inspeksi Serah Terima Unit di Lokasi
+ * 4. Pengembalian Fleksibel & Pelepasan Deposit
+ * Serta dilengkapi accordion interaktif untuk menjawab pertanyaan seputar SIM & asuransi.
+ * ============================================================================= */
 function HowToRentAndFAQ() {
   const [openFaq, setOpenFaq] = useState(0)
+
+  /* Function toggleFaq:
+   * Membuka atau menutup accordion pertanyaan ke-idx.
+   * Jika index yang sama diklik kembali, accordion akan ditutup (-1).
+   */
+  const toggleFaq = (idx) => {
+    setOpenFaq((prev) => (prev === idx ? -1 : idx))
+  }
 
   const steps = [
     {
@@ -2168,7 +2392,7 @@ function HowToRentAndFAQ() {
                 return (
                   <div key={question} className="py-5 sm:py-6 transition duration-200">
                     <button
-                      onClick={() => setOpenFaq(isOpen ? -1 : index)}
+                      onClick={() => toggleFaq(index)}
                       className="group flex w-full items-start justify-between gap-4 text-left focus:outline-none"
                     >
                       <span className={`text-sm sm:text-base font-bold font-display transition-colors duration-200 ${
@@ -2219,7 +2443,13 @@ function HowToRentAndFAQ() {
   )
 }
 
-// --- 3.12 MINIMALIST EDITORIAL FOOTER (BESPOKE ATELIER FINALE) ---
+/* =============================================================================
+ * 3.12 FOOTER ATELIER (BESPOKE FINALE)
+ * Komponen ini untuk: Bagian footer penutup halaman yang memuat:
+ * - VIP Concierge Dispatch Callout Banner (penjadwalan villa/bandara).
+ * - Kolom brand atelier & status operasional bandara.
+ * - Tautan navigasi armada, legal compliance, dan hak cipta.
+ * ============================================================================= */
 function Footer() {
   return (
     <footer className="relative overflow-hidden border-t border-white/[0.08] bg-[#07080A] pt-20 pb-12 text-[#9DA1AD]">
@@ -2365,12 +2595,19 @@ function Footer() {
   )
 }
 
-// =============================================================================
-// 4. MAIN APP ROOT COMPONENT
-// =============================================================================
-
+/* =============================================================================
+ * 4. MAIN APP ROOT COMPONENT (ORCHESTRATOR UTAMA SISTEM)
+ * Komponen ini untuk: Induk aplikasi yang mengelola seluruh state reaktif, alur data,
+ * komunikasi antar-modal, serta render komponen hierarkis halaman.
+ * State yang Dikelola:
+ * - Filter & Search : category, searchQuery, globalDates
+ * - Keranjang Sewa  : cart (array item sewa multi-armada), isCartOpen
+ * - Modal Terbuka   : selectedVehicle (detail), isAuthOpen (login), isPaymentOpen (bayar)
+ * - Sesi Pengguna   : user (isLoggedIn, name, phone, email)
+ * - Notifikasi Toast: toast (pesan feedback mengambang)
+ * ============================================================================= */
 export default function App() {
-  // State root
+  // State Filter & Pencarian
   const [category, setCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [globalDates, setGlobalDates] = useState({
@@ -2378,14 +2615,20 @@ export default function App() {
     end: futureDate(3),
   })
 
-  // Modals & Panels
+  // State Data API (Kategori & Armada dari Backend Laravel)
+  const [apiCategories, setApiCategories] = useState([])
+  const [apiVehicles, setApiVehicles] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [apiError, setApiError] = useState(null)
+
+  // State Modal & Panel Drawer
   const [selectedVehicle, setSelectedVehicle] = useState(null)
   const [cart, setCart] = useState([])
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isAuthOpen, setIsAuthOpen] = useState(false)
   const [isPaymentOpen, setIsPaymentOpen] = useState(false)
 
-  // User state
+  // State Pengguna (Customer Session)
   const [user, setUser] = useState({
     isLoggedIn: false,
     name: '',
@@ -2393,18 +2636,99 @@ export default function App() {
     email: '',
   })
 
-  // Toast feedback
+  // State Feedback Notifikasi Toast
   const [toast, setToast] = useState('')
 
+  /* useEffect fetchData:
+   * Mengambil data kategori dan semua kendaraan dari backend Laravel saat komponen App pertama kali dimuat.
+   * Kedua request dijalankan paralel menggunakan Promise.all untuk efisiensi.
+   * Jika API tidak tersedia (server mati / CORS), aplikasi tetap berfungsi menggunakan FLEET_DATABASE lokal.
+   *
+   * Mapping field dari respons API backend ke struktur data yang digunakan FE:
+   *   license_plate  →  plate
+   *   daily_rate     →  dailyRate
+   *   image_url      →  image
+   *   status         →  available (true jika status === 'available')
+   *   category.slug  →  category (slug)
+   *
+   * Field enrichment (hp, acceleration, topSpeed, transmission, fuel, seats, description, specs)
+   * diisi dari FLEET_DATABASE lokal berdasarkan kecocokan license_plate, sebagai enrichment layer.
+   * Kendaraan dari BE yang tidak ada padanannya di FE tetap ditampilkan tanpa data enrichment.
+   */
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [catRes, vehicleRes] = await Promise.all([
+          api.get('/categories'),
+          api.get('/vehicles', { params: { all: 'true' } }),
+        ])
+
+        /* Bangun daftar kategori dari API + tambahkan tab "Semua Armada" di depan */
+        const cats = [
+          { id: 'all', name: 'Semua Armada', tag: 'Full Roster' },
+          ...catRes.data.map((c) => ({
+            id: c.slug,
+            name: c.name,
+            tag: c.description?.split(' ').slice(0, 2).join(' ') || c.name,
+          })),
+        ]
+        setApiCategories(cats)
+
+        /* Map setiap vehicle dari API ke shape yang digunakan komponen FE,
+         * gabungkan dengan enrichment data dari FLEET_DATABASE lokal (jika ada). */
+        const vehicles = vehicleRes.data.map((v) => {
+          const local = FLEET_DATABASE.find((f) => f.plate === v.license_plate)
+          return {
+            id: String(v.id),
+            name: v.name,
+            brand: local?.brand || v.category?.name || '',
+            category: v.category?.slug || '',
+            available: v.status === 'available',
+            dailyRate: parseFloat(v.daily_rate),
+            plate: v.license_plate,
+            image: v.image_url || local?.image || '',
+            /* Enrichment dari hardcode — tetap dipertahankan */
+            hp: local?.hp || null,
+            acceleration: local?.acceleration || null,
+            topSpeed: local?.topSpeed || null,
+            transmission: local?.transmission || null,
+            fuel: local?.fuel || null,
+            seats: local?.seats || null,
+            description: local?.description || '',
+            specs: local?.specs || [],
+          }
+        })
+        setApiVehicles(vehicles)
+      } catch {
+        /* Jika API gagal, aplikasi tetap jalan dengan data FLEET_DATABASE lokal */
+        setApiError('Backend tidak tersedia. Menampilkan data lokal.')
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [])
+
+  /* Function triggerToast:
+   * Memunculkan pesan notifikasi mengambang (toast) yang akan hilang otomatis setelah 3 detik.
+   */
   const triggerToast = (msg) => {
     setToast(msg)
     setTimeout(() => setToast(''), 3000)
   }
 
-  // Cart operations
+  /* Function handleAddToCart:
+   * Menambahkan unit armada yang dipilih ke dalam keranjang sewa.
+   * Logic:
+   * 1. Memeriksa apakah armada dengan ID tersebut sudah ada di keranjang untuk mencegah duplikasi.
+   * 2. Jika belum ada, membuat objek cart item baru dengan ID unik (cartItemId),
+   *    rentang tanggal default (globalDates), serta array add-on kosong.
+   * 3. Membuka drawer keranjang secara otomatis setelah berhasil ditambahkan.
+   */
   const handleAddToCart = (vehicle) => {
     setCart((prev) => {
-      // Check if this vehicle is already in cart
+      // Cek apakah kendaraan ini sudah ada di keranjang
       const existing = prev.find((item) => item.vehicle.id === vehicle.id)
       if (existing) {
         triggerToast(`${vehicle.name} sudah berada di keranjang Anda`)
@@ -2425,6 +2749,9 @@ export default function App() {
     setIsCartOpen(true)
   }
 
+  /* Function handleUpdateItemDates:
+   * Memperbarui tanggal sewa (start date & end date) untuk item spesifik di dalam keranjang.
+   */
   const handleUpdateItemDates = (cartItemId, startDate, endDate) => {
     setCart((prev) =>
       prev.map((item) =>
@@ -2433,6 +2760,9 @@ export default function App() {
     )
   }
 
+  /* Function handleToggleAddon:
+   * Menambah atau menghapus (toggle) add-on layanan pada armada tertentu di dalam keranjang.
+   */
   const handleToggleAddon = (cartItemId, addonId) => {
     setCart((prev) =>
       prev.map((item) => {
@@ -2448,11 +2778,18 @@ export default function App() {
     )
   }
 
+  /* Function handleRemoveItem:
+   * Menghapus satu item armada tertentu dari keranjang sewa berdasarkan cartItemId.
+   */
   const handleRemoveItem = (cartItemId) => {
     setCart((prev) => prev.filter((item) => item.cartItemId !== cartItemId))
   }
 
-  // Checkout flow: check auth first, then open payment
+  /* Function handleProceedCheckout:
+   * Memulai alur checkout dari keranjang.
+   * Logic: Memeriksa apakah customer sudah masuk (isLoggedIn). Jika belum, membuka QuickAuthModal.
+   * Jika sudah, langsung membuka PaymentPreviewModal untuk pembayaran DP 30%.
+   */
   const handleProceedCheckout = () => {
     if (!user.isLoggedIn) {
       setIsAuthOpen(true)
@@ -2461,12 +2798,20 @@ export default function App() {
     }
   }
 
+  /* Function handleAuthSuccess:
+   * Menerima payload data pengguna dari QuickAuthModal, memperbarui sesi pengguna,
+   * dan otomatis melanjutkan alur ke PaymentPreviewModal.
+   */
   const handleAuthSuccess = (userData) => {
     setUser(userData)
     triggerToast(`Selamat datang, ${userData.name}!`)
     setIsPaymentOpen(true)
   }
 
+  /* Function handlePaymentSuccess:
+   * Callback ketika pembayaran DP 30% telah berhasil disubmit oleh penyewa.
+   * Mengosongkan keranjang sewa dan memunculkan notifikasi sukses.
+   */
   const handlePaymentSuccess = () => {
     setCart([])
     triggerToast('Pemesanan sukses! Struk DP 30% telah diverifikasi.')
@@ -2489,6 +2834,7 @@ export default function App() {
           globalDates={globalDates}
           setGlobalDates={setGlobalDates}
           onSearchCategory={(cat) => setCategory(cat)}
+          categories={apiCategories.length > 0 ? apiCategories : CATEGORIES}
         />
 
         {/* 3. Kinetic Showcase Poster */}
@@ -2505,6 +2851,10 @@ export default function App() {
           onSearchChange={setSearchQuery}
           onSelectVehicle={setSelectedVehicle}
           onAddToCart={handleAddToCart}
+          vehicles={apiVehicles.length > 0 ? apiVehicles : FLEET_DATABASE}
+          categories={apiCategories.length > 0 ? apiCategories : CATEGORIES}
+          isLoading={isLoading}
+          apiError={apiError}
         />
 
         {/* 5. Services Section */}

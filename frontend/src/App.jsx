@@ -638,7 +638,7 @@ function FloatingNavbar({ cartCount, onOpenCart, user }) {
                   </Link>
                 </div>
               </div>
-            )}
+            )}  
           </div>
         </div>
       )}

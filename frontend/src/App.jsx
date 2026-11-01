@@ -40,7 +40,11 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
+import { Link, Route, Routes, useNavigate } from 'react-router-dom'
 import api from './api/axios'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import CustomerDashboard from './pages/CustomerDashboard'
 import {
   ArrowRight,
   CalendarDays,
@@ -470,7 +474,7 @@ export const durationInDays = (start, end) => Math.max(1, Math.ceil((new Date(`$
  * Berisi identitas brand KendaraKu, tautan anchor scroll halus, indikator counter
  * keranjang armada, dan tombol pembuka modal login/status pengguna.
  * ============================================================================= */
-function FloatingNavbar({ cartCount, onOpenCart, user, onOpenAuth }) {
+function FloatingNavbar({ cartCount, onOpenCart, user }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const links = [
     ['Showcase', 'showcase'],
@@ -547,20 +551,34 @@ function FloatingNavbar({ cartCount, onOpenCart, user, onOpenAuth }) {
             )}
           </button>
 
-          {/* User Auth Trigger */}
-          <button
-            onClick={onOpenAuth}
-            className={`hidden items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-mono font-semibold tracking-wider transition-all duration-200 sm:flex ${
-              user.isLoggedIn
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:border-emerald-500/50'
-                : 'border-white/[0.12] bg-white/[0.04] text-[#F5F5F7] hover:border-white/30 hover:bg-white/[0.08]'
-            }`}
-          >
-            <span className={`h-1.5 w-1.5 rounded-full ${user.isLoggedIn ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-[#D90429] shadow-[0_0_8px_rgba(217,4,41,0.8)]'}`} />
-            <span className="text-[11px] uppercase truncate max-w-[100px]">
-              {user.isLoggedIn ? user.name.split(' ')[0] : 'Akun'}
-            </span>
-          </button>
+          {/* User Auth Controls: Multipage Routing (Login / Register / Dashboard) */}
+          {user.isLoggedIn ? (
+            <Link
+              to="/dashboard"
+              className="hidden items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-mono font-semibold tracking-wider text-emerald-300 transition-all duration-200 hover:border-emerald-500/50 sm:flex"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+              <span className="text-[11px] uppercase truncate max-w-[100px]">
+                {user.name.split(' ')[0]}
+              </span>
+              <span className="text-[9px] uppercase tracking-wider text-white/40">Portal &rarr;</span>
+            </Link>
+          ) : (
+            <div className="hidden sm:flex items-center gap-2">
+              <Link
+                to="/login"
+                className="rounded-full border border-white/[0.12] bg-white/[0.04] px-3.5 py-1.5 text-xs font-mono font-semibold tracking-wider text-[#F5F5F7] transition-all duration-200 hover:border-white/30 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+              >
+                <span className="text-[11px] uppercase">Masuk</span>
+              </Link>
+              <Link
+                to="/register"
+                className="rounded-full bg-[#D90429] px-4 py-1.5 text-xs font-mono font-bold tracking-wider text-white shadow-[0_0_12px_rgba(217,4,41,0.4)] transition-all duration-200 hover:bg-[#b00320] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D90429]"
+              >
+                <span className="text-[11px] uppercase">Daftar</span>
+              </Link>
+            </div>
+          )}
 
           {/* Mobile Hamburger Toggle */}
           <button
@@ -586,15 +604,32 @@ function FloatingNavbar({ cartCount, onOpenCart, user, onOpenAuth }) {
                 {label}
               </button>
             ))}
-            <button
-              onClick={() => {
-                onOpenAuth()
-                setMobileMenuOpen(false)
-              }}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#D90429] py-2.5 font-mono text-xs font-bold tracking-wider text-white uppercase shadow-[0_0_16px_rgba(217,4,41,0.35)] transition hover:bg-[#b00020]"
-            >
-              {user.isLoggedIn ? `Akun: ${user.name}` : 'Masuk / Akun'}
-            </button>
+            {user.isLoggedIn ? (
+              <Link
+                to="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500/20 border border-emerald-500/30 py-2.5 font-mono text-xs font-bold tracking-wider text-emerald-300 uppercase transition"
+              >
+                <span>Dashboard: {user.name} &rarr;</span>
+              </Link>
+            ) : (
+              <div className="mt-3 pt-3 border-t border-white/10 flex items-center gap-2">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-center font-mono text-xs font-bold tracking-wider text-white uppercase transition hover:bg-white/[0.08]"
+                >
+                  Masuk
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 rounded-xl bg-[#D90429] py-2.5 text-center font-mono text-xs font-bold tracking-wider text-white uppercase shadow-[0_0_12px_rgba(217,4,41,0.4)] transition hover:bg-[#b00320]"
+                >
+                  Daftar
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1730,6 +1765,25 @@ function QuickAuthModal({ isOpen, onClose, onAuthSuccess }) {
         >
           Lanjut ke Pembayaran <ArrowRight size={15} />
         </button>
+
+        <div className="mt-4 pt-3 border-t border-white/10 text-center text-[11px] text-[#9DA1AD]">
+          Atau akses portal akun penuh:{' '}
+          <Link
+            to="/login"
+            onClick={onClose}
+            className="text-white hover:text-[#D90429] font-bold underline decoration-white/20"
+          >
+            Masuk
+          </Link>{' '}
+          atau{' '}
+          <Link
+            to="/register"
+            onClick={onClose}
+            className="text-white hover:text-[#D90429] font-bold underline decoration-white/20"
+          >
+            Daftar
+          </Link>
+        </div>
       </form>
     </div>
   )
@@ -2607,6 +2661,8 @@ function Footer() {
  * - Notifikasi Toast: toast (pesan feedback mengambang)
  * ============================================================================= */
 export default function App() {
+  const navigate = useNavigate()
+
   // State Filter & Pencarian
   const [category, setCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
@@ -2720,13 +2776,23 @@ export default function App() {
 
   /* Function handleAddToCart:
    * Menambahkan unit armada yang dipilih ke dalam keranjang sewa.
-   * Logic:
-   * 1. Memeriksa apakah armada dengan ID tersebut sudah ada di keranjang untuk mencegah duplikasi.
-   * 2. Jika belum ada, membuat objek cart item baru dengan ID unik (cartItemId),
-   *    rentang tanggal default (globalDates), serta array add-on kosong.
-   * 3. Membuka drawer keranjang secara otomatis setelah berhasil ditambahkan.
+   * Gated Booking Rule:
+   * Pengguna hanya bisa menyewa/memesan armada JIKA DAN HANYA JIKA sudah masuk (user.isLoggedIn).
+   * Jika belum masuk, pengguna dialihkan ke halaman /register dengan membawa data unit (Intent Preservation).
    */
   const handleAddToCart = (vehicle) => {
+    if (!user.isLoggedIn) {
+      setSelectedVehicle(null)
+      triggerToast(`Daftarkan akun anggota untuk menyewa ${vehicle.name}`)
+      navigate('/register', {
+        state: {
+          pendingVehicle: vehicle,
+          message: `Selesaikan pendaftaran akun untuk mengamankan reservasi ${vehicle.name}.`,
+        },
+      })
+      return
+    }
+
     setCart((prev) => {
       // Cek apakah kendaraan ini sudah ada di keranjang
       const existing = prev.find((item) => item.vehicle.id === vehicle.id)
@@ -2787,25 +2853,53 @@ export default function App() {
 
   /* Function handleProceedCheckout:
    * Memulai alur checkout dari keranjang.
-   * Logic: Memeriksa apakah customer sudah masuk (isLoggedIn). Jika belum, membuka QuickAuthModal.
+   * Gated Checkout Rule:
+   * Memeriksa apakah customer sudah masuk (isLoggedIn). Jika belum, mengarahkan ke /register.
    * Jika sudah, langsung membuka PaymentPreviewModal untuk pembayaran DP 30%.
    */
   const handleProceedCheckout = () => {
     if (!user.isLoggedIn) {
-      setIsAuthOpen(true)
-    } else {
-      setIsPaymentOpen(true)
+      setIsCartOpen(false)
+      triggerToast('Silakan masuk atau buat akun untuk melanjutkan pembayaran')
+      navigate('/register', {
+        state: {
+          message: 'Silakan buat akun untuk memproses pembayaran invoice sewa armada.',
+        },
+      })
+      return
     }
+    setIsPaymentOpen(true)
   }
 
   /* Function handleAuthSuccess:
-   * Menerima payload data pengguna dari QuickAuthModal, memperbarui sesi pengguna,
-   * dan otomatis melanjutkan alur ke PaymentPreviewModal.
+   * Menerima payload data pengguna dari form login/register atau QuickAuthModal.
+   * Memperbarui sesi pengguna (isLoggedIn = true), dan jika ada pendingVehicle dari proses redirect,
+   * otomatis memasukkan unit tersebut ke keranjang sewa dan membuka drawer keranjang.
    */
-  const handleAuthSuccess = (userData) => {
+  const handleAuthSuccess = (userData, pendingVehicle = null) => {
     setUser(userData)
     triggerToast(`Selamat datang, ${userData.name}!`)
-    setIsPaymentOpen(true)
+
+    if (pendingVehicle) {
+      setCart((prev) => {
+        const existing = prev.find((item) => item.vehicle.id === pendingVehicle.id)
+        if (existing) return prev
+        return [
+          ...prev,
+          {
+            cartItemId: `${pendingVehicle.id}-${Date.now()}`,
+            vehicle: pendingVehicle,
+            startDate: globalDates.start,
+            endDate: globalDates.end,
+            selectedAddons: [],
+          },
+        ]
+      })
+      setIsCartOpen(true)
+      triggerToast(`${pendingVehicle.name} berhasil diamankan ke keranjang!`)
+    } else if (cart.length > 0) {
+      setIsPaymentOpen(true)
+    }
   }
 
   /* Function handlePaymentSuccess:
@@ -2819,100 +2913,136 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0B0C0E] text-[#F5F5F7] font-sans selection:bg-[#D90429] selection:text-white">
-      {/* 1. Floating Capsule Navbar */}
-      <FloatingNavbar
-        cartCount={cart.length}
-        onOpenCart={() => setIsCartOpen(true)}
-        user={user}
-        onOpenAuth={() => setIsAuthOpen(true)}
-      />
+      <Routes>
+        {/* Route Utama: Landing Page & Katalog Lengkap */}
+        <Route
+          path="/"
+          element={
+            <>
+              {/* 1. Floating Capsule Navbar */}
+              <FloatingNavbar
+                cartCount={cart.length}
+                onOpenCart={() => setIsCartOpen(true)}
+                user={user}
+              />
 
-      {/* Main Content Area */}
-      <main>
-        {/* 2. Hero Section */}
-        <HeroSection
-          globalDates={globalDates}
-          setGlobalDates={setGlobalDates}
-          onSearchCategory={(cat) => setCategory(cat)}
-          categories={apiCategories.length > 0 ? apiCategories : CATEGORIES}
+              {/* Main Content Area */}
+              <main>
+                {/* 2. Hero Section */}
+                <HeroSection
+                  globalDates={globalDates}
+                  setGlobalDates={setGlobalDates}
+                  onSearchCategory={(cat) => setCategory(cat)}
+                  categories={apiCategories.length > 0 ? apiCategories : CATEGORIES}
+                />
+
+                {/* 3. Kinetic Showcase Poster */}
+                <EditorialShowcasePoster
+                  onSelectVehicle={setSelectedVehicle}
+                  onAddToCart={handleAddToCart}
+                />
+
+                {/* 4. Complete Fleet Catalog */}
+                <FleetCatalog
+                  activeCategory={category}
+                  onCategoryChange={setCategory}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  onSelectVehicle={setSelectedVehicle}
+                  onAddToCart={handleAddToCart}
+                  vehicles={apiVehicles.length > 0 ? apiVehicles : FLEET_DATABASE}
+                  categories={apiCategories.length > 0 ? apiCategories : CATEGORIES}
+                  isLoading={isLoading}
+                  apiError={apiError}
+                />
+
+                {/* 5. Services Section */}
+                <ServicesSection />
+
+                {/* 6. Heritage Metrics & Trust */}
+                <HeritageMetrics />
+
+                {/* 7. How to Rent & FAQ */}
+                <HowToRentAndFAQ />
+              </main>
+
+              {/* 8. Footer */}
+              <Footer />
+
+              {/* Modals & Slide-Over Drawers */}
+              <VehicleDetailModal
+                vehicle={selectedVehicle}
+                onClose={() => setSelectedVehicle(null)}
+                onAddToCart={handleAddToCart}
+              />
+
+              <MultiItemCartDrawer
+                isOpen={isCartOpen}
+                onClose={() => setIsCartOpen(false)}
+                cart={cart}
+                onUpdateItemDates={handleUpdateItemDates}
+                onToggleAddon={handleToggleAddon}
+                onRemoveItem={handleRemoveItem}
+                onCheckout={handleProceedCheckout}
+              />
+
+              <QuickAuthModal
+                isOpen={isAuthOpen}
+                onClose={() => setIsAuthOpen(false)}
+                onAuthSuccess={handleAuthSuccess}
+              />
+
+              <PaymentPreviewModal
+                isOpen={isPaymentOpen}
+                onClose={() => setIsPaymentOpen(false)}
+                cart={cart}
+                user={user}
+                onPaymentSuccess={handlePaymentSuccess}
+              />
+
+              {/* Floating WhatsApp Quick Action Button */}
+              <a
+                href="https://wa.me/6281234567890"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Hubungi VIP Concierge melalui WhatsApp"
+                className="fixed bottom-6 right-6 z-30 grid h-13 w-13 place-items-center rounded-full bg-emerald-500 text-white shadow-2xl shadow-emerald-950/80 transition duration-300 hover:scale-110 hover:bg-emerald-400"
+              >
+                <MessageCircle size={24} />
+              </a>
+            </>
+          }
         />
 
-        {/* 3. Kinetic Showcase Poster */}
-        <EditorialShowcasePoster
-          onSelectVehicle={setSelectedVehicle}
-          onAddToCart={handleAddToCart}
+        {/* Route Multipage: Halaman Login Anggota & Admin */}
+        <Route
+          path="/login"
+          element={<LoginPage onLoginSuccess={handleAuthSuccess} />}
         />
 
-        {/* 4. Complete Fleet Catalog */}
-        <FleetCatalog
-          activeCategory={category}
-          onCategoryChange={setCategory}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onSelectVehicle={setSelectedVehicle}
-          onAddToCart={handleAddToCart}
-          vehicles={apiVehicles.length > 0 ? apiVehicles : FLEET_DATABASE}
-          categories={apiCategories.length > 0 ? apiCategories : CATEGORIES}
-          isLoading={isLoading}
-          apiError={apiError}
+        {/* Route Multipage: Halaman Registrasi Anggota Baru */}
+        <Route
+          path="/register"
+          element={<RegisterPage onRegisterSuccess={handleAuthSuccess} />}
         />
 
-        {/* 5. Services Section */}
-        <ServicesSection />
+        {/* Route Multipage: Customer Dashboard Portal */}
+        <Route
+          path="/dashboard"
+          element={
+            <CustomerDashboard
+              user={user}
+              onLogout={() => {
+                setUser({ isLoggedIn: false, name: '', phone: '', email: '' })
+                triggerToast('Sesi akun Anda telah diakhiri.')
+                navigate('/')
+              }}
+            />
+          }
+        />
+      </Routes>
 
-        {/* 6. Heritage Metrics & Trust */}
-        <HeritageMetrics />
-
-        {/* 7. How to Rent & FAQ */}
-        <HowToRentAndFAQ />
-      </main>
-
-      {/* 8. Footer */}
-      <Footer />
-
-      {/* Modals & Slide-Over Drawers */}
-      <VehicleDetailModal
-        vehicle={selectedVehicle}
-        onClose={() => setSelectedVehicle(null)}
-        onAddToCart={handleAddToCart}
-      />
-
-      <MultiItemCartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        cart={cart}
-        onUpdateItemDates={handleUpdateItemDates}
-        onToggleAddon={handleToggleAddon}
-        onRemoveItem={handleRemoveItem}
-        onCheckout={handleProceedCheckout}
-      />
-
-      <QuickAuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-        onAuthSuccess={handleAuthSuccess}
-      />
-
-      <PaymentPreviewModal
-        isOpen={isPaymentOpen}
-        onClose={() => setIsPaymentOpen(false)}
-        cart={cart}
-        user={user}
-        onPaymentSuccess={handlePaymentSuccess}
-      />
-
-      {/* Floating WhatsApp Quick Action Button */}
-      <a
-        href="https://wa.me/6281234567890"
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Hubungi VIP Concierge melalui WhatsApp"
-        className="fixed bottom-6 right-6 z-30 grid h-13 w-13 place-items-center rounded-full bg-emerald-500 text-white shadow-2xl shadow-emerald-950/80 transition duration-300 hover:scale-110 hover:bg-emerald-400"
-      >
-        <MessageCircle size={24} />
-      </a>
-
-      {/* Toast Feedback Notification */}
+      {/* Toast Feedback Notification (Global di seluruh rute halaman) */}
       {toast && (
         <div
           role="status"

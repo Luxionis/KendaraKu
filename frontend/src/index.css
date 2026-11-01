@@ -33,6 +33,10 @@
   font-family: 'Space Grotesk', monospace;
 }
 
+.font-mono {
+  font-family: 'Space Grotesk', monospace;
+}
+
 html {
   scroll-behavior: smooth;
 }

@@ -559,7 +559,7 @@ function FloatingNavbar({ cartCount, onOpenCart, user }) {
             >
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
               <span className="text-[11px] uppercase truncate max-w-[100px]">
-                {user.name.split(' ')[0]}
+                {(user.name || 'User').split(' ')[0]}
               </span>
               <span className="text-[9px] uppercase tracking-wider text-white/40">Portal &rarr;</span>
             </Link>
@@ -613,23 +613,32 @@ function FloatingNavbar({ cartCount, onOpenCart, user }) {
                 <span>Dashboard: {user.name} &rarr;</span>
               </Link>
             ) : (
-              <div className="mt-3 pt-3 border-t border-white/10 flex items-center gap-2">
+              <div className="mt-3 pt-3 border-t border-white/10 flex flex-col gap-2">
                 <Link
-                  to="/login"
+                  to="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-center font-mono text-xs font-bold tracking-wider text-white uppercase transition hover:bg-white/[0.08]"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/[0.04] border border-white/10 py-2 font-mono text-xs text-[#9DA1AD] hover:text-white uppercase transition"
                 >
                   Masuk
                 </Link>
-                <Link
-                  to="/register"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 rounded-xl bg-[#D90429] py-2.5 text-center font-mono text-xs font-bold tracking-wider text-white uppercase shadow-[0_0_12px_rgba(217,4,41,0.4)] transition hover:bg-[#b00320]"
-                >
-                  Daftar
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-center font-mono text-xs font-bold tracking-wider text-white uppercase transition hover:bg-white/[0.08]"
+                  >
+                    Masuk
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 rounded-xl bg-[#D90429] py-2.5 text-center font-mono text-xs font-bold tracking-wider text-white uppercase shadow-[0_0_12px_rgba(217,4,41,0.4)] transition hover:bg-[#b00320]"
+                  >
+                    Daftar
+                  </Link>
+                </div>
               </div>
-            )}
+            )}  
           </div>
         </div>
       )}
@@ -2685,11 +2694,13 @@ export default function App() {
   const [isPaymentOpen, setIsPaymentOpen] = useState(false)
 
   // State Pengguna (Customer Session)
-  const [user, setUser] = useState({
-    isLoggedIn: false,
-    name: '',
-    phone: '',
-    email: '',
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('kendaraku_user')
+      return saved ? JSON.parse(saved) : { isLoggedIn: false, name: '', phone: '', email: '' }
+    } catch {
+      return { isLoggedIn: false, name: '', phone: '', email: '' }
+    }
   })
 
   // State Feedback Notifikasi Toast
@@ -2878,6 +2889,11 @@ export default function App() {
    */
   const handleAuthSuccess = (userData, pendingVehicle = null) => {
     setUser(userData)
+    try {
+      localStorage.setItem('kendaraku_user', JSON.stringify(userData))
+    } catch {
+      // ignore
+    }
     triggerToast(`Selamat datang, ${userData.name}!`)
 
     if (pendingVehicle) {
@@ -3034,6 +3050,11 @@ export default function App() {
               user={user}
               onLogout={() => {
                 setUser({ isLoggedIn: false, name: '', phone: '', email: '' })
+                try {
+                  localStorage.removeItem('kendaraku_user')
+                } catch {
+                  // ignore
+                }
                 triggerToast('Sesi akun Anda telah diakhiri.')
                 navigate('/')
               }}

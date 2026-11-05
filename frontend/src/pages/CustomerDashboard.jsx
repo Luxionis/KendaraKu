@@ -260,6 +260,19 @@ export default function CustomerDashboard({ user, onLogout }) {
   const [toastMessage, setToastMessage] = useState('')
 
   const searchInputRef = useRef(null)
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
+  const userMenuRef = useRef(null)
+
+  // Menutup popup menu user saat klik di luar area avatar/menu
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setIsUserMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   /* =========================================================================
    * DATA FETCHING PARALEL: Mengambil Data Reservasi, Kategori & Armada dari API
@@ -812,36 +825,59 @@ export default function CustomerDashboard({ user, onLogout }) {
             <Home size={18} className="stroke-[1.8]" />
           </Link>
 
-          {/* User Avatar with Hover Logout Tooltip */}
-          <div className="relative group">
-            <div
-              title={`Akun: ${user?.name || 'Customer VIP'}`}
-              className="h-9 w-9 rounded-full bg-[#1C1D21] border border-white/20 flex items-center justify-center font-mono text-xs font-bold text-[#F5F5F7] hover:border-[#D90429] transition-all cursor-pointer"
+          {/* User Avatar with Hover & Click Logout Tooltip */}
+          <div ref={userMenuRef} className="relative group">
+            <button
+              type="button"
+              onClick={() => setIsUserMenuOpen((prev) => !prev)}
+              title={`Akun: ${user?.name || 'Customer VIP'} (Klik untuk menu)`}
+              aria-label="Profil Pengguna & Sesi"
+              aria-expanded={isUserMenuOpen}
+              className={`h-9 w-9 rounded-full bg-[#1C1D21] border flex items-center justify-center font-mono text-xs font-bold text-[#F5F5F7] transition-all cursor-pointer ${
+                isUserMenuOpen
+                  ? 'border-[#D90429] ring-2 ring-[#D90429]/40 shadow-[0_0_12px_rgba(217,4,41,0.35)]'
+                  : 'border-white/20 hover:border-[#D90429]'
+              }`}
             >
               {user?.name ? user.name.slice(0, 2).toUpperCase() : 'CU'}
-            </div>
+            </button>
             <span
-              className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0B0C0E] animate-pulse"
+              className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0B0C0E] animate-pulse pointer-events-none"
               aria-label="Status Online"
             />
 
-            <div className="absolute left-full bottom-0 ml-3 hidden group-hover:flex flex-col bg-[#141416] border border-white/10 rounded-xl p-2.5 shadow-2xl min-w-[150px] z-50">
-              <span className="text-[11px] font-mono text-[#F5F5F7] font-semibold truncate">
-                {user?.name || 'Customer VIP'}
-              </span>
-              <span className="text-[9.5px] font-mono text-[#9DA1AD] uppercase mt-0.5">
-                {isBackendConnected ? 'Sanctum Verified' : 'Demo Session'}
-              </span>
-              {onLogout && (
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-1.5 text-[11px] font-mono text-[#D90429] hover:underline"
-                >
-                  <LogOut size={12} />
-                  <span>Akhiri Sesi</span>
-                </button>
-              )}
+            {/* Floating Tooltip Menu: pl-3.5 eliminates hover gap so cursor never loses trigger */}
+            <div
+              className={`absolute left-full bottom-0 pl-3.5 z-50 transition-opacity duration-150 ${
+                isUserMenuOpen ? 'flex' : 'hidden group-hover:flex'
+              }`}
+            >
+              <div className="relative flex flex-col bg-[#141416] border border-white/10 rounded-xl p-3 shadow-2xl min-w-[165px] backdrop-blur-md">
+                {/* Invisible hover bridge connecting avatar directly to popup */}
+                <span className="absolute -left-3.5 inset-y-0 w-3.5 cursor-pointer" aria-hidden="true" />
+
+                <span className="text-[11px] font-mono text-[#F5F5F7] font-semibold truncate">
+                  {user?.name || 'Customer VIP'}
+                </span>
+                <span className="text-[9.5px] font-mono text-[#9DA1AD] uppercase mt-0.5">
+                  {isBackendConnected ? 'Sanctum Verified' : 'Demo Session'}
+                </span>
+
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setIsUserMenuOpen(false)
+                      onLogout()
+                    }}
+                    className="mt-2.5 pt-2 border-t border-white/[0.08] flex items-center gap-2 text-[11px] font-mono text-[#D90429] hover:text-[#ff3b56] transition-colors cursor-pointer group/btn"
+                  >
+                    <LogOut size={13} className="transition-transform group-hover/btn:-translate-x-0.5" />
+                    <span>Akhiri Sesi</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

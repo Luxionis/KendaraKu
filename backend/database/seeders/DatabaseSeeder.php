@@ -5,6 +5,9 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\Rental;
+use App\Models\RentalItem;
+use App\Models\Payment;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -408,6 +411,100 @@ class DatabaseSeeder extends Seeder
         /* save master data vehicle */
         foreach ($vehicles as $vehicle) {
             Vehicle::firstOrCreate(['license_plate' => $vehicle['license_plate']], $vehicle);
+        }
+
+        /* seed sample rentals for customer (Multi-status demonstration: active, pending, completed) */
+        $vehiclesList = Vehicle::where('status', 'available')->get();
+        if ($vehiclesList->count() >= 3 && $customer) {
+            $v1 = $vehiclesList[0];
+            $v2 = $vehiclesList[1];
+            $v3 = $vehiclesList[2];
+
+            /* 1. Transaksi AKTIF (Sedang berjalan) */
+            $rentalActive = Rental::firstOrCreate(
+                ['booking_code' => 'KK-SP-202611-8821'],
+                [
+                    'user_id' => $customer->id,
+                    'grand_total' => $v1->daily_rate * 3,
+                    'status' => 'active',
+                    'notes' => 'Lobby VVIP The St. Regis Resort Bali, Nusa Dua',
+                ]
+            );
+
+            RentalItem::firstOrCreate(
+                ['rental_id' => $rentalActive->id, 'vehicle_id' => $v1->id],
+                [
+                    'start_date' => now()->toDateString(),
+                    'end_date' => now()->addDays(3)->toDateString(),
+                    'total_days' => 3,
+                    'subtotal' => $v1->daily_rate * 3,
+                    'status' => 'active',
+                ]
+            );
+
+            Payment::firstOrCreate(
+                ['rental_id' => $rentalActive->id, 'payment_type' => 'dp'],
+                [
+                    'payment_method' => 'transfer',
+                    'amount' => ($v1->daily_rate * 3) * 0.3,
+                    'status' => 'verified',
+                    'verified_by' => $admin->id,
+                ]
+            );
+
+            /* 2. Transaksi PENDING (Menunggu Pembayaran DP 30%) */
+            $rentalPending = Rental::firstOrCreate(
+                ['booking_code' => 'KK-SP-202611-9014'],
+                [
+                    'user_id' => $customer->id,
+                    'grand_total' => $v2->daily_rate * 2,
+                    'status' => 'pending',
+                    'notes' => 'Pengantaran Unit ke Villa Kayu Putih, Canggu Utara',
+                ]
+            );
+
+            RentalItem::firstOrCreate(
+                ['rental_id' => $rentalPending->id, 'vehicle_id' => $v2->id],
+                [
+                    'start_date' => now()->addDays(5)->toDateString(),
+                    'end_date' => now()->addDays(7)->toDateString(),
+                    'total_days' => 2,
+                    'subtotal' => $v2->daily_rate * 2,
+                    'status' => 'pending',
+                ]
+            );
+
+            /* 3. Transaksi SELESAI (Riwayat masa lalu / completed) */
+            $rentalCompleted = Rental::firstOrCreate(
+                ['booking_code' => 'KK-SP-202610-4102'],
+                [
+                    'user_id' => $customer->id,
+                    'grand_total' => $v3->daily_rate * 4,
+                    'status' => 'completed',
+                    'notes' => 'Bandara I Gusti Ngurah Rai (DPS) Terminal Domestik',
+                ]
+            );
+
+            RentalItem::firstOrCreate(
+                ['rental_id' => $rentalCompleted->id, 'vehicle_id' => $v3->id],
+                [
+                    'start_date' => now()->subDays(12)->toDateString(),
+                    'end_date' => now()->subDays(8)->toDateString(),
+                    'total_days' => 4,
+                    'subtotal' => $v3->daily_rate * 4,
+                    'status' => 'returned',
+                ]
+            );
+
+            Payment::firstOrCreate(
+                ['rental_id' => $rentalCompleted->id, 'payment_type' => 'settlement'],
+                [
+                    'payment_method' => 'qris',
+                    'amount' => $v3->daily_rate * 4,
+                    'status' => 'verified',
+                    'verified_by' => $admin->id,
+                ]
+            );
         }
 
     }

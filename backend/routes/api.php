@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\RentalController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -9,15 +11,28 @@ use Illuminate\Support\Facades\Route;
  * =========================================================================
  * KENDARAKU API ROUTES
  * =========================================================================
- * Endpoint publik (tanpa autentikasi) untuk integrasi frontend-backend.
- * Autentikasi (Sanctum) akan ditambahkan pada fase berikutnya.
+ * REST API untuk platform penyewaan kendaraan mewah KendaraKu Bali Atelier.
+ * Sesuai matriks kontrak REST API di README.md (Section 8).
  * =========================================================================
  */
 
-/* Endpoint publik: Kategori & Armada Kendaraan */
+/* 1. Endpoint Publik Autentikasi */
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+/* 2. Endpoint Publik Kategori & Armada Kendaraan */
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/vehicles', [VehicleController::class, 'index']);
 Route::get('/vehicles/{id}', [VehicleController::class, 'show']);
 
-/* Endpoint terproteksi: User session (Sanctum) */
-Route::get('/user', fn (Request $request) => $request->user())->middleware('auth:sanctum');
+/* 3. Endpoint Terproteksi (Laravel Sanctum) */
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', fn (Request $request) => $request->user());
+
+    /* Transaksi & Riwayat Reservasi Rental Milik Pengguna */
+    Route::get('/rentals', [RentalController::class, 'index']);
+    Route::get('/rentals/{id}', [RentalController::class, 'show']);
+    Route::put('/rentals/{id}/cancel', [RentalController::class, 'cancel']);
+});

@@ -5,12 +5,14 @@
  * Antarmuka autentikasi berstandar editorial luxury otomotif (DESIGN.md & Impeccable).
  * Mengusung split-canvas layout: visual showcase kinetik di sisi kiri dan konsol
  * formulir berdensitas tinggi (Surface Mode: Operate) di sisi kanan.
+ * Terintegrasi penuh dengan backend Laravel API (POST /api/login) via Laravel Sanctum.
  * =============================================================================
  */
 
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -21,6 +23,7 @@ import {
   ShieldCheck,
   Zap,
 } from 'lucide-react'
+import api from '../api/axios'
 
 export default function LoginPage({ onLoginSuccess }) {
   const navigate = useNavigate()
@@ -35,7 +38,7 @@ export default function LoginPage({ onLoginSuccess }) {
   })
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [feedback, setFeedback] = useState({ type: '', message: '' })
+  const [feedback, setFeedback] = useState({ type: '', message: '', isOffline: false })
 
   /* Function handleQuickFill:
    * Mengisi otomatis kredensial seeder untuk mempermudah demonstrasi dan evaluasi tugas besar.
@@ -50,6 +53,7 @@ export default function LoginPage({ onLoginSuccess }) {
       setFeedback({
         type: 'info',
         message: 'Kredensial Administrator KendaraKu terpasang.',
+        isOffline: false,
       })
     } else {
       setFormData({
@@ -60,41 +64,86 @@ export default function LoginPage({ onLoginSuccess }) {
       setFeedback({
         type: 'info',
         message: 'Kredensial Pelanggan VVIP terpasang.',
+        isOffline: false,
       })
     }
   }
 
-  /* Function handleSubmit:
-   * Memproses simulasi autentikasi (Design Concept Only sesuai instruksi).
+  /* Function handleOfflineFallback:
+   * Fallback sesi lokal jika server backend Laravel sedang offline / tidak aktif saat evaluasi.
    */
-  const handleSubmit = (e) => {
+  const handleOfflineFallback = () => {
+    const isAdmin = formData.email.includes('admin')
+    const fallbackUser = {
+      isLoggedIn: true,
+      id: isAdmin ? 1 : 2,
+      name: isAdmin ? 'Administrator KendaraKu' : 'Pelanggan VVIP',
+      email: formData.email,
+      phone: '081234567890',
+      id_card_number: '5171012345670001',
+      role: isAdmin ? 'admin' : 'customer',
+    }
+
+    if (onLoginSuccess) {
+      onLoginSuccess(fallbackUser, pendingVehicle)
+    }
+
+    setFeedback({
+      type: 'success',
+      message: pendingVehicle
+        ? `Sesi demo offline aktif! ${pendingVehicle.name} otomatis dimasukkan ke keranjang...`
+        : 'Sesi demo offline aktif. Mengarahkan...',
+      isOffline: false,
+    })
+
+    setTimeout(() => {
+      if (pendingVehicle) {
+        navigate('/')
+      } else if (fallbackUser.role === 'customer') {
+        navigate('/dashboard')
+      } else {
+        navigate('/')
+      }
+    }, 600)
+  }
+
+  /* Function handleSubmit:
+   * Mengirim kredensial ke API backend Laravel (POST /api/login) dan menyimpan Bearer Token Sanctum.
+   */
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setFeedback({ type: '', message: '' })
+    setFeedback({ type: '', message: '', isOffline: false })
 
     if (!formData.email || !formData.password) {
       setFeedback({
         type: 'error',
         message: 'Harap lengkapi alamat email dan kata sandi Anda.',
+        isOffline: false,
       })
       return
     }
 
     setIsLoading(true)
 
-    // Simulasi respons jaringan cepat (500ms)
-    setTimeout(() => {
-      setIsLoading(false)
-      const isAdmin = formData.email.includes('admin')
-      const mockUser = {
-        isLoggedIn: true,
-        name: isAdmin ? 'Administrator KendaraKu' : 'Pelanggan VVIP',
+    try {
+      const res = await api.post('/login', {
         email: formData.email,
-        phone: '081234567890',
-        role: isAdmin ? 'admin' : 'customer',
+        password: formData.password,
+      })
+
+      const { user: authedUser, token } = res.data
+
+      if (token) {
+        localStorage.setItem('kendaraku_token', token)
+      }
+
+      const sessionUser = {
+        ...authedUser,
+        isLoggedIn: true,
       }
 
       if (onLoginSuccess) {
-        onLoginSuccess(mockUser, pendingVehicle)
+        onLoginSuccess(sessionUser, pendingVehicle)
       }
 
       setFeedback({
@@ -102,12 +151,64 @@ export default function LoginPage({ onLoginSuccess }) {
         message: pendingVehicle
           ? `Autentikasi berhasil! ${pendingVehicle.name} otomatis dimasukkan ke keranjang...`
           : 'Autentikasi berhasil. Mengarahkan ke atelier...',
+        isOffline: false,
       })
 
       setTimeout(() => {
-        navigate('/')
-      }, 700)
-    }, 500)
+        if (pendingVehicle) {
+          navigate('/')
+        } else if (sessionUser.role === 'customer') {
+          navigate('/dashboard')
+        } else {
+          navigate('/')
+        }
+      }, 600)
+    } catch (err) {
+      const isNetworkIssue =
+        !err.response ||
+        err.message?.includes('Network Error') ||
+        err.code === 'ERR_NETWORK'
+
+      if (isNetworkIssue) {
+        setFeedback({
+          type: 'error',
+          message:
+            'Koneksi API backend tidak merespons (server Laravel belum aktif). Anda dapat menyalakan backend atau melanjutkan dengan Mode Demo.',
+          isOffline: true,
+        })
+      } else if (err.response?.status === 401) {
+        setFeedback({
+          type: 'error',
+          message:
+            err.response.data?.message ||
+            'Kredensial email atau kata sandi tidak cocok.',
+          isOffline: false,
+        })
+      } else if (err.response?.status === 422) {
+        const errorData = err.response.data
+        const firstErrorKey = errorData?.errors ? Object.keys(errorData.errors)[0] : null
+        const errorMsg =
+          firstErrorKey && errorData.errors[firstErrorKey][0]
+            ? errorData.errors[firstErrorKey][0]
+            : errorData?.message || 'Data login tidak memenuhi ketentuan validasi.'
+
+        setFeedback({
+          type: 'error',
+          message: errorMsg,
+          isOffline: false,
+        })
+      } else {
+        setFeedback({
+          type: 'error',
+          message:
+            err.response?.data?.message ||
+            'Terjadi kendala saat memproses autentikasi. Silakan coba sesaat lagi.',
+          isOffline: false,
+        })
+      }
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -248,7 +349,7 @@ export default function LoginPage({ onLoginSuccess }) {
             {/* Quick Demo Switcher Pills */}
             <div className="mb-6 rounded-2xl border border-white/[0.08] bg-[#0B0C0E]/70 p-3">
               <div className="flex items-center justify-between text-[10px] font-mono text-[#9DA1AD] uppercase tracking-wider mb-2">
-                <span>Akses Cepat Pengujian (Demo):</span>
+                <span>Akses Cepat Pengujian (Seeder):</span>
                 <span className="text-[#D90429] font-bold">1-Klik</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -274,7 +375,8 @@ export default function LoginPage({ onLoginSuccess }) {
             {/* Notification Feedback */}
             {feedback.message && (
               <div
-                className={`mb-5 flex items-start gap-2.5 rounded-xl border p-3 text-xs leading-relaxed ${
+                role="alert"
+                className={`mb-5 flex flex-col gap-2 rounded-xl border p-3.5 text-xs leading-relaxed ${
                   feedback.type === 'error'
                     ? 'border-red-500/30 bg-red-500/10 text-red-300'
                     : feedback.type === 'success'
@@ -282,8 +384,23 @@ export default function LoginPage({ onLoginSuccess }) {
                     : 'border-white/20 bg-white/5 text-[#CBD0DC]'
                 }`}
               >
-                <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
-                <span>{feedback.message}</span>
+                <div className="flex items-start gap-2.5">
+                  {feedback.type === 'error' ? (
+                    <AlertCircle size={16} className="mt-0.5 shrink-0 text-red-400" />
+                  ) : (
+                    <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-400" />
+                  )}
+                  <span>{feedback.message}</span>
+                </div>
+                {feedback.isOffline && (
+                  <button
+                    type="button"
+                    onClick={handleOfflineFallback}
+                    className="self-start text-[11px] font-mono font-bold text-amber-300 underline underline-offset-4 hover:text-amber-200 transition"
+                  >
+                    Lanjutkan Masuk dengan Mode Demo &rarr;
+                  </button>
+                )}
               </div>
             )}
 
@@ -318,7 +435,8 @@ export default function LoginPage({ onLoginSuccess }) {
                     onClick={() =>
                       setFeedback({
                         type: 'info',
-                        message: 'Fitur pemulihan sandi akan dihubungkan ke backend mailer.',
+                        message: 'Pemulihan sandi dapat dilakukan melalui Concierge KendaraKu.',
+                        isOffline: false,
                       })
                     }
                     className="text-[10px] font-mono text-[#9DA1AD] hover:text-[#D90429] transition"
@@ -404,4 +522,3 @@ export default function LoginPage({ onLoginSuccess }) {
     </div>
   )
 }
-

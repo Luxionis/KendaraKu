@@ -5,12 +5,14 @@
  * Antarmuka registrasi berstandar editorial luxury otomotif (DESIGN.md & Impeccable).
  * Mengumpulkan data master pelanggan sesuai skema tabel `users` database Laravel:
  * (name, email, phone, id_card_number, password).
+ * Terintegrasi langsung dengan backend Laravel API (POST /api/register) via Sanctum.
  * =============================================================================
  */
 
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -25,6 +27,7 @@ import {
   User,
   Zap,
 } from 'lucide-react'
+import api from '../api/axios'
 
 export default function RegisterPage({ onRegisterSuccess }) {
   const navigate = useNavigate()
@@ -44,16 +47,51 @@ export default function RegisterPage({ onRegisterSuccess }) {
 
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [feedback, setFeedback] = useState({ type: '', message: '' })
+  const [feedback, setFeedback] = useState({ type: '', message: '', isOffline: false })
+
+  /* Function handleOfflineFallback:
+   * Fallback sesi lokal jika server backend Laravel sedang offline / tidak aktif saat evaluasi.
+   */
+  const handleOfflineFallback = () => {
+    const fallbackUser = {
+      isLoggedIn: true,
+      id: Date.now(),
+      name: formData.name,
+      email: formData.email,
+      phone: formData.phone,
+      id_card_number: formData.idCardNumber,
+      role: 'customer',
+    }
+
+    if (onRegisterSuccess) {
+      onRegisterSuccess(fallbackUser, pendingVehicle)
+    }
+
+    setFeedback({
+      type: 'success',
+      message: pendingVehicle
+        ? `Sesi demo offline aktif! ${pendingVehicle.name} otomatis dimasukkan ke keranjang...`
+        : 'Sesi demo offline aktif. Mengarahkan...',
+      isOffline: false,
+    })
+
+    setTimeout(() => {
+      if (pendingVehicle) {
+        navigate('/')
+      } else {
+        navigate('/dashboard')
+      }
+    }, 600)
+  }
 
   /* Function handleSubmit:
-   * Memproses pendaftaran simulasi (Design Concept Only sesuai instruksi).
+   * Mengirim data registrasi ke API backend Laravel (POST /api/register).
    */
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setFeedback({ type: '', message: '' })
+    setFeedback({ type: '', message: '', isOffline: false })
 
-    // Validasi Sederhana
+    // Validasi Form di Client
     if (
       !formData.name ||
       !formData.email ||
@@ -64,6 +102,7 @@ export default function RegisterPage({ onRegisterSuccess }) {
       setFeedback({
         type: 'error',
         message: 'Mohon lengkapi seluruh kolom identitas yang diwajibkan.',
+        isOffline: false,
       })
       return
     }
@@ -72,6 +111,7 @@ export default function RegisterPage({ onRegisterSuccess }) {
       setFeedback({
         type: 'error',
         message: 'Kata sandi minimal harus terdiri dari 8 karakter.',
+        isOffline: false,
       })
       return
     }
@@ -80,6 +120,7 @@ export default function RegisterPage({ onRegisterSuccess }) {
       setFeedback({
         type: 'error',
         message: 'Konfirmasi kata sandi tidak cocok.',
+        isOffline: false,
       })
       return
     }
@@ -88,39 +129,91 @@ export default function RegisterPage({ onRegisterSuccess }) {
       setFeedback({
         type: 'error',
         message: 'Anda wajib menyetujui syarat & protokol reservasi armada.',
+        isOffline: false,
       })
       return
     }
 
     setIsLoading(true)
 
-    // Simulasi delay pendaftaran (600ms)
-    setTimeout(() => {
-      setIsLoading(false)
-      const newUser = {
-        isLoggedIn: true,
+    try {
+      const res = await api.post('/register', {
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
-        idCardNumber: formData.idCardNumber,
-        role: 'customer',
+        id_card_number: formData.idCardNumber,
+        password: formData.password,
+        password_confirmation: formData.passwordConfirmation,
+      })
+
+      const { user: registeredUser, token } = res.data
+
+      if (token) {
+        localStorage.setItem('kendaraku_token', token)
+      }
+
+      const sessionUser = {
+        ...registeredUser,
+        isLoggedIn: true,
       }
 
       if (onRegisterSuccess) {
-        onRegisterSuccess(newUser, pendingVehicle)
+        onRegisterSuccess(sessionUser, pendingVehicle)
       }
 
       setFeedback({
         type: 'success',
         message: pendingVehicle
           ? `Pendaftaran berhasil! ${pendingVehicle.name} otomatis dimasukkan ke keranjang...`
-          : 'Pendaftaran anggota berhasil! Mengarahkan ke atelier...',
+          : 'Pendaftaran anggota berhasil! Mengarahkan ke dashboard...',
+        isOffline: false,
       })
 
       setTimeout(() => {
-        navigate('/')
-      }, 700)
-    }, 600)
+        if (pendingVehicle) {
+          navigate('/')
+        } else {
+          navigate('/dashboard')
+        }
+      }, 600)
+    } catch (err) {
+      const isNetworkIssue =
+        !err.response ||
+        err.message?.includes('Network Error') ||
+        err.code === 'ERR_NETWORK'
+
+      if (isNetworkIssue) {
+        setFeedback({
+          type: 'error',
+          message:
+            'Koneksi API backend tidak merespons (server Laravel belum aktif). Anda dapat menyalakan backend atau melanjutkan dengan Mode Demo.',
+          isOffline: true,
+        })
+      } else if (err.response?.status === 422) {
+        const errorData = err.response.data
+        const firstErrorKey = errorData?.errors ? Object.keys(errorData.errors)[0] : null
+        const errorMsg =
+          firstErrorKey && errorData.errors[firstErrorKey][0]
+            ? errorData.errors[firstErrorKey][0]
+            : errorData?.message || 'Data pendaftaran tidak memenuhi kriteria validasi.'
+
+        setFeedback({
+          type: 'error',
+          message: errorMsg,
+          isOffline: false,
+        })
+      } else {
+        setFeedback({
+          type: 'error',
+          message:
+            err.response?.data?.message ||
+            'Terjadi kendala saat memproses pendaftaran. Silakan coba sesaat lagi.',
+          isOffline: false,
+        })
+      }
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -260,7 +353,8 @@ export default function RegisterPage({ onRegisterSuccess }) {
             {/* Notification Feedback */}
             {feedback.message && (
               <div
-                className={`mb-6 flex items-start gap-2.5 rounded-xl border p-3.5 text-xs leading-relaxed ${
+                role="alert"
+                className={`mb-6 flex flex-col gap-2 rounded-xl border p-3.5 text-xs leading-relaxed ${
                   feedback.type === 'error'
                     ? 'border-red-500/30 bg-red-500/10 text-red-300'
                     : feedback.type === 'success'
@@ -268,8 +362,23 @@ export default function RegisterPage({ onRegisterSuccess }) {
                     : 'border-white/20 bg-white/5 text-[#CBD0DC]'
                 }`}
               >
-                <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
-                <span>{feedback.message}</span>
+                <div className="flex items-start gap-2.5">
+                  {feedback.type === 'error' ? (
+                    <AlertCircle size={16} className="mt-0.5 shrink-0 text-red-400" />
+                  ) : (
+                    <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-400" />
+                  )}
+                  <span>{feedback.message}</span>
+                </div>
+                {feedback.isOffline && (
+                  <button
+                    type="button"
+                    onClick={handleOfflineFallback}
+                    className="self-start text-[11px] font-mono font-bold text-amber-300 underline underline-offset-4 hover:text-amber-200 transition"
+                  >
+                    Lanjutkan Pendaftaran dengan Mode Demo &rarr;
+                  </button>
+                )}
               </div>
             )}
 
@@ -340,8 +449,8 @@ export default function RegisterPage({ onRegisterSuccess }) {
                   <input
                     type="text"
                     required
-                    maxLength={16}
-                    placeholder="5171012345670001 (16 digit)"
+                    maxLength={20}
+                    placeholder="5171012345670001"
                     value={formData.idCardNumber}
                     onChange={(e) => setFormData({ ...formData, idCardNumber: e.target.value })}
                     className="w-full rounded-xl border border-white/10 bg-[#0B0C0E] pl-10 pr-4 py-3 text-xs font-mono text-[#F5F5F7] placeholder-[#636773] transition focus:border-[#D90429] focus:outline-none focus:ring-1 focus:ring-[#D90429]"
@@ -460,4 +569,3 @@ export default function RegisterPage({ onRegisterSuccess }) {
     </div>
   )
 }
-

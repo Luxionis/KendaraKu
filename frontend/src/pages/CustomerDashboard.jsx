@@ -17,7 +17,7 @@
  */
 
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   Home,
@@ -33,6 +33,9 @@ import {
   LogOut,
   ArrowRight,
   Loader2,
+  Lock,
+  Upload,
+  Check,
 } from 'lucide-react'
 import api from '../api/axios'
 
@@ -227,8 +230,29 @@ const INITIAL_RESERVATIONS = [
 ]
 
 export default function CustomerDashboard({ user, onLogout }) {
+  const navigate = useNavigate()
+
   // Navigation State: 'dashboard' (Ikhtisar) | 'fleet' (Koleksi Armada) | 'ledger' (Log Reservasi)
   const [activeNav, setActiveNav] = useState('dashboard')
+  // Sesi Pengguna Aktif: Ambil dari prop user atau fallback ke localStorage
+  const activeUser = useMemo(() => {
+    if (user && user.isLoggedIn) return user
+    try {
+      const saved = localStorage.getItem('kendaraku_user')
+      return saved ? JSON.parse(saved) : null
+    } catch {
+      return null
+    }
+  }, [user])
+
+  const isUserLoggedIn = Boolean(activeUser && activeUser.isLoggedIn)
+
+  /* Strict Role Guard: Administrator dilarang mengakses Customer Dashboard, otomatis dialihkan ke /admin */
+  useEffect(() => {
+    if (activeUser && activeUser.role === 'admin') {
+      navigate('/admin', { replace: true })
+    }
+  }, [activeUser, navigate])
 
   // Search & Filter States
   const [statusFilter, setStatusFilter] = useState('Semua')
@@ -259,6 +283,12 @@ export default function CustomerDashboard({ user, onLogout }) {
   const [isCancelling, setIsCancelling] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
 
+  // State Modal Unggah Ulang Bukti Pembayaran
+  const [activeReuploadModalReservation, setActiveReuploadModalReservation] = useState(null)
+  const [reuploadFile, setReuploadFile] = useState(null)
+  const [reuploadError, setReuploadError] = useState('')
+  const [isReuploading, setIsReuploading] = useState(false)
+
   const searchInputRef = useRef(null)
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const userMenuRef = useRef(null)
@@ -281,21 +311,16 @@ export default function CustomerDashboard({ user, onLogout }) {
    *   2. GET /api/categories        (Publik)
    *   3. GET /api/vehicles?all=true (Publik)
    * ========================================================================= */
-  useEffect(() => {
-    let isMounted = true
+  const fetchAllDashboardData = async () => {
+    try {
+      setIsLoadingRentals(true)
+      setIsLoadingFleet(true)
 
-    const fetchAllDashboardData = async () => {
-      try {
-        setIsLoadingRentals(true)
-        setIsLoadingFleet(true)
-
-        const [rentalsRes, categoriesRes, vehiclesRes] = await Promise.allSettled([
-          api.get('/rentals'),
-          api.get('/categories'),
-          api.get('/vehicles', { params: { all: 'true' } }),
-        ])
-
-        if (!isMounted) return
+      const [rentalsRes, categoriesRes, vehiclesRes] = await Promise.allSettled([
+        api.get('/rentals'),
+        api.get('/categories'),
+        api.get('/vehicles', { params: { all: 'true' } }),
+      ])
 
         // 1. Parsing Data Reservasi Sewa
         if (rentalsRes.status === 'fulfilled' && Array.isArray(rentalsRes.value.data)) {
@@ -463,18 +488,13 @@ export default function CustomerDashboard({ user, onLogout }) {
         setFleetCategories(FALLBACK_CATEGORIES)
         setFleetVehicles(FALLBACK_FLEET)
       } finally {
-        if (isMounted) {
-          setIsLoadingRentals(false)
-          setIsLoadingFleet(false)
-        }
+        setIsLoadingRentals(false)
+        setIsLoadingFleet(false)
       }
     }
 
+  useEffect(() => {
     fetchAllDashboardData()
-
-    return () => {
-      isMounted = false
-    }
   }, [])
 
   // Koleksi armada yang statusnya sedang 'berlangsung' disewa (Active Rented Fleet)
@@ -534,6 +554,50 @@ export default function CustomerDashboard({ user, onLogout }) {
   const showToast = (msg) => {
     setToastMessage(msg)
     setTimeout(() => setToastMessage(''), 3000)
+  }
+
+  /* Function handleReuploadSubmit:
+   * Mengunggah ulang berkas bukti transfer baru untuk reservasi yang ditolak admin.
+   * Memicu endpoint POST /api/rentals/{id}/reupload-payment.
+   */
+  const handleReuploadSubmit = async (e) => {
+    e.preventDefault()
+    if (!activeReuploadModalReservation) return
+    setReuploadError('')
+
+    if (!reuploadFile) {
+      setReuploadError('Pilih berkas bukti transfer perbaikan (JPG, PNG, atau PDF).')
+      return
+    }
+
+    setIsReuploading(true)
+    try {
+      const formData = new FormData()
+      formData.append('payment_proof', reuploadFile)
+
+      const res = await api.post(
+        `/rentals/${activeReuploadModalReservation.rentalId}/reupload-payment`,
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        },
+      )
+
+      showToast(res.data.message || 'Bukti pembayaran berhasil diunggah ulang!')
+      setActiveReuploadModalReservation(null)
+      setReuploadFile(null)
+      await fetchAllDashboardData()
+    } catch (err) {
+      setReuploadError(
+        err.response?.data?.message ||
+          err.response?.data?.errors?.payment_proof?.[0] ||
+          'Gagal mengunggah ulang bukti transfer. Coba lagi beberapa saat.',
+      )
+    } finally {
+      setIsReuploading(false)
+    }
   }
 
   // Aksi Pembatalan Reservasi Pending (PUT /api/rentals/{id}/cancel)
@@ -719,6 +783,90 @@ export default function CustomerDashboard({ user, onLogout }) {
     })
   }
 
+  /* Strict Role Guard: Jika user berstatus admin, sajikan tampilan instruksi pengalihan ke /admin */
+  if (activeUser && activeUser.role === 'admin') {
+    return (
+      <div className="min-h-screen bg-[#0B0C0E] text-[#F5F5F7] flex flex-col items-center justify-center p-6 font-sans selection:bg-[#D90429] selection:text-white">
+        <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#141416] p-8 shadow-2xl text-center">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            <Lock size={32} />
+          </div>
+
+          <span className="mt-6 block font-mono text-xs uppercase tracking-widest text-amber-400">
+            SESI ADMINISTRATOR TERDETEKSI
+          </span>
+          <h1 className="mt-2 text-2xl font-bold font-display text-[#F5F5F7]">
+            Konsol Operasional Admin
+          </h1>
+          <p className="mt-3 text-xs leading-relaxed text-[#9DA1AD]">
+            Akun Anda memiliki kewenangan Administrator. Silakan buka Konsol Admin untuk verifikasi pembayaran dan manajemen operasional armada.
+          </p>
+
+          <div className="mt-8 space-y-3">
+            <Link
+              to="/admin"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#D90429] py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-[#D90429]/30 transition hover:bg-[#b00320]"
+            >
+              Buka Konsol Admin &rarr;
+            </Link>
+
+            <Link
+              to="/"
+              className="block text-xs font-mono text-[#9DA1AD] hover:text-[#F5F5F7] hover:underline pt-2"
+            >
+              &larr; Kembali ke Beranda Publik
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  /* Render Guard: Jika pengguna belum login */
+  if (!isUserLoggedIn) {
+    return (
+      <div className="min-h-screen bg-[#0B0C0E] text-[#F5F5F7] flex flex-col items-center justify-center p-6 font-sans selection:bg-[#D90429] selection:text-white">
+        <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#141416] p-8 shadow-2xl text-center">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#D90429]/10 text-[#D90429] border border-[#D90429]/30">
+            <Lock size={32} />
+          </div>
+
+          <span className="mt-6 block font-mono text-xs uppercase tracking-widest text-[#D90429]">
+            AUTHENTICATION REQUIRED
+          </span>
+          <h1 className="mt-2 text-2xl font-bold font-display text-[#F5F5F7]">
+            Portal Layanan Pelanggan
+          </h1>
+          <p className="mt-3 text-xs leading-relaxed text-[#9DA1AD]">
+            Silakan masuk atau daftar akun baru untuk memantau jadwal sewa, status pembayaran, dan riwayat reservasi armada Anda.
+          </p>
+
+          <div className="mt-8 space-y-3">
+            <Link
+              to="/login"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#D90429] py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-[#D90429]/30 transition hover:bg-[#b00320]"
+            >
+              Masuk ke Akun Saya &rarr;
+            </Link>
+
+            <Link
+              to="/register"
+              className="block w-full rounded-xl border border-white/10 bg-white/5 py-3 text-center text-xs font-bold text-[#F5F5F7] hover:bg-white/10"
+            >
+              Daftar Anggota Baru
+            </Link>
+
+            <Link
+              to="/"
+              className="block text-xs font-mono text-[#9DA1AD] hover:text-[#F5F5F7] hover:underline pt-2"
+            >
+              &larr; Kembali ke Beranda Publik
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="min-h-screen bg-[#0B0C0E] text-[#F5F5F7] flex relative overflow-x-hidden selection:bg-[#D90429] selection:text-white">
       {/* ===================================================================== */}
@@ -2002,20 +2150,33 @@ export default function CustomerDashboard({ user, onLogout }) {
             {/* Modal Actions */}
             <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/[0.08]">
               {activeModalReservation.status === 'pending' ? (
-                <button
-                  type="button"
-                  disabled={isCancelling}
-                  onClick={() =>
-                    handleCancelReservation(
-                      activeModalReservation.rentalId,
-                      activeModalReservation.code,
-                    )
-                  }
-                  className="px-4 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-xs font-mono font-bold text-red-400 hover:bg-red-500/20 hover:border-red-500/50 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-                >
-                  <X size={14} />
-                  <span>{isCancelling ? 'Membatalkan...' : 'Batalkan Reservasi'}</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveReuploadModalReservation(activeModalReservation)
+                      setActiveModalReservation(null)
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-[#D90429] text-xs font-mono font-bold text-white hover:bg-[#b00320] transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-[#D90429]/20"
+                  >
+                    <Upload size={14} />
+                    <span>Unggah Bukti Baru</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isCancelling}
+                    onClick={() =>
+                      handleCancelReservation(
+                        activeModalReservation.rentalId,
+                        activeModalReservation.code,
+                      )
+                    }
+                    className="px-3.5 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-xs font-mono font-bold text-red-400 hover:bg-red-500/20 hover:border-red-500/50 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  >
+                    <X size={14} />
+                    <span>{isCancelling ? 'Membatalkan...' : 'Batalkan'}</span>
+                  </button>
+                </div>
               ) : (
                 <span className="text-[11px] font-mono text-[#636773]">
                   ID Transaksi: #{activeModalReservation.rentalId}
@@ -2042,6 +2203,146 @@ export default function CustomerDashboard({ user, onLogout }) {
         >
           <span className="h-2 w-2 rounded-full bg-[#D90429] animate-pulse" />
           <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* =====================================================================
+       * MODAL UNGGAH ULANG BUKTI TRANSFER (SETELAH DITOLAK ADMIN)
+       * ===================================================================== */}
+      {activeReuploadModalReservation && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !isReuploading) {
+              setActiveReuploadModalReservation(null)
+              setReuploadFile(null)
+            }
+          }}
+        >
+          <div className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-[#141416] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div>
+                <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-[#D90429]">
+                  PERBAIKAN PEMBAYARAN
+                </span>
+                <h3 className="text-lg font-bold text-[#F5F5F7] font-display">
+                  Unggah Ulang Bukti Transfer
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveReuploadModalReservation(null)
+                  setReuploadFile(null)
+                }}
+                className="rounded-full p-2 text-[#9DA1AD] hover:bg-white/10 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {reuploadError && (
+              <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400 font-sans">
+                {reuploadError}
+              </div>
+            )}
+
+            {/* Info Tagihan */}
+            <div className="mt-4 rounded-2xl border border-white/10 bg-[#0B0C0E] p-4 font-mono text-xs space-y-2">
+              <div className="flex justify-between text-[#9DA1AD]">
+                <span>Kode Booking:</span>
+                <span className="font-bold text-[#F5F5F7]">{activeReuploadModalReservation.code}</span>
+              </div>
+              <div className="flex justify-between text-[#9DA1AD]">
+                <span>Armada:</span>
+                <span className="text-white">{activeReuploadModalReservation.unitTitle}</span>
+              </div>
+              <div className="flex justify-between border-t border-white/5 pt-2 text-sm font-bold">
+                <span className="text-white">Nominal DP 30% Wajib:</span>
+                <span className="text-emerald-400 font-telemetry text-base">
+                  {formatIDR(activeReuploadModalReservation.dpPaid || (activeReuploadModalReservation.totalPrice * 0.3))}
+                </span>
+              </div>
+            </div>
+
+            {/* Rekening Tujuan */}
+            <div className="mt-4">
+              <span className="block text-[10px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-1.5">
+                Rekening Transfer Resmi KendaraKu
+              </span>
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                <div className="rounded-xl border border-white/10 bg-[#0B0C0E] p-3">
+                  <span className="block font-bold text-white">Bank BCA</span>
+                  <span className="text-[#D90429] font-bold mt-0.5 block">7720-9182-33</span>
+                  <span className="text-[10px] text-[#9DA1AD]">PT KendaraKu Bali Atelier</span>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-[#0B0C0E] p-3">
+                  <span className="block font-bold text-white">Bank BNI</span>
+                  <span className="text-[#D90429] font-bold mt-0.5 block">0829-1029-384</span>
+                  <span className="text-[10px] text-[#9DA1AD]">PT KendaraKu Bali Atelier</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Dropzone File */}
+            <form onSubmit={handleReuploadSubmit} className="mt-4">
+              <label className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-5 text-center transition ${
+                reuploadFile
+                  ? 'border-emerald-500/50 bg-emerald-500/5'
+                  : 'border-white/20 bg-[#0B0C0E] hover:border-[#D90429]/60'
+              }`}>
+                <Upload size={22} className={reuploadFile ? 'text-emerald-400' : 'text-[#D90429]'} />
+                <span className="mt-2 text-xs font-bold text-[#F5F5F7]">
+                  {reuploadFile ? reuploadFile.name : 'Pilih Berkas Struk Baru'}
+                </span>
+                <span className="mt-0.5 text-[10px] text-[#9DA1AD]">
+                  JPG, PNG, atau PDF · Maksimal 5 MB
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/jpg,application/pdf"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] || null
+                    setReuploadFile(f)
+                    if (f) setReuploadError('')
+                  }}
+                  className="sr-only"
+                />
+              </label>
+
+              <div className="mt-6 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveReuploadModalReservation(null)
+                    setReuploadFile(null)
+                  }}
+                  className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-mono text-[#9DA1AD] hover:bg-white/5 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isReuploading}
+                  className="flex items-center gap-1.5 rounded-xl bg-[#D90429] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#b00320] transition disabled:bg-neutral-800 disabled:text-neutral-500 cursor-pointer shadow-lg shadow-[#D90429]/30"
+                >
+                  {isReuploading ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Mengirim...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      <span>Kirim Bukti Baru</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

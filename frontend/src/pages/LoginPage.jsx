@@ -30,6 +30,20 @@ export default function LoginPage({ onLoginSuccess }) {
   const location = useLocation()
   const pendingVehicle = location.state?.pendingVehicle
 
+  // Sesi pengguna aktif yang tersimpan di localStorage (jika ada)
+  const [currentSession, setCurrentSession] = useState(() => {
+    try {
+      const saved = localStorage.getItem('kendaraku_user')
+      if (saved) {
+        const u = JSON.parse(saved)
+        return u && u.isLoggedIn ? u : null
+      }
+      return null
+    } catch {
+      return null
+    }
+  })
+
   // State Formulir
   const [formData, setFormData] = useState({
     email: '',
@@ -99,6 +113,8 @@ export default function LoginPage({ onLoginSuccess }) {
     setTimeout(() => {
       if (pendingVehicle) {
         navigate('/')
+      } else if (fallbackUser.role === 'admin') {
+        navigate('/admin')
       } else if (fallbackUser.role === 'customer') {
         navigate('/dashboard')
       } else {
@@ -157,6 +173,8 @@ export default function LoginPage({ onLoginSuccess }) {
       setTimeout(() => {
         if (pendingVehicle) {
           navigate('/')
+        } else if (sessionUser.role === 'admin') {
+          navigate('/admin')
         } else if (sessionUser.role === 'customer') {
           navigate('/dashboard')
         } else {
@@ -318,6 +336,37 @@ export default function LoginPage({ onLoginSuccess }) {
                 Masukkan email dan kata sandi terdaftar untuk masuk ke portal.
               </p>
             </div>
+
+            {/* Banner Sesi Aktif (Jika sudah login sebelumnya) */}
+            {currentSession && (
+              <div className="mb-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs font-sans">
+                <span className="font-mono text-[10px] uppercase font-bold text-emerald-400 block tracking-wider">
+                  Sesi Aktif Terdeteksi
+                </span>
+                <p className="mt-1 text-emerald-200">
+                  Anda sedang masuk sebagai <strong>{currentSession.name}</strong> ({currentSession.role === 'admin' ? 'Administrator' : 'Customer VIP'}).
+                </p>
+                <div className="mt-3 flex items-center gap-2 font-mono text-[11px]">
+                  <Link
+                    to={currentSession.role === 'admin' ? '/admin' : '/dashboard'}
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-500 transition shadow-sm"
+                  >
+                    Buka Dashboard &rarr;
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      localStorage.removeItem('kendaraku_user')
+                      localStorage.removeItem('kendaraku_token')
+                      setCurrentSession(null)
+                    }}
+                    className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[#9DA1AD] hover:text-white hover:bg-white/10 transition cursor-pointer"
+                  >
+                    Ganti Akun Lain
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Intent Preservation Banner (Jika diarahkan dari tombol '+ Sewa') */}
             {pendingVehicle && (

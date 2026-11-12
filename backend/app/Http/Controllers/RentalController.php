@@ -76,7 +76,7 @@ class RentalController extends Controller
      * Endpoint: POST /api/rentals
      * Akses: Auth (Sanctum)
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request): JsonResponse // FungsiMembuat reservasi rental baru
     {
         $user = $request->user();
 
@@ -225,11 +225,11 @@ class RentalController extends Controller
             return $rental;
         });
 
-        return response()->json([
+        return response()->json([ // Mengembalikan respons JSON dengan status 201 Created
             'message' => 'Reservasi sewa berhasil dibuat. Berkas bukti transfer DP 30% sedang ditinjau admin.',
             'rental' => $createdRental->load(['items.vehicle.category', 'items.addons', 'payments']),
-        ], 201);
-    }
+        ], 201); 
+    } 
 
     /**
      * Mengunggah ulang bukti transfer pembayaran DP setelah ditolak oleh admin.

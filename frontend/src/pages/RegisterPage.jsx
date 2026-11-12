@@ -34,6 +34,20 @@ export default function RegisterPage({ onRegisterSuccess }) {
   const location = useLocation()
   const pendingVehicle = location.state?.pendingVehicle
 
+  // Sesi pengguna aktif yang tersimpan di localStorage (jika ada)
+  const [currentSession, setCurrentSession] = useState(() => {
+    try {
+      const saved = localStorage.getItem('kendaraku_user')
+      if (saved) {
+        const u = JSON.parse(saved)
+        return u && u.isLoggedIn ? u : null
+      }
+      return null
+    } catch {
+      return null
+    }
+  })
+
   // State Formulir Registrasi (Sesuai Skema Tabel `users`)
   const [formData, setFormData] = useState({
     name: '',

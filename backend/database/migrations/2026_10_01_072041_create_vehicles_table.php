@@ -20,8 +20,8 @@ return new class extends Migration
             $table->enum('status', ['available', 'rented', 'maintenance'])->default('available');
             $table->string('image_url')->nullable();
             $table->timestamps();
-        });
-    }
+        }); // Membuat tabel "vehicles" dengan kolom-kolom yang diperlukan untuk menyimpan informasi kendaraan
+    } 
 
     /**
      * Reverse the migrations.

@@ -28,7 +28,7 @@ class VehicleController extends Controller
      *   - all        (bool, opsional)   : jika "true", abaikan status available
      * Akses: Publik (dengan pembatasan durasi > 7 hari untuk visitor)
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse // Fungsi untuk mengambil daftar kendaraan dengan filter opsional dan validasi ketersediaan
     {
         $query = Vehicle::with('category:id,name,slug,description');
 
@@ -92,7 +92,7 @@ class VehicleController extends Controller
 
         $vehicles = $query->orderBy('daily_rate')->get();
 
-        return response()->json($vehicles);
+        return response()->json($vehicles); // Mengembalikan respons JSON berisi daftar kendaraan yang sesuai filter dan ketersediaan
     }
 
     /*

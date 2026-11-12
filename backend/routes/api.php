@@ -18,26 +18,26 @@ use Illuminate\Support\Facades\Route;
  */
 
 /* 1. Endpoint Publik Autentikasi */
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register']); // Mendaftarkan pengguna baru dan mendapatkan token autentikasi
+Route::post('/login', [AuthController::class, 'login']); // Mendapatkan token autentikasi untuk pengguna yang sudah terdaftar
 
 /* 2. Endpoint Publik Kategori & Armada Kendaraan */
-Route::get('/categories', [CategoryController::class, 'index']);
-Route::get('/vehicles', [VehicleController::class, 'index']);
-Route::get('/vehicles/{id}', [VehicleController::class, 'show']);
+Route::get('/categories', [CategoryController::class, 'index']); // Mendapatkan daftar kategori kendaraan
+Route::get('/vehicles', [VehicleController::class, 'index']); // Mendapatkan daftar kendaraan
+Route::get('/vehicles/{id}', [VehicleController::class, 'show']); // Mendapatkan detail kendaraan tertentu
 
 /* 3. Endpoint Terproteksi (Laravel Sanctum) */
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/me', [AuthController::class, 'me']);
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/user', fn (Request $request) => $request->user());
+    Route::get('/me', [AuthController::class, 'me']); // Mendapatkan informasi pengguna yang sedang login
+    Route::post('/logout', [AuthController::class, 'logout']); // Logout pengguna yang sedang login
+    Route::get('/user', fn (Request $request) => $request->user()); // Mendapatkan informasi pengguna yang sedang login
 
     /* Transaksi & Riwayat Reservasi Rental Milik Pengguna */
-    Route::get('/rentals', [RentalController::class, 'index']);
-    Route::post('/rentals', [RentalController::class, 'store']);
-    Route::get('/rentals/{id}', [RentalController::class, 'show']);
-    Route::post('/rentals/{id}/reupload-payment', [RentalController::class, 'reuploadPayment']);
-    Route::put('/rentals/{id}/cancel', [RentalController::class, 'cancel']);
+    Route::get('/rentals', [RentalController::class, 'index']); // Mendapatkan daftar reservasi rental milik pengguna
+    Route::post('/rentals', [RentalController::class, 'store']); // Membuat reservasi rental baru
+    Route::get('/rentals/{id}', [RentalController::class, 'show']); // Mendapatkan detail reservasi rental tertentu milik pengguna
+    Route::post('/rentals/{id}/reupload-payment', [RentalController::class, 'reuploadPayment']); // Mengunggah ulang bukti pembayaran untuk reservasi rental tertentu milik pengguna
+    Route::put('/rentals/{id}/cancel', [RentalController::class, 'cancel']); // Membatalkan reservasi rental tertentu milik pengguna
 
     /* 4. Modul Operasional Pengelola (Administrator) */
     Route::prefix('admin')->group(function () {

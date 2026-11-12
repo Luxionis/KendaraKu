@@ -24,7 +24,7 @@ class AuthController extends Controller
      * Endpoint: POST /api/register
      * Akses: Publik
      */
-    public function register(Request $request): JsonResponse
+    public function register(Request $request): JsonResponse // Fungsi untuk mendaftarkan pengguna baru dan menerbitkan token akses
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],

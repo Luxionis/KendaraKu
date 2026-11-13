@@ -1,215 +1,407 @@
-# 📘 Panduan Pengembangan Sistem Rental (Fase Minggu 8 – 11: Integrasi Transaksi & Fullstack)
-**Mata Kuliah:** Pemrograman Internet (26STIE05X020) — Fakultas Teknik, Universitas Udayana  
-**Arsitektur:** Decoupled Architecture (Laravel 11 REST API + React 19 Vite Tailwind CSS)
-
-Dokumen ini adalah acuan kerja resmi bersama untuk **Goesde**, **Astri**, dan **Parta** pada **Fase Minggu 8 – 11** (Integrasi API Transaksi, Manajemen State Keranjang, Pembayaran DP, dan Penggabungan Frontend-Backend).
+# 📘 Panduan Pengembangan Sistem Rental (Sprint Refinement & Feature Roadmap)
+**Mata Kuliah:** Pemrograman Internet (26STIE05X020) — Program Studi Sarjana Teknologi Informasi, Fakultas Teknik, Universitas Udayana  
+**Arsitektur Proyek:** Decoupled Fullstack Monorepo (Laravel 11 REST API + React 19 Vite + Tailwind CSS v4)  
+**Dokumen Acuan Kontributor:** Goesde (Lead), Astri, Parta (Parto)  
+**Status Sprint:** *Active Refinement & Task Alignment (Eliminasi Mock, Sinkronisasi Status Transaksi, & Seamless In-Dashboard Booking)*
 
 ---
 
-## 📜 1. Rekam Jejak Proyek & Audit Komit Git (Tracing s/d Minggu 10)
+## 🧭 1. Ringkasan Eksekutif & Status Terkini Proyek
 
-Berdasarkan audit repositori resmi (`origin/main`) per **22 Oktober 2026**, seluruh fondasi database dan rancangan UI sudah tuntas 100%:
+Proyek platform sewa armada mewah **KendaraKu Bali Atelier** telah menyelesaikan fase krusial:
+1. **Autentikasi & Guarding Berbasis Sesi/Token:** Laravel Sanctum token-based auth (`/api/register`, `/api/login`), role gating (`admin` vs `customer`), proteksi redirect otomatis, dan boundary rute.
+2. **Siklus Transaksi & Verifikasi (Lifecycle 7A):** Konsol Admin untuk approval DP 30%, penolakan dengan catatan revisi, re-upload bukti transfer oleh customer, serah terima unit (*handover dispatch*), dan pengembalian unit parsial + denda (*partial return*).
+3. **Penyajian Aset Bukti Bayar Tanpa Symlink:** Endpoint `/storage/{path}` mandiri via streaming controller pada backend Laravel untuk menjamin berkas struk/bukti transfer terbaca di lingkungan Windows tanpa kendala permission NTFS.
+
+### Roadmap Utama Sprint Ini:
+* **Eliminasi Ambiguitas Data Mock:** Menghapus seluruh spesifikasi buatan (*hardcoded fake specs*) pada katalog beranda dan dashboard, digantikan 100% oleh data faktual database MySQL.
+* **Transparansi Status Penolakan Pembayaran:** Menampilkan status transaksi `'BUKTI DITOLAK'` secara eksplisit pada dashboard customer ketika admin menolak bukti transfer DP.
+* **Evolusi Interaktivitas (Anti-AI-Slop):** Mengganti `window.confirm` primitif dengan *Custom Dark Luxury Confirmation Modal*.
+* **Seamless In-Dashboard Booking:** Memungkinkan pelanggan menyewa unit langsung dari dashboard tanpa harus terputus kembali ke landing page.
 
 ```mermaid
-gitGraph
-   commit id: "Initial Monorepo (Dosen - M7)"
-   branch PartoTaro
-   checkout PartoTaro
-   commit id: "Mockup FE KendaraKu"
-   checkout main
-   merge PartoTaro id: "PR #1 (Parta)"
-   branch feat/master-armada
-   checkout feat/master-armada
-   commit id: "Migrasi users, cat, vehicles"
-   checkout main
-   merge feat/master-armada id: "PR #2 (Goesde)"
-   branch feat/db-payments
-   checkout feat/db-payments
-   commit id: "Migrasi payments, returns, reviews"
-   checkout main
-   merge feat/db-payments id: "PR #3 (Parta)"
-   branch feat/db-rentals
-   checkout feat/db-rentals
-   commit id: "Migrasi rentals, items, addons"
-   checkout main
-   merge feat/db-rentals id: "PR #4 (Astri+Goesde)"
-   branch feat/models-seeders
-   checkout feat/models-seeders
-   commit id: "9 Model Eloquent"
-   commit id: "Seeder 25 Armada Bali"
-   checkout main
-   merge feat/models-seeders id: "PR #9 & #10 (Goesde)"
-```
+flowchart TD
+    subgraph "Landing Page (App.jsx)"
+        A["Hero & Services Section"] -- "Klik: Reservasi Chauffeur (TASK-01)" --> B["Fleet Catalog (#katalog) [Filter Auto Sedan]"]
+        B -- "Detail Modal / Add to Cart" --> C["MultiItemCartDrawer & Checkout DP 30%"]
+    end
 
-### Ringkasan Status Capaian Tiap Anggota:
-* **Goesde:**
-  * ✅ Migrasi tabel `users`, `categories`, `vehicles` (PR #2).
-  * ✅ Perbaikan typo ekstensi migrasi rentals & setup scaffolding Sanctum API (PR #4 & #5).
-  * ✅ Definisi relasi 9 Model Eloquent lengkap (PR #9).
-  * ✅ Database Seeder: Akun Admin, Customer, 5 Kategori, dan 25 armada kendaraan lengkap dengan plat DK & foto asli (PR #10).
-* **Parta:**
-  * ✅ Antarmuka awal React + Tailwind v4 + Lucide React di `App.jsx` (PR #1).
-  * ✅ Migrasi tabel `payments`, `returns`, `reviews` (PR #3).
-  * ⚡ *In Progress (Branch `feat/payment-api-&-front-end-integration-parta`):* Controller `PaymentController` (upload bukti transfer DP 30%/pelunasan, verifikasi & penolakan admin) + Feature Test `PaymentApiTest.php`.
-* **Astri:**
-  * ✅ Migrasi tabel transaksional `rentals`, `rental_items`, `rental_addons` (PR #4).
-  * ⏳ *Next Milestone:* Pembangunan engine transaksi checkout `POST /api/rentals` dengan validasi anti-overlapping dan modul partial return.
+    subgraph "Backend API (Laravel 11 & MySQL)"
+        D[("Database: vehicles, categories, rentals, payments")]
+        E["GET /api/vehicles & /api/categories (TASK-02 & TASK-05)"]
+        F["PUT /api/admin/payments/{id}/reject"]
+        G["GET /api/rentals/my-rentals (TASK-03)"]
+        H["PUT /api/rentals/{id}/cancel (TASK-04)"]
+        I["POST /api/rentals (Direct Rent TASK-06)"]
+        D <--> E & F & G & H & I
+    end
+
+    subgraph "Customer Dashboard (CustomerDashboard.jsx)"
+        J["Ledger & Overview (TASK-07)"]
+        K{"Status Bukti DP"}
+        G --> J
+        J --> K
+        K -- "Admin Reject" --> L["Badge: BUKTI DITOLAK + Alasan + Form Re-Upload (TASK-03)"]
+        J -- "Klik Batalkan" --> M["Custom Luxury Modal Konfirmasi (TASK-04)"]
+        M -- "Konfirmasi" --> H
+        N["In-Dashboard Fleet Catalog (TASK-05)"]
+        E --> N
+        N -- "Klik Sewa Langsung" --> O["Direct Reservation Modal (TASK-06)"]
+        O --> I
+    end
+```
 
 ---
 
-## 🎯 2. Target Capaian Fase Minggu 8 – 11 (Sesuai README Dosen)
+## ⚠️ 2. Instruksi Wajib untuk Seluruh Kontributor & AI Coding Agent
 
-| Rentang Waktu | Target Deliverables Dosen | Kriteria Keberhasilan (Definition of Done) |
-| :--- | :--- | :--- |
-| **Minggu 8 – 9** | • API Checkout Keranjang (`DB::transaction`).<br>• Validasi ketersediaan tanggal per unit (*Anti-Overlapping*).<br>• Modul API Payments (DP & Pelunasan).<br>• Setup awal client routing & Axios di Frontend. | Seluruh endpoint transaksi & pembayaran lulus uji di Postman; data katalog armada berhasil diambil dari backend. |
-| **Minggu 10 – 11** *(Fase Aktif)* | • Integrasi Frontend React: State Keranjang Sewa (*Cart State*).<br>• Pemilihan rentang tanggal & add-on per unit armada.<br>• Form checkout invoice multi-item tersimpan ke database Laravel.<br>• Modal upload struk transfer DP 30% terhubung ke API backend. | Alur bisnis sewa berhasil berjalan *end-to-end* dari klik katalog di browser sampai data booking masuk ke database. |
+Setiap pengembang (**Goesde, Astri, Parta**) dan **AI Coding Agent** masing-masing (Antigravity, Cursor, Claude Code, GitHub Copilot, dsb.) **WAJIB MEMATUHI ATURAN INI SECARA MUTLAK**:
+
+### 2.1 Wajib Membaca Dokumen Inti Proyek
+Sebelum menulis atau mengedit baris kode apa pun, AI Agent dan pengembang wajib membaca dokumen berikut di *root directory*:
+1. [`AGENTS.md`]: Pedoman arsitektur dan dua pilar pengembangan (*Ponytail* & *Impeccable*).
+2. [`AGENTS/ponytail.md`]: Aturan disiplin kode minimalis (*Anti-Overengineering*, YAGNI, utamakan standard library JS/React 19 & PHP built-ins, dilarang menambah package npm/composer baru tanpa izin).
+3. [`AGENTS/impeccable.md`]: Aturan desain kelas tinggi (*Anti-AI-Slop*, palet warna *Dark Luxury Obsidian* `#0B0C0E` / `#141416` / `#D90429`, tipografi terkurasi *Syne* + *Space Grotesk*, WCAG AA high contrast, dilarang membuat *card-inside-card syndrome*).
+4. [`DESIGN.md`]: Spesifikasi lengkap token desain, palet warna, tipografi, dan mode permukaan (*Operate* vs *Persuade*).
+5. [`README.md`]: Spesifikasi tugas besar, arsitektur decoupled monorepo, dan alur setup lokal.
+
+### 2.2 Standar Wajib Komentar & Anotasi Kode (*Strict Code Commenting Standard*)
+Setiap baris atau blok kode penting yang dibuat atau dimodifikasi **WAJIB** menyertakan komentar terstruktur yang menjelaskan:
+1. **Fungsi:** Apa nama dan peran blok fungsi/komponen ini.
+2. **Tujuan:** Mengapa kode ini ada dan masalah apa yang diselesaikannya.
+3. **Logika:** Bagaimana alur eksekusinya bekerja secara runut.
+
+**Format Standar yang Wajib Digunakan:**
+* **Untuk Handler / Logic Function:**
+  ```javascript
+  // Aksi Pembatalan Reservasi Pending (PUT /api/rentals/{id}/cancel)
+  // Memvalidasi status rental sebelum mengirim permintaan pembatalan ke backend.
+  const handleCancelReservation = async (rentalId, bookingCode) => { ... }
+  ```
+* **Untuk Guard & Proteksi Akses:**
+  ```javascript
+  /* Strict Role Guard: Administrator dilarang mengakses Customer Dashboard, otomatis dialihkan ke /admin */
+  if (user.role === 'admin') {
+    return <Navigate to="/admin" replace />
+  }
+  ```
+* **Untuk Pembagi Section JSX (Visual Banner):**
+  ```jsx
+  {/* ================================================================= */}
+  {/* VIEW 1: FLEET CATALOG (Koleksi Eksklusif KendaraKu)               */}
+  {/* Mengambil data dinamis armada dari REST API endpoint /api/vehicles */}
+  {/* ================================================================= */}
+  ```
 
 ---
 
-## 👥 3. Pembagian Jobdesk Terperinci (Minggu 8 – 11)
+## 👥 3. Matriks Pembagian Tugas Kontributor (Zero Merge Conflict)
 
-Agar audit komit individu di repositori tetap seimbang (bobot 25% Backend Logic, 25% Frontend UX, 10% Git Audit):
+Agar kolaborasi berjalan lancar tanpa tumpang tindih berkas (*zero conflict*), pekerjaan dibagi secara terstruktur sebagai berikut:
 
-```mermaid
-graph TD
-    subgraph "Goesde (Auth, Master Data & Reviews)"
-        G1["AuthController: Register, Login, Me, Logout"]
-        G2["VehicleController: GET /vehicles & /categories (Dinamis)"]
-        G3["Admin Vehicle CRUD: POST/PUT/DELETE /admin/vehicles"]
-        G4["ReviewController: POST /reviews (Rating Bintang)"]
-    end
+| Kontributor | Role Utama | Berkas Kerja Utama | Fokus Tanggung Jawab & Fitur |
+| :--- | :--- | :--- | :--- |
+| **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx` (Integrasi Root) | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx`.<br>- **TASK-06 (Backend):** Endpoint & validasi direct booking API.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
+| **Astri** | **Frontend Specialist & UX Craft** | `frontend/src/pages/CustomerDashboard.jsx`<br>`frontend/src/components/` (Modals) | - **TASK-03:** Badge status `'BUKTI DITOLAK'` & integrasi alasan reject.<br>- **TASK-04:** Custom luxury confirmation modal pembatalan sewa.<br>- **TASK-05:** Dynamic catalog view pada customer dashboard.<br>- **TASK-06 (Frontend):** In-Dashboard direct reservation modal & form.<br>- **TASK-07:** Sinkronisasi state ledger tab navigation. |
+| **Parta (Parto)** | **Backend & Database Specialist + Admin Sync** | `backend/app/Http/Controllers/AdminController.php`<br>`backend/app/Http/Controllers/VehicleController.php`<br>`backend/database/seeders/` | - **TASK-02:** Standardisasi payload dinamis `/api/vehicles` (hapus mock specs).<br>- Sinkronisasi alasan reject pembayaran di `AdminController.php` ke `rentals.notes`.<br>- Seeder armada realistis & pengujian automated test (`php artisan test`). |
 
-    subgraph "Astri (Transaction Engine & Returns)"
-        A1["RentalController: POST /api/rentals (Multi-Item Cart)"]
-        A2["Algoritma Validasi Anti-Overlapping per Unit"]
-        A3["GET /api/rentals & /api/rentals/{id} (Riwayat Invoice)"]
-        A4["ReturnController: POST /api/admin/returns (Partial Return & Denda)"]
-    end
+---
 
-    subgraph "Parta (Payments & Frontend Integration)"
-        P1["PaymentController: Selesaikan PR # & Merge ke main"]
-        P2["Install & Setup Axios Client + Auth Interceptor"]
-        P3["Hubungkan Katalog React ke GET /api/vehicles (Ganti mock FLEET)"]
-        P4["Hubungkan Form Checkout ke POST /api/rentals & Upload Bukti DP"]
-    end
+## 🛠️ 4. Spesifikasi Backlog Teknis & Rencana Implementasi
 
-    G2 -.-> P3
-    G1 -.-> P3
-    A1 -.-> P4
-    P1 -.-> P4
-```
+---
 
-### A. Rincian Tugas GOESDE (Backend Master Data & Auth)
-1. **`AuthController.php`:**
-   * `POST /api/register` — Validasi name, email, password, phone, id_card_number; hash password; terbitkan token Sanctum.
-   * `POST /api/login` — Cek kredensial; kembalikan token Sanctum + data user & role (`admin` / `customer`).
-   * `GET /api/me` — Ambil data user aktif (Middleware: `auth:sanctum`).
-   * `POST /api/logout` — Hapus token user aktif (`$request->user()->currentAccessToken()->delete()`).
-2. **`VehicleController.php` & `CategoryController.php`:**
-   * `GET /api/categories` — Menampilkan seluruh kategori.
-   * `GET /api/vehicles` — Menampilkan katalog armada aktif (dukung query `?category=...&search=...`).
-   * `GET /api/vehicles/{id}` — Detail kendaraan beserta ulasan bintang.
-   * `GET /api/vehicles/{id}/booked-dates` — Daftar rentang tanggal yang sudah dibooking unit tersebut (untuk panduan datepicker di frontend).
-3. **`ReviewController.php`:**
-   * `POST /api/reviews` — Pelanggan memberi ulasan & rating bintang 1–5 per unit sewa.
-
-### B. Rincian Tugas ASTRI (Transaction Engine & Partial Return)
-1. **`RentalController.php` (Checkout Multi-Item):**
-   * `POST /api/rentals` — Menerima array item kendaraan dari keranjang React:
-     ```json
-     {
-       "notes": "Antar ke Bandara Ngurah Rai",
-       "items": [
-         { "vehicle_id": 1, "start_date": "2026-11-01", "end_date": "2026-11-04", "addons": ["Jasa Driver"] },
-         { "vehicle_id": 7, "start_date": "2026-11-01", "end_date": "2026-11-03", "addons": [] }
-       ]
+### 📌 TASK-01 [FRONTEND/UX FIX]: Deep-Linking & Auto-Filtering Chauffeur VVIP Concierge
+* **Pelaksana:** Goesde
+* **Berkas Target:** `frontend/src/App.jsx` (`ServicesSection`, `FleetCatalog`, `App`)
+* **Masalah:** Tombol `"Reservasi Chauffeur"` pada kartu Chauffeur VVIP Concierge di `ServicesSection` hanya melakukan scroll kasar ke `#katalog` tanpa mengaktifkan filter kategori **Executive Sedan**. Akibatnya, calon penyewa disuguhi seluruh unit campuran (Supercar, Luxury SUV, dll.).
+* **Perilaku yang Diharapkan:**
+  1. Pengguna mengklik tombol `"Reservasi Chauffeur"`.
+  2. Sistem mencari `category_id` atau `slug` untuk kategori yang bernama `'Executive Sedan'` (atau slug `'sedan'`).
+  3. Mengubah state kategori aktif (`activeCategory` / `category`) menjadi kategori sedan tersebut.
+  4. Melakukan *smooth scrolling* ke elemen `#katalog`.
+* **Rencana Implementasi:**
+  1. Di `App.jsx`, tambahkan prop `onSelectCategory` dan `categories` ke pemanggilan `<ServicesSection />`:
+     ```jsx
+     {/* Pilar Layanan Gaya Hidup & Chauffeur Eksklusif */}
+     <ServicesSection
+       categories={apiCategories}
+       onSelectCategory={(catId) => {
+         setCategory(catId)
+         document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
+       }}
+     />
+     ```
+  2. Pada komponen `ServicesSection`:
+     ```jsx
+     // Handler Pemilihan Layanan Spesifik (Deep-Link ke Katalog Sedan)
+     const handleActionClick = (targetId, actionLabel) => {
+       if (actionLabel === 'Reservasi Chauffeur' && onSelectCategory) {
+         const sedanCat = categories.find(
+           (c) => c.name?.toLowerCase().includes('sedan') || c.slug === 'sedan'
+         )
+         if (sedanCat) {
+           onSelectCategory(sedanCat.id || sedanCat.slug)
+           return
+         }
+       }
+       document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' })
      }
      ```
-   * **Wajib Menggunakan `DB::transaction()`** untuk menjaga konsistensi master-detail (`rentals` & `rental_items`).
-   * **Algoritma Anti-Overlapping (PENTING):** Wajib mengecek apakah unit kendaraan yang dipesan sedang disewa oleh orang lain pada rentang tanggal tersebut:
-     ```php
-     $bentrok = RentalItem::where('vehicle_id', $item['vehicle_id'])
-         ->whereNotIn('status', ['cancelled', 'returned'])
-         ->where(function ($q) use ($item) {
-             $q->whereBetween('start_date', [$item['start_date'], $item['end_date']])
-               ->orWhereBetween('end_date', [$item['start_date'], $item['end_date']])
-               ->orWhere(function ($sub) use ($item) {
-                   $sub->where('start_date', '<=', $item['start_date'])
-                       ->where('end_date', '>=', $item['end_date']);
-               });
-         })->exists();
-
-     if ($bentrok) {
-         abort(422, "Kendaraan #{$item['vehicle_id']} tidak tersedia pada rentang tanggal tersebut!");
-     }
-     ```
-2. **`ReturnController.php` (Partial Return & Kalkulasi Denda):**
-   * `POST /api/admin/returns` — Pengembalian fisik unit armada:
-     * Ubah status `rental_items` menjadi `'returned'`.
-     * Ubah status unit di tabel `vehicles` kembali menjadi `'available'`.
-     * Hitung keterlambatan hari (`late_days`) dan hitung denda (`late_days * vehicle.daily_rate`).
-     * Jika seluruh item pada rental tersebut sudah `'returned'`, ubah status transaksi induk `rentals` menjadi `'completed'`.
-
-### C. Rincian Tugas PARTA (Payments & Frontend Integration)
-1. **Penyelesaian Modul Payments (Backend):**
-   * Finalisasi PR branch `feat/payment-api-&-front-end-integration-parta` dan merge ke `main`.
-2. **Integrasi Frontend React (Katalog Dinamis):**
-   * Install Axios di folder frontend: `npm install axios`.
-   * Buat instance client Axios di `frontend/src/api/axios.js` dengan baseURL `http://localhost:8000/api` dan otomatis menyertakan header `Authorization: Bearer <token>`.
-   * Ganti array statis `FLEET` di `frontend/src/App.jsx` dengan data riil dari `GET /api/vehicles`.
-3. **Form Auth & Integrasi Checkout:**
-   * Buat Modal Login/Register sederhana di React untuk menyimpan token ke `localStorage`.
-   * Sambungkan tombol "Konfirmasi Pemesanan" di `CartDrawer` agar mengirim payload JSON ke `POST /api/rentals` (milik Astri).
-   * Tampilkan kode booking asli dan buka modal upload bukti transfer DP 30% ke `POST /api/payments`.
+* **Definition of Done (DoD):**
+  - [ ] Klik `"Reservasi Chauffeur"` memicu tab "Executive Sedan" menjadi aktif (berlatar merah `#D90429`).
+  - [ ] Halaman melakukan *smooth scroll* tepat ke judul katalog `#katalog`.
+  - [ ] Tidak ada error konsol React.
 
 ---
 
-## 🌐 4. Matriks Kontrak REST API Lengkap
-
-| Method | Endpoint | Akses | Penanggung Jawab | Keterangan & Payload Utama |
-| :--- | :--- | :---: | :---: | :--- |
-| `POST` | `/api/register` | Publik | **Goesde** | `name`, `email`, `password`, `phone`, `id_card_number` |
-| `POST` | `/api/login` | Publik | **Goesde** | `email`, `password` $\rightarrow$ Return Bearer Token |
-| `GET` | `/api/me` | Auth | **Goesde** | Mengambil profil user yang sedang login |
-| `POST` | `/api/logout` | Auth | **Goesde** | Revoke token aktif pengguna |
-| `GET` | `/api/categories` | Publik | **Goesde** | Daftar kategori untuk filter frontend |
-| `GET` | `/api/vehicles` | Publik | **Goesde** | Katalog 25 armada (filter `?category=...&search=...`) |
-| `GET` | `/api/vehicles/{id}` | Publik | **Goesde** | Detail unit kendaraan & spesifikasi |
-| `GET` | `/api/vehicles/{id}/booked-dates` | Publik | **Goesde** | Rentang tanggal booking untuk kalender datepicker |
-| `POST` | `/api/rentals` | Auth (Cust) | **Astri** | **Checkout Keranjang:** Buat invoice `rentals` & `rental_items` |
-| `GET` | `/api/rentals` | Auth (Cust) | **Astri** | Daftar transaksi milik pelanggan login |
-| `GET` | `/api/rentals/{id}` | Auth | **Astri** | Detail rincian invoice sewa & status unit |
-| `PUT` | `/api/rentals/{id}/cancel` | Auth (Cust) | **Astri** | Batalkan sewa jika status masih pending |
-| `POST` | `/api/payments` | Auth (Cust) | **Parta** | Submit bukti bayar DP / Pelunasan (`multipart/form-data`) |
-| `GET` | `/api/admin/payments` | Auth (Admin) | **Parta** | Antrean verifikasi pembayaran masuk |
-| `PUT` | `/api/admin/payments/{id}/verify` | Auth (Admin) | **Parta** | Verifikasi DP $\rightarrow$ status sewa jadi `approved` |
-| `PUT` | `/api/admin/payments/{id}/reject` | Auth (Admin) | **Parta** | Tolak pembayaran disertai alasan |
-| `PUT` | `/api/admin/rentals/{id}/handover`| Auth (Admin) | **Astri** | Serah terima armada $\rightarrow$ status transaksi jadi `active` |
-| `POST` | `/api/admin/returns` | Auth (Admin) | **Astri** | **Partial Return:** Catat unit kembali, hitung denda, unit available |
-| `POST` | `/api/reviews` | Auth (Cust) | **Goesde** | Kirim rating 1–5 dan ulasan per unit armada |
+### 📌 TASK-02 [REFACTOR]: Eliminasi Ambiguitas Data Mock & Hardcoded Specs
+* **Pelaksana:** Parta (Backend Payload) & Goesde (Frontend UI Consumption)
+* **Berkas Target:** `frontend/src/App.jsx`, `backend/app/Http/Controllers/VehicleController.php`
+* **Masalah:** `VehicleDetailModal` dan `EditorialShowcasePoster` di `App.jsx` merujuk ke properti fiktif dari `FLEET_DATABASE` lama (`hp`, `topSpeed`, `acceleration`, `specs.engine`). Kendaraan yang murni berasal dari database backend memiliki properti `undefined` pada field-field ini, menciptakan tampilan rancu atau kosong.
+* **Perilaku yang Diharapkan:**
+  1. Hapus ketergantungan pada array hardcoded `FLEET_DATABASE`.
+  2. Tampilkan metrik resmi yang tersimpan di database:
+     * Plat Nomor (`DK ...`)
+     * Kategori Resmi (`Executive Sedan`, `Luxury SUV`, `Supercar`)
+     * Status Ketersediaan Faktual (`Tersedia Siap Jalan` vs `Sedang Disewa`)
+     * Tarif Sewa Harian (`daily_rate` dalam format IDR)
+     * Deskripsi Faktual Kendaraan (`description`)
+* **Definition of Done (DoD):**
+  - [ ] Tidak ada referensi ke nilai statis `1.500 HP`, `2.4 detik`, dll. kecuali jika atribut tersebut resmi ada di kolom database.
+  - [ ] Modal inspeksi menampilkan data 100% konsisten dengan isi tabel `vehicles` di MySQL.
 
 ---
 
-## 🔄 5. Alur Kerja Git & Sinkronisasi Tim
+### 📌 TASK-03 [FRONTEND FIX]: Status Transaksi 'BUKTI DITOLAK' pada Customer Dashboard
+* **Pelaksana:** Astri
+* **Berkas Target:** `frontend/src/pages/CustomerDashboard.jsx` (baris ~380-415, ~1400-1460, ~1860-1885)
+* **Masalah:** Saat admin menolak bukti pembayaran DP (`PUT /api/admin/payments/{id}/reject`), status rental di backend tetap `pending` (agar penyewa dapat mengunggah ulang bukti baru). Namun, di sisi customer dashboard, `statusLabel` tetap menampilkan `'MENUNGGU VERIFIKASI DP'`. Pelanggan tidak menyadari bahwa berkas transfer mereka ditolak kecuali mereka membuka modal detail.
+* **Perilaku yang Diharapkan:**
+  1. Jika salah satu payment terkait memiliki status `rejected` (atau rental memiliki catatan penolakan), `statusLabel` wajib berubah menjadi `'BUKTI DITOLAK'`.
+  2. Badge status diberi gaya visual tegas warna merah/rose Atelier (`text-[#D90429] bg-[#D90429]/10 border border-[#D90429]/30`).
+  3. Alasan penolakan dari admin (`payment.notes` atau `rental.notes`) wajib disajikan dengan jelas kepada pelanggan.
+  4. Tombol aksi cepat *"Unggah Ulang Bukti Transfer"* langsung tersedia di baris tabel ledger maupun kartu ringkasan.
+* **Rencana Implementasi:**
+  ```javascript
+  // 1. Logika Pendeteksian Bukti Ditolak pada Mapping Data Rental
+  const hasRejectedPayment = Array.isArray(rental.payments) && rental.payments.some((p) => p.status === 'rejected')
+  const isRejected = hasRejectedPayment || (rental.notes && rental.notes.toLowerCase().includes('ditolak'))
 
-Sebelum masing-masing anggota mulai ngoding fitur minggu ini:
+  // 2. Penetapan Label dan Tema Status Visual
+  const statusLabel =
+    rental.status === 'active'
+      ? 'SEDANG AKTIF'
+      : rental.status === 'approved'
+      ? 'TERVERIFIKASI (DP 30%)'
+      : rental.status === 'completed'
+      ? 'SELESAI'
+      : rental.status === 'cancelled'
+      ? 'DIBATALKAN'
+      : isRejected
+      ? 'BUKTI DITOLAK'
+      : 'MENUNGGU VERIFIKASI DP'
 
-```bash
-# 1. Selalu pastikan branch main di laptop Anda sinkron:
-git checkout main
-git pull origin main
+  const statusTheme =
+    isItemActive
+      ? 'emerald'
+      : isRejected
+      ? 'rose'
+      : rental.status === 'pending'
+      ? 'amber'
+      : 'gray'
+  ```
+  Di JSX render badge:
+  ```jsx
+  {/* Badge Status Bukti Ditolak (Rose / Red High Contrast) */}
+  {row.statusTheme === 'rose' && (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#D90429] bg-[#D90429]/10 border border-[#D90429]/30">
+      <span className="h-1.5 w-1.5 rounded-full bg-[#D90429] animate-pulse" />
+      {row.statusLabel}
+    </span>
+  )}
+  ```
+* **Definition of Done (DoD):**
+  - [ ] Customer dengan bukti transfer ditolak melihat badge jelas **'BUKTI DITOLAK'** di tabel dan modal.
+  - [ ] Keterangan penolakan dari admin muncul di bawah status.
+  - [ ] Tombol "Unggah Ulang Bukti" memicu modal re-upload dan berhasil mengirim ke `POST /api/rentals/{id}/reupload-payment`.
 
-# 2. Buat branch fitur baru sesuai pembagian:
-# Goesde:
-git checkout -b feat/backend-auth-and-vehicles
+---
 
-# Astri:
-git checkout -b feat/backend-rental-checkout
+### 📌 TASK-04 [FRONTEND REFACTOR]: Custom Luxury Confirmation Modal Pembatalan Reservasi
+* **Pelaksana:** Astri
+* **Berkas Target:** `frontend/src/pages/CustomerDashboard.jsx`
+* **Masalah:** Fungsi `handleCancelReservation` saat ini menggunakan browser alert bawaan: `if (!window.confirm(...)) return`. Ini melanggar filosofi *Impeccable UI* dan tampak sangat amatir (*AI-slop standard*).
+* **Perilaku yang Diharapkan:**
+  1. Hapus seluruh penggunaan `window.confirm()`.
+  2. Buat state modal baru: `confirmCancelModalReservation` (berisi data rental yang akan dibatalkan).
+  3. Saat tombol "Batalkan Reservasi" diklik, buka dialog modal bertema *Dark Luxury Obsidian*:
+     * Header dengan label monospaced merah: `PEMBATALAN KONTRAK RESERVASI`.
+     * Menampilkan nama armada, nomor pelat, dan nomor booking (`KK-...`).
+     * Peringatan informatif bahwa pembatalan bersifat permanen dan slot unit akan dilepas kembali ke publik.
+     * Dua tombol aksi: Tombol Sekunder *"Kembali / Pertahankan"* dan Tombol Primer Bahaya *"Ya, Konfirmasi Pembatalan"* dengan spinner saat `isCancelling === true`.
+* **Rencana Implementasi:**
+  ```jsx
+  {/* ===================================================================== */}
+  {/* MODAL KONFIRMASI PEMBATALAN RESERVASI (Dark Luxury Custom Dialog)     */}
+  {/* Menggantikan fungsi window.confirm native agar selaras dengan Impeccable */}
+  {/* ===================================================================== */}
+  {confirmCancelModal && (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in"
+      onClick={() => !isCancelling && setConfirmCancelModal(null)}
+    >
+      <div
+        className="relative w-full max-w-md bg-[#141416] border border-red-500/30 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black space-y-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3 border-b border-white/[0.08] pb-4">
+          <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-[#D90429]">
+            <AlertTriangle size={20} />
+          </div>
+          <div>
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#D90429] font-bold block">
+              Konfirmasi Pembatalan
+            </span>
+            <h3 className="text-lg font-bold font-display text-[#F5F5F7]">
+              Batalkan Reservasi?
+            </h3>
+          </div>
+        </div>
 
-# Parta:
-git checkout -b feat/frontend-api-integration
+        <p className="text-xs text-[#9DA1AD] leading-relaxed">
+          Anda akan membatalkan reservasi nomor{' '}
+          <span className="font-mono font-semibold text-white">#{confirmCancelModal.code}</span>{' '}
+          untuk unit <span className="font-semibold text-white">{confirmCancelModal.unitTitle}</span>. 
+          Tindakan ini tidak dapat dibatalkan dan slot armada akan segera dialihkan ke pelanggan lain.
+        </p>
+
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <button
+            type="button"
+            disabled={isCancelling}
+            onClick={() => setConfirmCancelModal(null)}
+            className="px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-xs font-mono text-[#9DA1AD] hover:text-white transition disabled:opacity-50"
+          >
+            Pertahankan Sewa
+          </button>
+          <button
+            type="button"
+            disabled={isCancelling}
+            onClick={() => executeCancelReservation(confirmCancelModal.rentalId, confirmCancelModal.code)}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D90429] hover:bg-[#B00320] text-xs font-mono font-bold text-white shadow-[0_0_12px_rgba(217,4,41,0.4)] transition disabled:opacity-50 cursor-pointer"
+          >
+            {isCancelling ? 'Memproses...' : 'Ya, Batalkan'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )}
+  ```
+* **Definition of Done (DoD):**
+  - [ ] Nol penggunaan `window.confirm()` pada codebase.
+  - [ ] Modal muncul dengan transisi backdrop blur halus.
+  - [ ] Berhasil memanggil `PUT /api/rentals/{id}/cancel` dan memperbarui status tabel secara reaktif.
+
+---
+
+### 📌 TASK-05 [FRONTEND FIX]: Dynamic Fleet Catalog di Customer Dashboard (`activeNav === 'fleet'`)
+* **Pelaksana:** Astri
+* **Berkas Target:** `frontend/src/pages/CustomerDashboard.jsx` (baris ~1110-1250)
+* **Masalah:** Seksi katalog armada pada customer dashboard masih berpotensi menyajikan data mock jika API lambat atau menggunakan fallback statis yang tidak sesuai dengan database admin.
+* **Perilaku yang Diharapkan:**
+  1. Data armada di `fleetVehicles` bersumber 100% dari respons API `GET /api/vehicles`.
+  2. Data kategori bersumber dinamis dari `GET /api/categories`.
+  3. Filter kategori, pencarian teks, dan badge ketersediaan (`TERSEDIA` vs `DIRESERVASI`) bekerja secara akurat sesuai data riil.
+* **Definition of Done (DoD):**
+  - [ ] Menambahkan atau mengedit armada via Admin Dashboard langsung tercermin di katalog customer dashboard setelah refresh/fetch.
+
+---
+
+### 📌 TASK-06 [FULLSTACK FEATURE]: Seamless In-Dashboard Direct Reservation Flow
+* **Pelaksana:** Astri (Frontend Modal & Form) & Goesde (Backend Integration)
+* **Berkas Target:** `frontend/src/pages/CustomerDashboard.jsx`, `backend/app/Http/Controllers/RentalController.php`
+* **Masalah:** Pada modal spesifikasi armada (`selectedFleetModal`) di customer dashboard, tombol aksi yang tersedia saat ini adalah `to="/#katalog"` (*"Sewa Unit Ini di Beranda"*) dan link WhatsApp. Hal ini merusak pengalaman pengguna (*broken continuous UX*) karena customer yang sudah login terlempar keluar dari dashboard kembali ke landing page.
+* **Perilaku yang Diharapkan:**
+  1. Tambahkan tombol **"Reservasi Sekarang"** langsung di dalam modal detail unit pada customer dashboard.
+  2. Mengklik tombol ini akan membuka **In-Dashboard Direct Checkout Modal**:
+     * Pemilihan tanggal mulai sewa (`start_date`) & tanggal selesai (`end_date`).
+     * Kalkulasi otomatis total durasi hari, total biaya sewa, dan nominal DP 30%.
+     * Pilihan metode transfer bank resmi (BCA, Mandiri, BNI, QRIS).
+     * Input upload berkas bukti transfer DP 30% (`payment_proof`).
+     * Kolom catatan khusus / instruksi pengantaran (`notes`).
+  3. Form mengirim permintaan `multipart/form-data` ke `POST /api/rentals`.
+  4. Backend mencatat kontrak rental baru dengan status `pending`, payment DP `pending`, dan mengaitkannya ke customer ID yang sedang login.
+  5. Setelah sukses, modal tertutup, muncul notifikasi sukses, dan tampilan otomatis beralih ke tab `activeNav === 'ledger'` dengan data baru di baris teratas.
+* **Definition of Done (DoD):**
+  - [ ] Customer dapat mereservasi mobil langsung dari dalam dashboard tanpa perlu pindah halaman ke landing page.
+  - [ ] Transaksi langsung tercatat di database MySQL dan muncul di admin console untuk diverifikasi.
+
+---
+
+### 📌 TASK-07 [REFACTOR]: Ledger & Navigation State Synchronization (`activeNav === 'ledger'`)
+* **Pelaksana:** Astri & Parta
+* **Berkas Target:** `frontend/src/pages/CustomerDashboard.jsx` (baris ~940-1080, ~1400+)
+* **Masalah:** Tampilan riwayat reservasi pada tab ledger perlu diselaraskan dengan arsitektur Lifecycle 7A: penyaringan status (Semua, Menunggu DP, Bukti Ditolak, Terverifikasi, Aktif, Selesai, Dibatalkan), pencarian nomor booking, dan penataan tabel berdensitas tinggi (*Operate Mode*).
+* **Perilaku yang Diharapkan:**
+  1. Tab ledger menampilkan seluruh kontrak sewa dengan pemilahan jelas.
+  2. Kolom tabel mencakup: Nomor Booking (`KK-...`), Unit Armada, Periode Sewa, Total Biaya & DP Terbayar, Status Transaksi, dan Tombol Tindakan Cepat (Detail Kontrak, Upload Ulang, atau Batalkan).
+* **Definition of Done (DoD):**
+  - [ ] Tab ledger menyajikan data bersih dan informatif tanpa kebingungan hierarki.
+
+---
+
+## 🧪 5. Protokol Pengujian & Jaminan Mutu (CI/CD Quality Assurance)
+
+Setiap pengembang dan AI Agent wajib menjalankan verifikasi berikut sebelum melakukan komit atau membuat *Pull Request*:
+
+### 5.1 Pengujian Frontend (Linter & Build Validation)
+Pastikan tidak ada error kompilasi, peringatan syntax, atau missing imports:
+```powershell
+# Jalankan dari root direktori proyek
+npm --prefix frontend run lint
+npm --prefix frontend run build
+```
+*Kriteria Lolos:* Build menghasilkan output bundle di `frontend/dist` tanpa error `exit code 0`.
+
+### 5.2 Pengujian Backend & Integritas Rute API
+Pastikan endpoint API dan database berjalan aman:
+```powershell
+# Uji daftar rute API
+php backend/artisan route:list --path=api
+
+# Jalankan automated tests
+php backend/artisan test
 ```
 
-> [!CAUTION]
-> **ATURAN EMAS KELOMPOK:**
-> Dilarang push langsung ke `main`. Semua fitur wajib digabungkan melalui **Pull Request (PR)** di GitHub dan harus lolos verifikasi CI Actions Runner (`php artisan test` dan `npm run build`).
+### 5.3 Skenario Uji Manual Terintegrasi (End-to-End Smoke Test)
+1. **Skenario Deep-Link Chauffeur:** Buka `http://localhost:5173/`, klik *"Reservasi Chauffeur"* di seksi Layanan $\rightarrow$ Pastikan halaman bergeser ke `#katalog` dan filter terkunci pada *Executive Sedan*.
+2. **Skenario Direct Booking Dashboard:** Login sebagai customer, buka tab armada di dashboard, klik *"Detail"* pada salah satu unit, klik *"Reservasi Sekarang"*, isi tanggal & upload bukti DP $\rightarrow$ Pastikan berpindah ke ledger dengan status `'MENUNGGU VERIFIKASI DP'`.
+3. **Skenario Penolakan Admin & Tampilan Customer:** Login sebagai admin di tab browser lain, tolak pembayaran dengan alasan *"Bukti buram"*, kembali ke customer dashboard $\rightarrow$ Pastikan status berubah menjadi `'BUKTI DITOLAK'` berwarna merah, alasan terlihat, dan tombol upload ulang aktif.
+4. **Skenario Pembatalan Reservasi:** Pada customer dashboard, klik *"Batalkan"* pada reservasi pending $\rightarrow$ Pastikan modal kustom muncul (bukan alert browser), klik konfirmasi $\rightarrow$ Status berubah menjadi `'DIBATALKAN'`.
+
+---
+
+## 🌿 6. Aturan Git Workflow & Standar Komit Tim
+
+1. **Cabang Pengembangan (*Branching Strategy*):**
+   * Cabang utama: `main` (Production Ready).
+   * Cabang per kontributor: `goesde`, `astri`, `parta`.
+   * Penamaan cabang fitur/fix:
+     * `feat/chauffeur-deep-link` (Goesde)
+     * `fix/rejected-payment-badge` (Astri)
+     * `feat/cancel-custom-modal` (Astri)
+     * `feat/in-dashboard-direct-booking` (Astri & Goesde)
+     * `refactor/dynamic-vehicle-specs` (Parta)
+2. **Format Pesan Komit (Conventional Commits Bahasa Indonesia / Inggris):**
+   * `fix(dashboard): perbaiki status transaksi bukti ditolak dan integrasikan catatan admin`
+   * `refactor(modal): ganti window.confirm dengan custom dark luxury confirmation modal`
+   * `feat(catalog): tambahkan deep-link reservasi chauffeur ke filter executive sedan`
+   * `feat(booking): implementasi direct reservation modal pada customer dashboard`
+   * `docs(team): perbarui panduan pengembangan sprint dan pembagian tugas kontributor`
+
+---
+
+*Dokumen ini merupakan acuan resmi tunggal pengembangan KendaraKu Bali Atelier. Setiap kontributor dan AI coding agent terikat penuh pada standar yang tertuang di dalamnya.*

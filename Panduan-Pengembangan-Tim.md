@@ -93,6 +93,17 @@ Setiap baris atau blok kode penting yang dibuat atau dimodifikasi **WAJIB** meny
   {/* ================================================================= */}
   ```
 
+### 2.3 Protokol Git & Kewajiban Dokumentasi Pasca-Implementasi (*Wajib bagi Seluruh AI Agent*)
+> [!IMPORTANT]
+> **ATURAN MUTLAK KENDALI GIT & SPRINT TRACKING:**
+> 1. **Hak Eksklusif Kontributor Manusia:** Hanya kontributor manusia (Goesde, Astri, Parta) yang memiliki wewenang membuat branch baru (`git branch`, `git checkout -b`), melakukan penambahan index staging (`git add`), maupun mengeksekusi komit (`git commit`). AI Agent murni bertindak sebagai eksekutor modifikasi kode, advisor, dan perencana.
+> 2. **Dilarang Keras Bekerja di Branch `main`:** Seluruh pengerjaan kode wajib dilakukan pada branch fitur / branch kontributor masing-masing (misal: `feat/chauffeur-deep-link`, `goesde`, `astri`, dsb.).
+> 3. **Kewajiban Dokumentasi Pasca-Implementasi:** Setiap kali AI Agent menyelesaikan tugas dan seluruh pemeriksaan otomatis (`npm run lint`, `npm run build`, `php artisan test`) dinyatakan lolos:
+>    * AI Agent **WAJIB** memperbarui dokumen `Panduan-Pengembangan-Tim.md` ini.
+>    * Menandai checklist `[x]` pada kriteria *Definition of Done (DoD)* dari task yang diselesaikan beserta tanggal dan kontributor pelaksana.
+>    * Memperbarui visualisasi grafik progres tim (*Graphical Progress Chart*) pada Bagian 3.
+>    * Mencatat ringkasan status implementasi secara transparan agar kontributor lain dapat melanjutkan tanpa terjadi miskomunikasi.
+
 ---
 
 ## 👥 3. Matriks Pembagian Tugas Kontributor (Zero Merge Conflict)
@@ -101,9 +112,46 @@ Agar kolaborasi berjalan lancar tanpa tumpang tindih berkas (*zero conflict*), p
 
 | Kontributor | Role Utama | Berkas Kerja Utama | Fokus Tanggung Jawab & Fitur |
 | :--- | :--- | :--- | :--- |
-| **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx` (Integrasi Root) | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx`.<br>- **TASK-06 (Backend):** Endpoint & validasi direct booking API.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
+| **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx` (Integrasi Root) | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx` **[SELESAI]**.<br>- **TASK-02 (FE):** Dynamic specs & audit mock data `App.jsx` **[SELESAI]**.<br>- **TASK-06 (BE):** Direct booking API payload normalizer & anti-overlapping **[SELESAI]**.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
 | **Astri** | **Frontend Specialist & UX Craft** | `frontend/src/pages/CustomerDashboard.jsx`<br>`frontend/src/components/` (Modals) | - **TASK-03:** Badge status `'BUKTI DITOLAK'` & integrasi alasan reject.<br>- **TASK-04:** Custom luxury confirmation modal pembatalan sewa.<br>- **TASK-05:** Dynamic catalog view pada customer dashboard.<br>- **TASK-06 (Frontend):** In-Dashboard direct reservation modal & form.<br>- **TASK-07:** Sinkronisasi state ledger tab navigation. |
-| **Parta (Parto)** | **Backend & Database Specialist + Admin Sync** | `backend/app/Http/Controllers/AdminController.php`<br>`backend/app/Http/Controllers/VehicleController.php`<br>`backend/database/seeders/` | - **TASK-02:** Standardisasi payload dinamis `/api/vehicles` (hapus mock specs).<br>- Sinkronisasi alasan reject pembayaran di `AdminController.php` ke `rentals.notes`.<br>- Seeder armada realistis & pengujian automated test (`php artisan test`). |
+| **Parta (Parto)** | **Backend & Database Specialist + Admin Sync** | `backend/app/Http/Controllers/AdminController.php`<br>`backend/app/Http/Controllers/VehicleController.php`<br>`backend/database/seeders/` | - **TASK-02 (BE):** Standardisasi payload dinamis `/api/vehicles` (hapus mock specs).<br>- Sinkronisasi alasan reject pembayaran di `AdminController.php` ke `rentals.notes`.<br>- Seeder armada realistis & pengujian automated test (`php artisan test`). |
+
+### 📊 3.1 Graphical Chart Progress Tim (Sprint Tracking)
+
+```mermaid
+flowchart TD
+    classDef done fill:#10B981,stroke:#059669,stroke-width:2px,color:#ffffff;
+    classDef pending fill:#1F2937,stroke:#4B5563,stroke-width:1.5px,color:#9CA3AF;
+
+    subgraph Goesde["👑 Goesde (Lead Fullstack & Core Transactions)"]
+        G1["TASK-01: Chauffeur Deep-Link & Filter"]:::done
+        G2["TASK-02 (FE): Dynamic Specs in App.jsx"]:::done
+        G3["TASK-06 (BE): Direct Booking API Support"]:::done
+    end
+
+    subgraph Astri["💎 Astri (Frontend Specialist & UX Craft)"]
+        A1["TASK-03: Badge BUKTI DITOLAK"]:::pending
+        A2["TASK-04: Custom Cancel Confirmation Modal"]:::pending
+        A3["TASK-05: Dynamic Dashboard Fleet Catalog"]:::pending
+        A4["TASK-06 (FE): In-Dashboard Direct Rent Modal"]:::pending
+        A5["TASK-07: Ledger State Sync"]:::pending
+    end
+
+    subgraph Parta["⚙️ Parta (Backend & Database Specialist)"]
+        P1["TASK-02 (BE): Clean /api/vehicles Payload"]:::pending
+        P2["Admin Reject Reason Sync to rentals.notes"]:::pending
+        P3["Vehicle Seeder & Automated PHPUnit Tests"]:::pending
+    end
+
+    G1 --> G2
+    G2 -.-> A3
+    G3 -.-> A4
+    P1 -.-> G2
+```
+
+**Ringkasan Pencapaian Tim:**
+* ✅ **Selesai (Completed):** 3 Sub-Item (TASK-01, TASK-02 FE, TASK-06 BE) — **Tugas Inti Goesde Rampung 100%**
+* ⏳ **Dalam Antrean (Pending):** 8 Sub-Item (TASK-03 s/d TASK-07 FE Astri, TASK-02 BE & Tests Parta)
 
 ---
 
@@ -149,9 +197,9 @@ Agar kolaborasi berjalan lancar tanpa tumpang tindih berkas (*zero conflict*), p
      }
      ```
 * **Definition of Done (DoD):**
-  - [ ] Klik `"Reservasi Chauffeur"` memicu tab "Executive Sedan" menjadi aktif (berlatar merah `#D90429`).
-  - [ ] Halaman melakukan *smooth scroll* tepat ke judul katalog `#katalog`.
-  - [ ] Tidak ada error konsol React.
+  - [x] **[SELESAI - Goesde]** Klik `"Reservasi Chauffeur"` memicu tab "Executive Sedan" menjadi aktif (berlatar merah `#D90429`).
+  - [x] **[SELESAI - Goesde]** Halaman melakukan *smooth scroll* tepat ke judul katalog `#katalog`.
+  - [x] **[SELESAI - Goesde]** Tidak ada error konsol React (Lolos `npm run lint` & `npm run build`).
 
 ---
 
@@ -168,8 +216,9 @@ Agar kolaborasi berjalan lancar tanpa tumpang tindih berkas (*zero conflict*), p
      * Tarif Sewa Harian (`daily_rate` dalam format IDR)
      * Deskripsi Faktual Kendaraan (`description`)
 * **Definition of Done (DoD):**
-  - [ ] Tidak ada referensi ke nilai statis `1.500 HP`, `2.4 detik`, dll. kecuali jika atribut tersebut resmi ada di kolom database.
-  - [ ] Modal inspeksi menampilkan data 100% konsisten dengan isi tabel `vehicles` di MySQL.
+  - [x] **[SELESAI (Frontend Scope) - Goesde]** Tidak ada referensi ke nilai statis `1.500 HP`, `2.4 detik`, dll. pada komponen `App.jsx`.
+  - [x] **[SELESAI (Frontend Scope) - Goesde]** Modal inspeksi menampilkan data 100% konsisten dengan isi tabel `vehicles` di MySQL.
+  - [ ] **[PENDING - Parta]** Backend `VehicleController.php` membersihkan payload dan menjamin relasi `category` ter-load sempurna (`with('category')`).
 
 ---
 
@@ -336,8 +385,10 @@ Agar kolaborasi berjalan lancar tanpa tumpang tindih berkas (*zero conflict*), p
   4. Backend mencatat kontrak rental baru dengan status `pending`, payment DP `pending`, dan mengaitkannya ke customer ID yang sedang login.
   5. Setelah sukses, modal tertutup, muncul notifikasi sukses, dan tampilan otomatis beralih ke tab `activeNav === 'ledger'` dengan data baru di baris teratas.
 * **Definition of Done (DoD):**
-  - [ ] Customer dapat mereservasi mobil langsung dari dalam dashboard tanpa perlu pindah halaman ke landing page.
-  - [ ] Transaksi langsung tercatat di database MySQL dan muncul di admin console untuk diverifikasi.
+  - [x] **[SELESAI (Backend Scope) - Goesde]** Normalisasi payload `POST /api/rentals` di `RentalController.php` siap menerima request direct booking flat (`vehicle_id`, `start_date`, `end_date`) maupun `items`.
+  - [x] **[SELESAI (Backend Scope) - Goesde]** Validasi pencegahan bentrok tanggal sewa (*anti-overlapping check*) aktif di backend sebelum `DB::transaction`.
+  - [ ] **[PENDING - Astri (Frontend Scope)]** Customer dapat mereservasi mobil langsung dari dalam modal spesifikasi di customer dashboard tanpa perlu pindah ke landing page.
+  - [ ] **[PENDING - Astri & Parta]** Transaksi direct booking otomatis muncul di tabel ledger customer dan konsol admin.
 
 ---
 

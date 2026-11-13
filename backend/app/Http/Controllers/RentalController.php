@@ -80,12 +80,24 @@ class RentalController extends Controller
     {
         $user = $request->user();
 
-        // Parse items jika dikirim dalam bentuk serialized string JSON via FormData
-        $itemsData = $request->input('items');
-        if (is_string($itemsData)) {
-            $decoded = json_decode($itemsData, true);
-            if (is_array($decoded)) {
-                $itemsData = $decoded;
+        // Normalisasi Direct Booking Payload (Single-Vehicle In-Dashboard Booking)
+        // Jika request dikirim dengan flat fields (vehicle_id, start_date, end_date),
+        // otomatis konversi ke struktur seragam array items.
+        if ($request->has('vehicle_id') && !$request->has('items')) {
+            $itemsData = [[
+                'vehicle_id' => $request->input('vehicle_id'),
+                'start_date' => $request->input('start_date'),
+                'end_date'   => $request->input('end_date'),
+                'addons'     => $request->input('addons', []),
+            ]];
+        } else {
+            // Parse items jika dikirim dalam bentuk serialized string JSON via FormData
+            $itemsData = $request->input('items');
+            if (is_string($itemsData)) {
+                $decoded = json_decode($itemsData, true);
+                if (is_array($decoded)) {
+                    $itemsData = $decoded;
+                }
             }
         }
 
@@ -106,6 +118,32 @@ class RentalController extends Controller
             'payment_proof.mimes' => 'Format berkas bukti transfer harus berupa JPG, PNG, atau PDF.',
             'payment_proof.max' => 'Ukuran berkas bukti transfer maksimal 5 MB.',
         ]);
+
+        // Validasi Pencegahan Bentrok Jadwal Sewa (Anti-Overlapping Check)
+        // Memastikan tidak ada unit armada yang disewa pada rentang tanggal yang saling bertabrakan
+        foreach ($itemsData as $checkItem) {
+            $vId = $checkItem['vehicle_id'];
+            $sDate = Carbon::parse($checkItem['start_date'])->format('Y-m-d');
+            $eDate = Carbon::parse($checkItem['end_date'])->format('Y-m-d');
+
+            $overlap = RentalItem::where('vehicle_id', $vId)
+                ->whereHas('rental', function ($q) {
+                    $q->whereIn('status', ['pending', 'approved', 'active']);
+                })
+                ->where(function ($q) use ($sDate, $eDate) {
+                    $q->where('start_date', '<=', $eDate)
+                      ->where('end_date', '>=', $sDate);
+                })
+                ->exists();
+
+            if ($overlap) {
+                $veh = Vehicle::find($vId);
+                $vehName = $veh ? "{$veh->name} ({$veh->license_plate})" : "Unit #{$vId}";
+                return response()->json([
+                    'message' => "Armada {$vehName} telah dipesan oleh pelanggan lain pada rentang tanggal tersebut. Silakan pilih rentang tanggal lain.",
+                ], 422);
+            }
+        }
 
         // Simpan berkas bukti transfer ke direktori storage/app/public/payments
         $proofPath = $request->file('payment_proof')->store('payments', 'public');

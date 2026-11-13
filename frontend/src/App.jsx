@@ -2261,8 +2261,41 @@ function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) 
  * 1. Lepas Kunci (Self-Drive Experience): Inspeksi 120-titik, unlimited coastal.
  * 2. Chauffeur VVIP Concierge: Sopir protokoler, NDA kerahasiaan, rute bebas macet.
  * 3. Track Day & Coastal Touring: Rute panorama Uluwatu/Kintamani & mekanik siaga.
+ * Mendukung interaksi deep-link: Mengarahkan langsung ke kategori tertentu di katalog.
  * ============================================================================= */
-function ServicesSection() {
+function ServicesSection({ categories = [], onSelectCategory }) {
+  /* Function handleServiceAction:
+   * Menangani navigasi interaktif dari tombol CTA pada masing-masing pilar layanan:
+   * 1. Aksi 'Reservasi Chauffeur': Mencari kategori 'Executive Sedan' pada daftar kategori
+   *    (berdasarkan slug 'sedan' atau nama yang memuat 'sedan'), memicu perubahan kategori aktif
+   *    pada katalog armada, dan melakukan smooth scroll ke section #katalog.
+   * 2. Aksi 'Lihat Armada Lepas Kunci': Mereset kategori aktif ke 'all' (Semua Armada)
+   *    dan melakukan smooth scroll ke #katalog.
+   * 3. Fallback: Mengarahkan viewport ke target section menggunakan native scrollIntoView.
+   */
+  const handleServiceAction = (chapter) => {
+    if (chapter.actionLabel === 'Reservasi Chauffeur' && onSelectCategory) {
+      // Temukan entitas kategori Executive Sedan baik dari respons API maupun fallback
+      const sedanCategory = categories.find(
+        (c) =>
+          c.slug === 'sedan' ||
+          c.id === 'sedan' ||
+          c.name?.toLowerCase().includes('sedan')
+      )
+
+      if (sedanCategory) {
+        onSelectCategory(sedanCategory.id || sedanCategory.slug)
+        return
+      }
+    } else if (chapter.actionLabel === 'Lihat Armada Lepas Kunci' && onSelectCategory) {
+      onSelectCategory('all')
+      return
+    }
+
+    // Navigasi scroll native ke ID target section
+    document.getElementById(chapter.actionTarget)?.scrollIntoView({ behavior: 'smooth' })
+  }
+
   const chapters = [
     {
       title: 'Lepas Kunci (Self-Drive Experience)',
@@ -2409,8 +2442,9 @@ function ServicesSection() {
                     </a>
                   ) : (
                     <button
-                      onClick={() => document.getElementById(ch.actionTarget)?.scrollIntoView({ behavior: 'smooth' })}
-                      className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition hover:border-[#D90429] hover:bg-[#D90429]"
+                      type="button"
+                      onClick={() => handleServiceAction(ch)}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition hover:border-[#D90429] hover:bg-[#D90429] cursor-pointer"
                     >
                       {ch.actionLabel} <ArrowRight size={14} />
                     </button>
@@ -3291,8 +3325,17 @@ export default function App() {
                   onResetDates={handleResetAvailability}
                 />
 
-                {/* 5. Services Section */}
-                <ServicesSection />
+                {/* ================================================================= */}
+                {/* 5. SERVICES SECTION (Pilar Layanan Gaya Hidup & Chauffeur VVIP)   */}
+                {/* Meneruskan daftar kategori dinamis & handler deep-link auto-filter */}
+                {/* ================================================================= */}
+                <ServicesSection
+                  categories={apiCategories.length > 0 ? apiCategories : CATEGORIES}
+                  onSelectCategory={(catId) => {
+                    setCategory(catId)
+                    document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
+                  }}
+                />
 
                 {/* 6. Heritage Metrics & Trust */}
                 <HeritageMetrics />

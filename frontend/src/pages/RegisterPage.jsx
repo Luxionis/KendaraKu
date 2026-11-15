@@ -281,10 +281,6 @@ export default function RegisterPage({ onRegisterSuccess }) {
           </div>
 
           <div className="relative z-10">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3.5 py-1 text-[10px] font-mono tracking-widest text-[#9DA1AD] uppercase backdrop-blur-md">
-              <ShieldCheck size={13} className="text-[#D90429]" />
-              Protokol Verifikasi Anggota
-            </span>
 
             <h2 className="mt-8 text-3xl font-black font-display tracking-tight text-[#F5F5F7] leading-tight">
               Akses Eksklusif <br />
@@ -314,11 +310,6 @@ export default function RegisterPage({ onRegisterSuccess }) {
               ))}
             </div>
           </div>
-
-          <div className="relative z-10 mt-10 pt-6 border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-[#636773]">
-            <span>KENDARAKU BALI ATELIER</span>
-            <span>IDENTITAS RESMI TERVERIFIKASI</span>
-          </div>
         </section>
 
         {/* Sisi Kanan: Precision Registration Console (Operate Mode) */}
@@ -326,9 +317,6 @@ export default function RegisterPage({ onRegisterSuccess }) {
           <div className="rounded-3xl border border-white/[0.1] bg-[#141416]/95 p-6 sm:p-9 backdrop-blur-2xl shadow-2xl shadow-black/80">
             {/* Header Form */}
             <div className="mb-6">
-              <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#D90429] font-bold">
-                Keanggotaan Baru
-              </span>
               <h1 className="text-2xl sm:text-3xl font-black font-display tracking-tight text-[#F5F5F7] mt-1">
                 Registrasi Anggota
               </h1>
@@ -577,7 +565,6 @@ export default function RegisterPage({ onRegisterSuccess }) {
       <footer className="w-full px-6 py-4 border-t border-white/[0.06] text-center text-[10px] font-mono text-[#636773]">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>&copy; {new Date().getFullYear()} KENDARAKU BALI ATELIER. HAK CIPTA DILINDUNGI.</span>
-          <span className="text-[#9DA1AD]">PROTOKOL PRIVASI & ENKRIPSI VVIP</span>
         </div>
       </footer>
     </div>

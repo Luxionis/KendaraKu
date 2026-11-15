@@ -7,12 +7,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 
 /*
  * AuthController
  * Menangani alur autentikasi stateless menggunakan Laravel Sanctum:
- * - Registrasi pelanggan baru (POST /api/register)
+ * - Registrasi pelanggan baru dengan Zero-Trust KYC fisik e-KTP (POST /api/register)
  * - Login & penerbitan Bearer Token (POST /api/login)
  * - Profil pengguna aktif (GET /api/me)
  * - Logout / pencabutan token (POST /api/logout)
@@ -20,20 +21,23 @@ use Illuminate\Validation\Rules\Password;
 class AuthController extends Controller
 {
     /**
-     * Registrasi pelanggan baru (role: customer).
+     * Registrasi pelanggan baru (role: customer) dengan unggah e-KTP (.jpg/.jpeg).
      * Endpoint: POST /api/register
      * Akses: Publik
      */
-    public function register(Request $request): JsonResponse // Fungsi untuk mendaftarkan pengguna baru dan menerbitkan token akses
+    public function register(Request $request): JsonResponse
     {
+        // 1. Validasi Input Kredensial & Berkas Fisik e-KTP (Maks 5MB, format .jpg/.jpeg)
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:20'],
             'id_card_number' => ['required', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'ktp_photo' => ['required', 'file', 'mimes:jpg,jpeg', 'max:5120'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
+            'name.max' => 'Nama lengkap tidak boleh melebihi 255 karakter.',
             'email.required' => 'Alamat email resmi wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Alamat email sudah terdaftar dalam sistem.',
@@ -42,21 +46,40 @@ class AuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'ktp_photo.required' => 'Foto fisik e-KTP wajib diunggah untuk verifikasi identitas (Zero-Trust KYC).',
+            'ktp_photo.file' => 'Berkas e-KTP harus berupa berkas digital yang valid.',
+            'ktp_photo.mimes' => 'Format berkas e-KTP harus berupa foto .jpg atau .jpeg.',
+            'ktp_photo.max' => 'Ukuran berkas e-KTP tidak boleh melebihi 5 MB.',
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'],
-            'id_card_number' => $validated['id_card_number'],
-            'password' => Hash::make($validated['password']),
-            'role' => 'customer',
-        ]);
+        // 2. Simpan Berkas Fisik e-KTP ke Disk Publik (storage/app/public/kyc/ktp)
+        $ktpPath = $request->file('ktp_photo')->store('kyc/ktp', 'public');
 
+        // 3. Persistensi Entitas User Baru dengan Proteksi Garbage Cleanup
+        try {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'],
+                'id_card_number' => $validated['id_card_number'],
+                'password' => Hash::make($validated['password']),
+                'role' => 'customer',
+                'ktp_photo_path' => $ktpPath,
+                'kyc_status' => 'pending',
+            ]);
+        } catch (\Throwable $e) {
+            // Rollback berkas jika insert database gagal
+            if ($ktpPath && Storage::disk('public')->exists($ktpPath)) {
+                Storage::disk('public')->delete($ktpPath);
+            }
+            throw $e;
+        }
+
+        // 4. Terbitkan Personal Access Token Sanctum untuk Sesi Pelanggan
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
-            'message' => 'Pendaftaran akun anggota berhasil.',
+            'message' => 'Pendaftaran akun anggota berhasil. Dokumen e-KTP Anda sedang dalam proses kurasi verifikasi.',
             'token' => $token,
             'user' => [
                 'id' => $user->id,
@@ -65,6 +88,8 @@ class AuthController extends Controller
                 'phone' => $user->phone,
                 'id_card_number' => $user->id_card_number,
                 'role' => $user->role,
+                'kyc_status' => $user->kyc_status,
+                'ktp_photo_url' => $user->ktp_photo_url ?? ('/storage/' . $ktpPath),
                 'isLoggedIn' => true,
             ],
         ], 201);
@@ -108,6 +133,8 @@ class AuthController extends Controller
                 'phone' => $user->phone,
                 'id_card_number' => $user->id_card_number,
                 'role' => $user->role,
+                'kyc_status' => $user->kyc_status ?? 'unverified',
+                'ktp_photo_url' => $user->ktp_photo_url,
                 'isLoggedIn' => true,
             ],
         ]);
@@ -131,6 +158,8 @@ class AuthController extends Controller
                 'phone' => $user->phone,
                 'id_card_number' => $user->id_card_number,
                 'role' => $user->role,
+                'kyc_status' => $user->kyc_status ?? 'unverified',
+                'ktp_photo_url' => $user->ktp_photo_url,
                 'isLoggedIn' => true,
             ],
         ]);
@@ -151,4 +180,3 @@ class AuthController extends Controller
         ]);
     }
 }
-

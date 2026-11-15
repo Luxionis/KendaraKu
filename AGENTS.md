@@ -1,40 +1,36 @@
-# Project Guidelines & Agent Instructions
+# Project Governance & Agent Instructions
 
-This repository enforces two core development frameworks:
-1. **🐴 Ponytail (`DietrichGebert/ponytail`):** Code Minimalism, Anti-Overengineering & Architecture Discipline. (Full rules in [ponytail.md](AGENTS/ponytail.md))
-2. **💎 Impeccable (`pbakaus/impeccable`):** Visual Craft, High-End UI/UX & Anti-AI-Slop Design. (Full rules in [impeccable.md](AGENTS/impeccable.md))
+This repository enforces a disciplined, agentic engineering workflow backed by 4 modular AI Agent Skills located in [`.agents/skills/`](./.agents/skills/):
 
 ---
 
-## 🐴 1. Ponytail Rules: Code Minimalism
-*Philosophy: "The best code is the code never written."*
+## 🛡️ 1. Absolute Non-Negotiables (Zero-Exception Rules)
 
-### The Decision Ladder (Climb down and STOP at the first rung that works):
-1. **YAGNI:** Never write speculative code, unused abstractions, or unrequested features.
-2. **Reuse:** Always reuse existing components, utilities, and models in this project before creating new ones.
-3. **Standard Library:** Use native JavaScript (ES6+), React 19 primitives, and PHP built-ins.
-4. **Native Browser / Platform:** Prefer native HTML5 elements (e.g. `<input type="date">`, `<dialog>`) and native CSS over bulky third-party UI libraries.
-5. **Existing Dependencies:** Stick strictly to what is already installed (`react`, `tailwindcss`, `lucide-react`, `axios`, `laravel`, `sanctum`). Do not add new packages for simple tasks.
-6. **One Line:** If a task can be solved clearly in one line of code, keep it to one line.
-7. **Minimum Viable Code:** Write the cleanest, shortest, and most robust implementation possible.
-
-### Backend & Logic Non-Negotiables:
-- Safety, security, input validation, and database transactions (`DB::transaction`) are strictly required.
-- Do not remove or break existing working features.
+1. **Human Git Control:**
+   * Only human contributors (Goesde, Astri, Parta) have the authority to create branches, stage files (`git add`), and execute commits (`git commit` / `git push`).
+   * AI Agents act strictly as advisors, architects, and code executors. AI must provide Conventional Commit recommendations for human execution.
+2. **No Work on `main` Branch:**
+   * All work must occur on dedicated contributor/feature branches (e.g., `goesde`, `feat/customer-profile`). Never touch `main` directly.
+3. **Database Integrity & Security:**
+   * Critical multi-table operations must use `DB::transaction`.
+   * Form inputs must be strictly validated with Indonesian error feedback.
+4. **Zero Regression:**
+   * Never remove, break, or alter existing working features without explicit user instruction.
 
 ---
 
-## 💎 2. Impeccable Rules: UI/UX Craft & Anti-AI-Slop
-*Philosophy: "Design with intention. Kill the statistical median."*
+## ⚡ 2. The 4 Modular AI Skills Stack (`.agents/skills/`)
 
-### The Anti-AI-Slop Checklist:
-- 🚫 **No Inter Everywhere:** Pick deliberate fonts matching the product tone, not lazy AI defaults.
-- 🚫 **No Purple-to-Indigo Gradients:** Stop slapping neon purple gradients on buttons and hero cards. Use confident solid tones with subtle contrast.
-- 🚫 **No Card-Inside-Card Syndrome:** Do not nest bordered boxes endlessly. Use whitespace, typography, and subtle tone shifts for separation.
-- 🚫 **No Floating Icon Badge Soup:** Never add decorative rounded icon badges above headers unless they serve an informative purpose.
-- 🚫 **No Raw Black/White:** Use nuanced slate/zinc tones with subtle temperature instead of harsh `#000000` or `#ffffff`.
-- 🚫 **Strict Contrast (WCAG AA):** Never use low-contrast faint gray text on dark backgrounds. Data must be instantly readable.
-- 🚫 **Surface Awareness:** 
-  - `Operate` mode for Dashboards & Tables (dense, efficient, zero fluff).
-  - `Persuade` mode for Landing & Showcase (bold typographic hierarchy & white space).
-  - `Read` mode for specs & terms (65–75ch comfortable measure).
+The agent dynamically activates these on-demand skills based on the task context:
+
+| Skill | Directory | Core Purpose & Scope |
+| :--- | :--- | :--- |
+| 🛡️ **`superpowers`** | [`.agents/skills/superpowers/`](./.agents/skills/superpowers/SKILL.md) | **Plan-First Engineering & QA:** RFC plans before coding, root-cause debugging, circuit breakers, and verification toolchain (`lint` & `build`). |
+| 🐴 **`ponytail`** | [`.agents/skills/ponytail/`](./.agents/skills/ponytail/SKILL.md) | **Code Minimalism & YAGNI:** Stop overengineering. Prefer ES6+/PHP 8.2+ standard libraries, native HTML5/CSS, and zero unrequested packages. |
+| 💎 **`impeccable`** | [`.agents/skills/impeccable/`](./.agents/skills/impeccable/SKILL.md) | **Visual Craft & Anti-AI-Slop:** Kill generic clichés (no purple gradients, no nested cards, no raw #000/#fff). Enforce Dark Luxury Obsidian & WCAG AA contrast. |
+| 🎨 **`ui-ux-pro-max`** | [`.agents/skills/ui-ux-pro-max/`](./.agents/skills/ui-ux-pro-max/SKILL.md) | **Design Intelligence Database:** Curated UI styles (Obsidian, Swiss, Bento), typographic pairings (*Syne* + *Space Grotesk*), and 8px spacing rhythm. |
+
+---
+
+## 📋 3. Team Collaboration Standard
+All contributors and AI agents must keep [`Panduan-Pengembangan-Tim.md`](./Panduan-Pengembangan-Tim.md) synchronized upon completing every task (DoD checkboxes & sprint charts).

@@ -9,7 +9,7 @@
  * =============================================================================
  */
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
@@ -23,7 +23,8 @@ import {
   Lock,
   Mail,
   Phone,
-  ShieldCheck,
+  Trash2,
+  Upload,
   User,
   Zap,
 } from 'lucide-react'
@@ -33,20 +34,6 @@ export default function RegisterPage({ onRegisterSuccess }) {
   const navigate = useNavigate()
   const location = useLocation()
   const pendingVehicle = location.state?.pendingVehicle
-
-  // Sesi pengguna aktif yang tersimpan di localStorage (jika ada)
-  const [currentSession, setCurrentSession] = useState(() => {
-    try {
-      const saved = localStorage.getItem('kendaraku_user')
-      if (saved) {
-        const u = JSON.parse(saved)
-        return u && u.isLoggedIn ? u : null
-      }
-      return null
-    } catch {
-      return null
-    }
-  })
 
   // State Formulir Registrasi (Sesuai Skema Tabel `users`)
   const [formData, setFormData] = useState({
@@ -58,6 +45,84 @@ export default function RegisterPage({ onRegisterSuccess }) {
     passwordConfirmation: '',
     agreeTerms: false,
   })
+
+  // State Berkas Foto Fisik e-KTP (TASK-A05)
+  const [ktpFile, setKtpFile] = useState(null)
+  const [ktpPreview, setKtpPreview] = useState(null)
+  const [ktpError, setKtpError] = useState('')
+  const [isDragging, setIsDragging] = useState(false)
+
+  /* Cleanup Memory Object URL saat Komponen Unmount atau Berkas Diganti */
+  useEffect(() => {
+    return () => {
+      if (ktpPreview) {
+        URL.revokeObjectURL(ktpPreview)
+      }
+    }
+  }, [ktpPreview])
+
+  /* Function validateAndSetKtpFile:
+   * Memvalidasi format ketat (.jpg/.jpeg) dan ukuran (maks 5MB) untuk foto fisik e-KTP.
+   */
+  const validateAndSetKtpFile = (file) => {
+    setKtpError('')
+    if (!file) return
+
+    // 1. Validasi Ekstensi & MIME: Khusus .jpg atau .jpeg
+    const validExtensions = ['jpg', 'jpeg']
+    const fileExtension = file.name.split('.').pop()?.toLowerCase()
+    const isJpgMime = file.type === 'image/jpeg' || file.type === 'image/jpg'
+    const isJpgExt = validExtensions.includes(fileExtension)
+
+    if (!isJpgMime && !isJpgExt) {
+      setKtpError('Format berkas tidak sah. Sistem hanya menerima foto dalam format .JPG atau .JPEG.')
+      return
+    }
+
+    // 2. Validasi Batas Ukuran: Maksimal 5 MB
+    const maxSizeBytes = 5 * 1024 * 1024
+    if (file.size > maxSizeBytes) {
+      setKtpError('Ukuran berkas terlalu besar. Batas maksimum ukuran foto e-KTP adalah 5 MB.')
+      return
+    }
+
+    if (ktpPreview) {
+      URL.revokeObjectURL(ktpPreview)
+    }
+
+    setKtpFile(file)
+    setKtpPreview(URL.createObjectURL(file))
+  }
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0]
+    validateAndSetKtpFile(file)
+  }
+
+  const handleRemoveKtpFile = () => {
+    if (ktpPreview) {
+      URL.revokeObjectURL(ktpPreview)
+    }
+    setKtpFile(null)
+    setKtpPreview(null)
+    setKtpError('')
+  }
+
+  const handleDragOver = (e) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = () => {
+    setIsDragging(false)
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    setIsDragging(false)
+    const file = e.dataTransfer.files?.[0]
+    validateAndSetKtpFile(file)
+  }
 
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -74,6 +139,8 @@ export default function RegisterPage({ onRegisterSuccess }) {
       email: formData.email,
       phone: formData.phone,
       id_card_number: formData.idCardNumber,
+      ktp_photo_url: ktpPreview || 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=400&q=80',
+      kyc_status: 'pending',
       role: 'customer',
     }
 
@@ -104,6 +171,7 @@ export default function RegisterPage({ onRegisterSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setFeedback({ type: '', message: '', isOffline: false })
+    setKtpError('')
 
     // Validasi Form di Client
     if (
@@ -116,6 +184,17 @@ export default function RegisterPage({ onRegisterSuccess }) {
       setFeedback({
         type: 'error',
         message: 'Mohon lengkapi seluruh kolom identitas yang diwajibkan.',
+        isOffline: false,
+      })
+      return
+    }
+
+    // Validasi Wajib Melampirkan Foto e-KTP (TASK-A05)
+    if (!ktpFile) {
+      setKtpError('Foto fisik e-KTP wajib dilampirkan untuk verifikasi legalitas akun.')
+      setFeedback({
+        type: 'error',
+        message: 'Mohon lampirkan foto fisik e-KTP Anda sebelum melanjutkan pendaftaran.',
         isOffline: false,
       })
       return
@@ -150,14 +229,21 @@ export default function RegisterPage({ onRegisterSuccess }) {
 
     setIsLoading(true)
 
+    // Konstruksi Payload Multipart FormData (TASK-A05)
+    const payload = new FormData()
+    payload.append('name', formData.name)
+    payload.append('email', formData.email)
+    payload.append('phone', formData.phone)
+    payload.append('id_card_number', formData.idCardNumber)
+    payload.append('password', formData.password)
+    payload.append('password_confirmation', formData.passwordConfirmation)
+    payload.append('ktp_photo', ktpFile)
+
     try {
-      const res = await api.post('/register', {
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
-        id_card_number: formData.idCardNumber,
-        password: formData.password,
-        password_confirmation: formData.passwordConfirmation,
+      const res = await api.post('/register', payload, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
       })
 
       const { user: registeredUser, token } = res.data
@@ -169,6 +255,8 @@ export default function RegisterPage({ onRegisterSuccess }) {
       const sessionUser = {
         ...registeredUser,
         isLoggedIn: true,
+        kyc_status: registeredUser.kyc_status || 'pending',
+        ktp_photo_url: registeredUser.ktp_photo_url || ktpPreview,
       }
 
       if (onRegisterSuccess) {
@@ -178,7 +266,7 @@ export default function RegisterPage({ onRegisterSuccess }) {
       setFeedback({
         type: 'success',
         message: pendingVehicle
-          ? `Pendaftaran berhasil! ${pendingVehicle.name} otomatis dimasukkan ke keranjang...`
+          ? `Pendaftaran berhasil! Akun Anda sedang dalam kurasi KYC. ${pendingVehicle.name} otomatis dimasukkan ke keranjang...`
           : 'Pendaftaran anggota berhasil! Mengarahkan ke dashboard...',
         isOffline: false,
       })
@@ -294,9 +382,9 @@ export default function RegisterPage({ onRegisterSuccess }) {
             {/* List Privilese Anggota */}
             <div className="mt-8 space-y-4 border-t border-white/10 pt-6">
               {[
-                ['Reservasi Terkunci DP 30%', 'Kunci jadwal unit favorit Anda cukup dengan uang muka 30% dan pelunasan saat serah terima unit.'],
-                ['Antar-Jemput VVIP Ngurah Rai', 'Layanan serah terima unit langsung di bandara atau private villa tanpa antrean.'],
-                ['Proteksi Zero-Deductible', 'Akses ke opsi asuransi komprehensif tanpa klausul tersembunyi untuk seluruh armada.'],
+                ['Reservasi Hanya dengan DP 30%', 'Kunci jadwal unit favorit Anda cukup dengan uang muka 30% dan pelunasan saat serah terima unit.'],
+                ['Antar-Jemput Khusus Untuk Anda yang Tidak Suka Repot', 'Layanan serah terima unit langsung di bandara atau private villa tanpa antrean.'],
+                ['Beragam Pilihan Armada', 'Tersedia banyak pilihan kendaraan untuk Anda. Butuh yang Berkelas? Kencang? Nyaman? Irit? Lega? Exclusive? semua ada hanya di KendaraKu.']
               ].map(([title, desc], i) => (
                 <div key={i} className="flex items-start gap-3">
                   <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#D90429]/20 text-[#D90429] mt-0.5">
@@ -441,7 +529,7 @@ export default function RegisterPage({ onRegisterSuccess }) {
                 </div>
               </div>
 
-              {/* Row 3: NIK / ID Card Number */}
+              {/* Row 3: NIK / ID Card Number & Physical e-KTP Dropper */}
               <div>
                 <label className="block text-[11px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-1.5">
                   Nomor Induk Kependudukan (NIK / No. KTP) <span className="text-[#D90429]">*</span>
@@ -458,9 +546,103 @@ export default function RegisterPage({ onRegisterSuccess }) {
                     className="w-full rounded-xl border border-white/10 bg-[#0B0C0E] pl-10 pr-4 py-3 text-xs font-mono text-[#F5F5F7] placeholder-[#636773] transition focus:border-[#D90429] focus:outline-none focus:ring-1 focus:ring-[#D90429]"
                   />
                 </div>
-                <span className="text-[10px] text-[#636773] font-mono mt-1 block">
-                  Digunakan untuk validasi kontrak sewa dan verifikasi unit saat penjemputan.
-                </span>
+
+                {/* ===================================================================== */}
+                {/* ATELIER e-KTP PHOTO DROPPER & MICRO-PREVIEW (TASK-A05)                */}
+                {/* Validasi ketat format .jpg/.jpeg maks 5MB, preview instan & ganti foto */}
+                {/* ===================================================================== */}
+                <div className="mt-3">
+                  <span className="block text-[11px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-1.5">
+                    Foto Fisik e-KTP Asli <span className="text-[#D90429]">*</span>
+                  </span>
+
+                  {!ktpFile ? (
+                    // Kondisi Belum Memilih Berkas (Dropzone)
+                    <label
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      className={`group relative flex flex-col items-center justify-center rounded-2xl border border-dashed p-4 transition cursor-pointer ${
+                        isDragging
+                          ? 'border-[#D90429] bg-[#D90429]/10'
+                          : ktpError
+                          ? 'border-red-500/60 bg-red-500/5'
+                          : 'border-white/15 bg-[#0B0C0E] hover:border-[#D90429]/60 hover:bg-white/[0.02]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.04] text-[#D90429] group-hover:scale-105 transition-transform">
+                          <Upload size={18} />
+                        </div>
+                        <div className="text-left">
+                          <span className="text-xs font-bold text-[#F5F5F7] block group-hover:text-white">
+                            Pilih Berkas Foto e-KTP
+                          </span>
+                          <span className="text-[10px] font-mono text-[#9DA1AD] block mt-0.5">
+                            Khusus format <strong className="text-white">.JPG</strong> atau <strong className="text-white">.JPEG</strong> · Maks. 5 MB
+                          </span>
+                        </div>
+                      </div>
+
+                      <input
+                        type="file"
+                        accept=".jpg,.jpeg,image/jpeg"
+                        onChange={handleFileSelect}
+                        className="sr-only"
+                      />
+                    </label>
+                  ) : (
+                    // Kondisi Berkas Terpilih (Micro-Preview Card)
+                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={ktpPreview}
+                          alt="Pratinjau KTP"
+                          className="h-12 w-16 rounded-lg object-cover border border-white/10 shrink-0 shadow-sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-mono font-semibold text-[#F5F5F7] truncate max-w-[200px] sm:max-w-xs mt-0.5">
+                            {ktpFile.name}
+                          </p>
+                          <span className="text-[9.5px] font-mono text-[#9DA1AD] block">
+                            {(ktpFile.size / (1024 * 1024)).toFixed(2)} MB · Ekstensi Terverifikasi (.JPG/.JPEG)
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <label className="cursor-pointer rounded-lg px-2.5 py-1.5 text-[10px] font-mono font-bold text-[#9DA1AD] hover:bg-white/10 hover:text-white transition">
+                          <span>Ganti</span>
+                          <input
+                            type="file"
+                            accept=".jpg,.jpeg,image/jpeg"
+                            onChange={handleFileSelect}
+                            className="sr-only"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleRemoveKtpFile}
+                          aria-label="Hapus foto KTP"
+                          className="rounded-lg p-1.5 text-[#636773] hover:bg-red-500/10 hover:text-red-400 transition cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {ktpError && (
+                    <span className="text-[10.5px] text-red-400 font-mono mt-1.5 flex items-center gap-1.5">
+                      <AlertCircle size={12} className="shrink-0" />
+                      {ktpError}
+                    </span>
+                  )}
+
+                  <span className="text-[10px] text-[#636773] font-mono mt-1.5 block">
+                    Foto e-KTP fisik digunakan kurator resmi untuk validasi identitas dan kontrak hukum sebelum sewa unit disetujui.
+                  </span>
+                </div>
               </div>
 
               {/* Row 4: Grid Kata Sandi & Konfirmasi */}

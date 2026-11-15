@@ -73,13 +73,15 @@ flowchart TD
 
 Setiap pengembang (**Goesde, Astri, Parta**) dan **AI Coding Agent** masing-masing (Antigravity, Cursor, Claude Code, GitHub Copilot, dsb.) **WAJIB MEMATUHI ATURAN INI SECARA MUTLAK**:
 
-### 2.1 Wajib Membaca Dokumen Inti Proyek
-Sebelum menulis atau mengedit baris kode apa pun, AI Agent dan pengembang wajib membaca dokumen berikut di *root directory*:
-1. [`AGENTS.md`]: Pedoman arsitektur dan dua pilar pengembangan (*Ponytail* & *Impeccable*).
-2. [`AGENTS/ponytail.md`]: Aturan disiplin kode minimalis (*Anti-Overengineering*, YAGNI, utamakan standard library JS/React 19 & PHP built-ins, dilarang menambah package npm/composer baru tanpa izin).
-3. [`AGENTS/impeccable.md`]: Aturan desain kelas tinggi (*Anti-AI-Slop*, palet warna *Dark Luxury Obsidian* `#0B0C0E` / `#141416` / `#D90429`, tipografi terkurasi *Syne* + *Space Grotesk*, WCAG AA high contrast, dilarang membuat *card-inside-card syndrome*).
-4. [`DESIGN.md`]: Spesifikasi lengkap token desain, palet warna, tipografi, dan mode permukaan (*Operate* vs *Persuade*).
-5. [`README.md`]: Spesifikasi tugas besar, arsitektur decoupled monorepo, dan alur setup lokal.
+### 2.1 Wajib Membaca Dokumen Inti Proyek & Mengaktifkan Agent Skills
+Sebelum menulis atau mengedit baris kode apa pun, AI Agent dan pengembang wajib membaca dokumen tata kelola serta mengaktifkan 4 Agent Skills modular di direktori [`.agents/skills/`](./.agents/skills/):
+1. [`AGENTS.md`]: Pedoman tata kelola utama (*Root Governance*), aturan Git kontributor manusia, proteksi database, dan indeks skills.
+2. [`.agents/skills/superpowers/`](./.agents/skills/superpowers/SKILL.md): Metodologi rekayasa software terstruktur (*Plan-First RFC*, TDD, pengujian sistematis sebelum klaim selesai, dan *circuit breakers*).
+3. [`.agents/skills/ponytail/`](./.agents/skills/ponytail/SKILL.md): Aturan disiplin kode minimalis (*Anti-Overengineering*, YAGNI, utamakan standard library JS/React 19 & PHP 8.2+ built-ins, dilarang menambah package npm/composer baru tanpa izin).
+4. [`.agents/skills/impeccable/`](./.agents/skills/impeccable/SKILL.md): Aturan desain kelas tinggi (*Anti-AI-Slop*, palet warna *Dark Luxury Obsidian* `#0B0C0E` / `#141416` / `#D90429`, tipografi terkurasi *Syne* + *Space Grotesk*, WCAG AA high contrast, dilarang membuat *card-inside-card syndrome*).
+5. [`.agents/skills/ui-ux-pro-max/`](./.agents/skills/ui-ux-pro-max/SKILL.md): Database kecerdasan desain UI/UX (ragam style arketipe: Dark Luxury Obsidian, Swiss Style, Bento Grid, font pairing, dan ritme grid 8px).
+6. [`DESIGN.md`]: Spesifikasi lengkap token desain, palet warna, tipografi, dan mode permukaan (*Operate* vs *Persuade*).
+7. [`README.md`]: Spesifikasi tugas besar, arsitektur decoupled monorepo, dan alur setup lokal.
 
 ### 2.2 Standar Wajib Komentar & Anotasi Kode (*Strict Code Commenting Standard*)
 Setiap baris atau blok kode penting yang dibuat atau dimodifikasi **WAJIB** menyertakan komentar terstruktur yang menjelaskan:

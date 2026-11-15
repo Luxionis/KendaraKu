@@ -62,6 +62,7 @@ import {
   MapPin,
   Menu,
   MessageCircle,
+  Minus,
   Plus,
   Search,
   ShoppingBag,
@@ -1525,27 +1526,32 @@ function MultiItemCartDrawer({
   onClose,
   cart,
   onUpdateItemDates,
+  onUpdateQuantity,
   onToggleAddon,
   onRemoveItem,
   onCheckout,
 }) {
   if (!isOpen) return null
 
+  // Akumulasi total kuantitas seluruh armada fisik di dalam keranjang
+  const totalCartUnits = cart.reduce((sum, item) => sum + (item.quantity || 1), 0)
+
   /* Logic Kalkulasi Finansial Keranjang:
-   * Menghitung subtotal tarif dasar, total diskon durasi bertingkat,
-   * serta total add-on per hari yang dipilih customer.
+   * Menghitung subtotal tarif dasar (dailyRate * days * quantity),
+   * total diskon durasi bertingkat, serta total add-on per hari dikalikan kuantitas.
    */
   const { subtotal, addonsTotal, discountTotal } = cart.reduce(
     (acc, item) => {
       const days = durationInDays(item.startDate, item.endDate)
-      const basePrice = item.vehicle.dailyRate * days
+      const qty = item.quantity || 1
+      const basePrice = item.vehicle.dailyRate * days * qty
       // Diskon otomatis: 10% untuk sewa >= 3 hari, 20% untuk sewa >= 7 hari
       const discount = days >= 7 ? basePrice * 0.2 : days >= 3 ? basePrice * 0.1 : 0
 
-      // Akumulasi harga layanan tambahan yang dipilih per unit
+      // Akumulasi harga layanan tambahan yang dipilih per unit dikalikan kuantitas
       const itemAddons = item.selectedAddons.reduce((sum, addonId) => {
         const addon = ADDONS_REGISTRY.find((a) => a.id === addonId)
-        return sum + (addon ? addon.pricePerDay * days : 0)
+        return sum + (addon ? addon.pricePerDay * days * qty : 0)
       }, 0)
 
       acc.subtotal += basePrice
@@ -1579,7 +1585,7 @@ function MultiItemCartDrawer({
               TRANSACTION DRAWER
             </span>
             <h3 className="text-lg font-bold text-[#F5F5F7] font-display">
-              Keranjang Sewa ({cart.length} Unit)
+              Keranjang Sewa ({totalCartUnits} Unit)
             </h3>
           </div>
           <button
@@ -1646,13 +1652,43 @@ function MultiItemCartDrawer({
                       </div>
                     </div>
 
-                    <button
-                      onClick={() => onRemoveItem(item.cartItemId)}
-                      aria-label={`Hapus ${item.vehicle.name}`}
-                      className="rounded-lg p-1.5 text-[#636773] transition hover:bg-white/5 hover:text-red-400"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {/* Stepper Counter Kuantitas Multi-Armada (TASK-08) */}
+                      <div className="flex items-center rounded-lg border border-white/10 bg-[#141416] p-0.5 shadow-inner">
+                        <button
+                          type="button"
+                          disabled={(item.quantity || 1) <= 1}
+                          onClick={() => onUpdateQuantity && onUpdateQuantity(item.cartItemId, (item.quantity || 1) - 1)}
+                          aria-label={`Kurangi kuantitas ${item.vehicle.name}`}
+                          className="flex h-6 w-6 items-center justify-center rounded-md text-[#9DA1AD] transition hover:bg-white/10 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <Minus size={12} />
+                        </button>
+
+                        <span className="min-w-6 px-1 text-center font-mono text-xs font-bold text-[#F5F5F7]">
+                          {item.quantity || 1}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQuantity && onUpdateQuantity(item.cartItemId, (item.quantity || 1) + 1)}
+                          aria-label={`Tambah kuantitas ${item.vehicle.name}`}
+                          className="flex h-6 w-6 items-center justify-center rounded-md text-[#9DA1AD] transition hover:bg-white/10 hover:text-white cursor-pointer"
+                        >
+                          <Plus size={12} />
+                        </button>
+                      </div>
+
+                      {/* Tombol Hapus Item */}
+                      <button
+                        type="button"
+                        onClick={() => onRemoveItem(item.cartItemId)}
+                        aria-label={`Hapus ${item.vehicle.name}`}
+                        className="rounded-lg p-1.5 text-[#636773] transition hover:bg-white/5 hover:text-red-400 cursor-pointer"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Independent Date Picker per Unit */}
@@ -1726,15 +1762,16 @@ function MultiItemCartDrawer({
                   {/* Unit Line Total */}
                   <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-2 font-mono text-xs">
                     <span className="text-[#9DA1AD]">
-                      Total ({days} Hari):
+                      Total ({days} Hari × {item.quantity || 1} Unit):
                     </span>
                     <span className="font-bold text-[#F5F5F7]">
                       {formatRupiah(
-                        item.vehicle.dailyRate * days +
+                        (item.vehicle.dailyRate * days +
                           item.selectedAddons.reduce((sum, id) => {
                             const a = ADDONS_REGISTRY.find((x) => x.id === id)
                             return sum + (a ? a.pricePerDay * days : 0)
-                          }, 0),
+                          }, 0)) *
+                          (item.quantity || 1),
                       )}
                     </span>
                   </div>
@@ -1964,15 +2001,19 @@ function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) 
   const [submitError, setSubmitError] = useState('')
   const [bookingResult, setBookingResult] = useState(null)
 
-  // Perhitungan Grand Total & DP 30%
+  // Akumulasi total kuantitas unit fisik di keranjang
+  const totalUnits = cart.reduce((sum, item) => sum + (item.quantity || 1), 0)
+
+  // Perhitungan Grand Total & DP 30% Multi-Kuantitas (TASK-08)
   const { subtotal, addonsTotal, discountTotal } = cart.reduce(
     (acc, item) => {
       const days = durationInDays(item.startDate, item.endDate)
-      const basePrice = item.vehicle.dailyRate * days
+      const qty = item.quantity || 1
+      const basePrice = item.vehicle.dailyRate * days * qty
       const discount = days >= 7 ? basePrice * 0.2 : days >= 3 ? basePrice * 0.1 : 0
       const itemAddons = item.selectedAddons.reduce((sum, addonId) => {
         const addon = ADDONS_REGISTRY.find((a) => a.id === addonId)
-        return sum + (addon ? addon.pricePerDay * days : 0)
+        return sum + (addon ? addon.pricePerDay * days * qty : 0)
       }, 0)
       acc.subtotal += basePrice
       acc.discountTotal += discount
@@ -2003,19 +2044,24 @@ function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) 
     setIsSubmitting(true)
 
     try {
-      const itemsPayload = cart.map((item) => ({
-        vehicle_id: item.vehicle.id,
-        start_date: item.startDate,
-        end_date: item.endDate,
-        addons: item.selectedAddons.map((addonId) => {
-          const a = ADDONS_REGISTRY.find((x) => x.id === addonId)
-          return {
-            id: addonId,
-            name: a ? a.name : addonId,
-            pricePerDay: a ? a.pricePerDay : 0,
-          }
-        }),
-      }))
+      // Serialisasi multi-kuantitas: ekspansi array sesuai kuantitas unit yang dipilih (TASK-08)
+      const itemsPayload = cart.flatMap((item) => {
+        const qty = item.quantity || 1
+        const singleItem = {
+          vehicle_id: item.vehicle.id,
+          start_date: item.startDate,
+          end_date: item.endDate,
+          addons: item.selectedAddons.map((addonId) => {
+            const a = ADDONS_REGISTRY.find((x) => x.id === addonId)
+            return {
+              id: addonId,
+              name: a ? a.name : addonId,
+              pricePerDay: a ? a.pricePerDay : 0,
+            }
+          }),
+        }
+        return Array.from({ length: qty }, () => singleItem)
+      })
 
       const formData = new FormData()
       formData.append('items', JSON.stringify(itemsPayload))
@@ -2036,7 +2082,7 @@ function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) 
           ? Number(createdRental.payments[0].amount)
           : dpAmount,
         user,
-        itemsCount: createdRental.items?.length || cart.length,
+        itemsCount: createdRental.items?.length || totalUnits,
         method: method.toUpperCase(),
         paidAt: new Date().toLocaleString('id-ID'),
       }
@@ -2147,7 +2193,7 @@ function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) 
             {/* Invoice Summary */}
             <div className="mt-4 rounded-2xl border border-white/10 bg-[#0B0C0E] p-4 font-mono text-xs">
               <div className="flex justify-between text-[#9DA1AD] mb-1">
-                <span>Total Tagihan ({cart.length} Unit):</span>
+                <span>Total Tagihan ({totalUnits} Unit):</span>
                 <span>{formatRupiah(grandTotal)}</span>
               </div>
               {discountTotal > 0 && (
@@ -2951,6 +2997,12 @@ export default function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false)
   const [isPaymentOpen, setIsPaymentOpen] = useState(false)
 
+  // Akumulasi total kuantitas seluruh armada fisik di keranjang (TASK-08)
+  const totalCartUnits = useMemo(
+    () => cart.reduce((sum, item) => sum + (item.quantity || 1), 0),
+    [cart],
+  )
+
   // State Pengguna (Customer Session)
   const [user, setUser] = useState(() => {
     try {
@@ -3137,8 +3189,12 @@ export default function App() {
       // Cek apakah kendaraan ini sudah ada di keranjang
       const existing = prev.find((item) => item.vehicle.id === vehicle.id)
       if (existing) {
-        triggerToast(`${vehicle.name} sudah berada di keranjang Anda`)
-        return prev
+        triggerToast(`Kuantitas ${vehicle.name} bertambah (+1) di keranjang!`)
+        return prev.map((item) =>
+          item.vehicle.id === vehicle.id
+            ? { ...item, quantity: (item.quantity || 1) + 1 }
+            : item,
+        )
       }
 
       const newItem = {
@@ -3147,12 +3203,26 @@ export default function App() {
         startDate: globalDates.start,
         endDate: globalDates.end,
         selectedAddons: [],
+        quantity: 1,
       }
 
       triggerToast(`${vehicle.name} ditambahkan ke keranjang!`)
       return [...prev, newItem]
     })
     setIsCartOpen(true)
+  }
+
+  /* Function handleUpdateQuantity:
+   * Memperbarui kuantitas unit sewa untuk item armada tertentu di dalam keranjang (TASK-08).
+   * Nilai kuantitas minimal dibatasi 1.
+   */
+  const handleUpdateQuantity = (cartItemId, newQty) => {
+    if (newQty < 1) return
+    setCart((prev) =>
+      prev.map((item) =>
+        item.cartItemId === cartItemId ? { ...item, quantity: Math.max(1, newQty) } : item,
+      ),
+    )
   }
 
   /* Function handleUpdateItemDates:
@@ -3228,7 +3298,13 @@ export default function App() {
     if (pendingVehicle) {
       setCart((prev) => {
         const existing = prev.find((item) => item.vehicle.id === pendingVehicle.id)
-        if (existing) return prev
+        if (existing) {
+          return prev.map((item) =>
+            item.vehicle.id === pendingVehicle.id
+              ? { ...item, quantity: (item.quantity || 1) + 1 }
+              : item,
+          )
+        }
         return [
           ...prev,
           {
@@ -3237,6 +3313,7 @@ export default function App() {
             startDate: globalDates.start,
             endDate: globalDates.end,
             selectedAddons: [],
+            quantity: 1,
           },
         ]
       })
@@ -3266,7 +3343,7 @@ export default function App() {
             <>
               {/* 1. Floating Capsule Navbar */}
               <FloatingNavbar
-                cartCount={cart.length}
+                cartCount={totalCartUnits}
                 onOpenCart={() => setIsCartOpen(true)}
                 user={user}
               />
@@ -3344,6 +3421,7 @@ export default function App() {
                 onClose={() => setIsCartOpen(false)}
                 cart={cart}
                 onUpdateItemDates={handleUpdateItemDates}
+                onUpdateQuantity={handleUpdateQuantity}
                 onToggleAddon={handleToggleAddon}
                 onRemoveItem={handleRemoveItem}
                 onCheckout={handleProceedCheckout}

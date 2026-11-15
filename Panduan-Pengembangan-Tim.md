@@ -2,7 +2,7 @@
 **Mata Kuliah:** Pemrograman Internet (26STIE05X020) — Program Studi Sarjana Teknologi Informasi, Fakultas Teknik, Universitas Udayana  
 **Arsitektur Proyek:** Decoupled Fullstack Monorepo (Laravel 11 REST API + React 19 Vite + Tailwind CSS v4)  
 **Dokumen Acuan Kontributor:** Goesde (Lead), Astri, Parta (Parto)  
-**Status Sprint:** *Active Refinement & Task Alignment (Eliminasi Mock, Sinkronisasi Status Transaksi, & Seamless In-Dashboard Booking)*
+**Status Sprint:** *Active Refinement & Task Alignment (Eliminasi Mock, In-Dashboard Booking, & Kluster A: Verifikasi Legalitas KYC & SIM Driver)*
 
 ---
 
@@ -18,36 +18,52 @@ Proyek platform sewa armada mewah **KendaraKu Bali Atelier** telah menyelesaikan
 * **Transparansi Status Penolakan Pembayaran:** Menampilkan status transaksi `'BUKTI DITOLAK'` secara eksplisit pada dashboard customer ketika admin menolak bukti transfer DP.
 * **Evolusi Interaktivitas (Anti-AI-Slop):** Mengganti `window.confirm` primitif dengan *Custom Dark Luxury Confirmation Modal*.
 * **Seamless In-Dashboard Booking:** Memungkinkan pelanggan menyewa unit langsung dari dashboard tanpa harus terputus kembali ke landing page.
+* **Verifikasi Legalitas & Identitas Penyewa (Kluster A — KYC & SIM Driver):** Registrasi wajib upload fisik e-KTP (`.jpg/.jpeg` maks 5MB), kurasi keanggotaan di Admin Dashboard via tab *Daftar Anggota* & lightbox dossier KTP, *gated booking* di Customer Dashboard bagi akun unverified/pending/rejected, serta modul profil mandiri (update kredensial, ganti password, upload SIM A & SIM C, KTP terkunci permanen jika terverifikasi).
 
 ```mermaid
 flowchart TD
-    subgraph "Landing Page (App.jsx)"
+    subgraph "Landing & Registration (App.jsx & RegisterPage.jsx)"
         A["Hero & Services Section"] -- "Klik: Reservasi Chauffeur (TASK-01)" --> B["Fleet Catalog (#katalog) [Filter Auto Sedan]"]
         B -- "Detail Modal / Add to Cart" --> C["MultiItemCartDrawer & Checkout DP 30%"]
+        REG["Register Page (TASK-A05)"] -- "Input Data + Upload e-KTP (.jpg/.jpeg)" --> REQ_REG["POST /api/register (Multipart TASK-A02)"]
     end
 
     subgraph "Backend API (Laravel 11 & MySQL)"
-        D[("Database: vehicles, categories, rentals, payments")]
+        D[("Database: users, vehicles, categories, rentals, payments")]
+        MIG["Migration users (KYC & SIM Fields TASK-A01)"] --> D
+        REQ_REG --> D
         E["GET /api/vehicles & /api/categories (TASK-02 & TASK-05)"]
         F["PUT /api/admin/payments/{id}/reject"]
         G["GET /api/rentals/my-rentals (TASK-03)"]
         H["PUT /api/rentals/{id}/cancel (TASK-04)"]
         I["POST /api/rentals (Direct Rent TASK-06)"]
-        D <--> E & F & G & H & I
+        ADM_MEM["GET /api/admin/members & PUT verify/reject (TASK-A03)"]
+        CUST_PROF["GET/PUT /api/customer/profile & upload-license (TASK-A04)"]
+        D <--> E & F & G & H & I & ADM_MEM & CUST_PROF
+    end
+
+    subgraph "Admin Dashboard (AdminDashboard.jsx)"
+        ADM_TAB["Tab: Daftar Anggota (TASK-A06)"] <--> ADM_MEM
+        ADM_TAB -- "Tinjau Dossier" --> ADM_LIGHTBOX["Lightbox KTP + Tombol Setujui / Tolak"]
     end
 
     subgraph "Customer Dashboard (CustomerDashboard.jsx)"
         J["Ledger & Overview (TASK-07)"]
-        K{"Status Bukti DP"}
         G --> J
-        J --> K
-        K -- "Admin Reject" --> L["Badge: BUKTI DITOLAK + Alasan + Form Re-Upload (TASK-03)"]
         J -- "Klik Batalkan" --> M["Custom Luxury Modal Konfirmasi (TASK-04)"]
         M -- "Konfirmasi" --> H
         N["In-Dashboard Fleet Catalog (TASK-05)"]
         E --> N
         N -- "Klik Sewa Langsung" --> O["Direct Reservation Modal (TASK-06)"]
         O --> I
+
+        GATE{"Cek Status KYC (TASK-A07)"}
+        N -.-> GATE
+        GATE -- "kyc_status !== 'verified'" --> GATE_MODAL["Bespoke Verification Gate Modal (Katalog Dikunci)"]
+        GATE -- "kyc_status === 'verified'" --> O
+
+        PROF["Modul: Profil Saya & Legalitas (TASK-A08)"] <--> CUST_PROF
+        PROF -- "Upload SIM A / SIM C & KTP Immutable" --> CUST_PROF
     end
 ```
 
@@ -112,21 +128,27 @@ Agar kolaborasi berjalan lancar tanpa tumpang tindih berkas (*zero conflict*), p
 
 | Kontributor | Role Utama | Berkas Kerja Utama | Fokus Tanggung Jawab & Fitur |
 | :--- | :--- | :--- | :--- |
-| **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx` (Integrasi Root) | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx` **[SELESAI]**.<br>- **TASK-02 (FE):** Dynamic specs & audit mock data `App.jsx` **[SELESAI]**.<br>- **TASK-06 (BE):** Direct booking API payload normalizer & anti-overlapping **[SELESAI]**.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
-| **Astri** | **Frontend Specialist & UX Craft** | `frontend/src/pages/CustomerDashboard.jsx`<br>`frontend/src/components/` (Modals) | - **TASK-03:** Badge status `'BUKTI DITOLAK'` & integrasi alasan reject.<br>- **TASK-04:** Custom luxury confirmation modal pembatalan sewa.<br>- **TASK-05:** Dynamic catalog view pada customer dashboard.<br>- **TASK-06 (Frontend):** In-Dashboard direct reservation modal & form.<br>- **TASK-07:** Sinkronisasi state ledger tab navigation. |
-| **Parta (Parto)** | **Backend & Database Specialist + Admin Sync** | `backend/app/Http/Controllers/AdminController.php`<br>`backend/app/Http/Controllers/VehicleController.php`<br>`backend/database/seeders/` | - **TASK-02 (BE):** Standardisasi payload dinamis `/api/vehicles` (hapus mock specs).<br>- Sinkronisasi alasan reject pembayaran di `AdminController.php` ke `rentals.notes`.<br>- Seeder armada realistis & pengujian automated test (`php artisan test`). |
+| **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/app/Http/Controllers/AuthController.php`<br>`backend/app/Http/Controllers/CustomerProfileController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx`<br>`frontend/src/pages/RegisterPage.jsx` | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx` **[SELESAI]**.<br>- **TASK-02 (FE):** Dynamic specs & audit mock data `App.jsx` **[SELESAI]**.<br>- **TASK-06 (BE):** Direct booking API payload normalizer & anti-overlapping **[SELESAI]**.<br>- **TASK-08 (FE):** Multi-quantity fleet counter di cart drawer **[IN PROGRESS]**.<br>- **TASK-A02 (BE):** Multipart Register with KTP Storage (`POST /api/register`) **[PENDING]**.<br>- **TASK-A04 (BE):** Customer Profile & License APIs (`CustomerProfileController.php`) **[PENDING]**.<br>- **TASK-A05 (FE):** Form e-KTP Dropper & Validasi `.jpg/.jpeg` di `RegisterPage.jsx` **[PENDING]**.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
+| **Astri** | **Frontend Specialist & UX Craft** | `frontend/src/pages/CustomerDashboard.jsx`<br>`frontend/src/pages/AdminDashboard.jsx`<br>`frontend/src/components/` (Modals) | - **TASK-03:** Badge status `'BUKTI DITOLAK'` & integrasi alasan reject.<br>- **TASK-04:** Custom luxury confirmation modal pembatalan sewa.<br>- **TASK-05:** Dynamic catalog view pada customer dashboard.<br>- **TASK-06 (Frontend):** In-Dashboard direct reservation modal & form.<br>- **TASK-07:** Sinkronisasi state ledger tab navigation.<br>- **TASK-A06 (FE):** Tab 'Daftar Anggota' & Dossier Lightbox di `AdminDashboard.jsx` **[PENDING]**.<br>- **TASK-A07 (FE):** Gated Booking & Bespoke Verification Gate Modal di `CustomerDashboard.jsx` **[PENDING]**.<br>- **TASK-A08 (FE):** Modul Profil Pelanggan & Lisensi Driver (SIM A & C, KTP terkunci) di `CustomerDashboard.jsx` **[PENDING]**. |
+| **Parta (Parto)** | **Backend & Database Specialist + Admin Sync** | `backend/app/Http/Controllers/AdminController.php`<br>`backend/app/Http/Controllers/VehicleController.php`<br>`backend/database/migrations/`<br>`backend/database/seeders/` | - **TASK-02 (BE):** Standardisasi payload dinamis `/api/vehicles` (hapus mock specs).<br>- Sinkronisasi alasan reject pembayaran di `AdminController.php` ke `rentals.notes`.<br>- Seeder armada realistis & pengujian automated test (`php artisan test`).<br>- **TASK-A01 (BE):** Database Migration `users` (kolom KYC & SIM) & Model `User.php` **[PENDING]**.<br>- **TASK-A03 (BE):** Admin Member KYC Verification APIs (`/api/admin/members`, verify & reject) **[PENDING]**. |
 
 ### 📊 3.1 Graphical Chart Progress Tim (Sprint Tracking)
 
 ```mermaid
 flowchart TD
     classDef done fill:#10B981,stroke:#059669,stroke-width:2px,color:#ffffff;
+    classDef inprog fill:#3B82F6,stroke:#1D4ED8,stroke-width:2px,color:#ffffff;
     classDef pending fill:#1F2937,stroke:#4B5563,stroke-width:1.5px,color:#9CA3AF;
+    classDef klusterA fill:#831843,stroke:#BE185D,stroke-width:2px,color:#FCE7F3;
 
     subgraph Goesde["👑 Goesde (Lead Fullstack & Core Transactions)"]
         G1["TASK-01: Chauffeur Deep-Link & Filter"]:::done
         G2["TASK-02 (FE): Dynamic Specs in App.jsx"]:::done
         G3["TASK-06 (BE): Direct Booking API Support"]:::done
+        G4["TASK-08 (FE): Cart Multi-Quantity Counter"]:::inprog
+        GA2["TASK-A02 (BE): Multipart Register KTP"]:::klusterA
+        GA4["TASK-A04 (BE): Profile & License APIs"]:::klusterA
+        GA5["TASK-A05 (FE): Register KTP Dropper UI"]:::klusterA
     end
 
     subgraph Astri["💎 Astri (Frontend Specialist & UX Craft)"]
@@ -135,27 +157,44 @@ flowchart TD
         A3["TASK-05: Dynamic Dashboard Fleet Catalog"]:::pending
         A4["TASK-06 (FE): In-Dashboard Direct Rent Modal"]:::pending
         A5["TASK-07: Ledger State Sync"]:::pending
+        AA6["TASK-A06 (FE): Admin Daftar Anggota & Lightbox"]:::klusterA
+        AA7["TASK-A07 (FE): Gated Booking Modal"]:::klusterA
+        AA8["TASK-A08 (FE): Customer Profile & SIM Modul"]:::klusterA
     end
 
     subgraph Parta["⚙️ Parta (Backend & Database Specialist)"]
         P1["TASK-02 (BE): Clean /api/vehicles Payload"]:::pending
         P2["Admin Reject Reason Sync to rentals.notes"]:::pending
         P3["Vehicle Seeder & Automated PHPUnit Tests"]:::pending
+        PA1["TASK-A01 (BE): Migration & User Model KYC"]:::klusterA
+        PA3["TASK-A03 (BE): Admin Member KYC APIs"]:::klusterA
     end
 
     G1 --> G2
     G2 -.-> A3
     G3 -.-> A4
     P1 -.-> G2
+
+    %% Kluster A Workflows
+    PA1 --> GA2
+    PA1 --> PA3
+    PA1 --> GA4
+    GA2 -.-> GA5
+    PA3 -.-> AA6
+    PA3 -.-> AA7
+    GA4 -.-> AA8
 ```
 
 **Ringkasan Pencapaian Tim:**
-* ✅ **Selesai (Completed):** 3 Sub-Item (TASK-01, TASK-02 FE, TASK-06 BE) — **Tugas Inti Goesde Rampung 100%**
-* ⏳ **Dalam Antrean (Pending):** 8 Sub-Item (TASK-03 s/d TASK-07 FE Astri, TASK-02 BE & Tests Parta)
+* ✅ **Selesai (Completed):** 3 Sub-Item (TASK-01, TASK-02 FE, TASK-06 BE)
+* 🚀 **Sedang Berjalan (In Progress):** 1 Sub-Item (TASK-08 FE Cart Multi-Quantity Counter - Goesde)
+* ⏳ **Dalam Antrean (Pending):** 16 Sub-Item (Sprint 1: TASK-03 s/d TASK-07 FE Astri, TASK-02 BE & Tests Parta; Sprint 2 Kluster A: TASK-A01 s/d TASK-A08)
 
 ---
 
 ## 🛠️ 4. Spesifikasi Backlog Teknis & Rencana Implementasi
+
+### 4.1. SPRINT 1: Refinement & In-Dashboard Booking (TASK-01 s/d TASK-08)
 
 ---
 
@@ -404,6 +443,233 @@ flowchart TD
 
 ---
 
+### 📌 TASK-08 [FRONTEND/UX FEATURE]: Multi-Quantity Fleet Booking Counter in Transaction Drawer
+* **Pelaksana:** Goesde
+* **Berkas Target:** `frontend/src/App.jsx` (`MultiItemCartDrawer`, `PaymentPreviewModal`, `handleAddToCart`, `handleUpdateQuantity`)
+* **Masalah & Kebutuhan:** Sebelumnya pengguna hanya dapat menyewa 1 unit per item di keranjang. Jika rombongan pengguna membutuhkan lebih dari 1 unit untuk armada yang sama (misal: menyewa 2 unit MPV/Sedan untuk delegasi), pengguna tidak memiliki kontrol kuantitas dinamis di keranjang.
+* **Perilaku yang Diharapkan:**
+  1. Di sebelah tombol hapus (Trash) pada setiap kartu item di `MultiItemCartDrawer`, terdapat kontrol kuantitas ramping (*stepper counter*): tombol minus `[-]`, display angka kuantitas, dan tombol plus `[+]`.
+  2. Nilai kuantitas minimal adalah 1. Tombol minus `[-]` otomatis dinonaktifkan (`disabled`) saat kuantitas berada di angka 1.
+  3. Mengubah kuantitas otomatis melipatgandakan kalkulasi keuangan secara dinamis:
+     * Tarif Dasar Armada = $\text{daily\_rate} \times \text{durasi hari} \times \text{quantity}$
+     * Biaya Add-ons Terpilih = $\sum(\text{addon\_rate} \times \text{durasi hari}) \times \text{quantity}$
+     * Diskon Durasi Bertingkat (≥3 hari 10%, ≥7 hari 20%) diterapkan proporsional.
+     * Nominal DP 30% dan Pelunasan 70% dihitung ulang secara reaktif.
+  4. Badge total unit di floating navbar dan judul header keranjang otomatis menghitung akumulasi total kuantitas armada (`cart.reduce((sum, item) => sum + (item.quantity || 1), 0)`).
+  5. Pada saat checkout, payload `items` yang dikirim ke `POST /api/rentals` mengekspansi item sebanyak kuantitas yang dipilih agar tercatat akurat di database.
+* **Definition of Done (DoD):**
+  - [ ] Counter `[-] [Qty] [+]` terpasang rapi di samping tombol hapus dengan gaya *Dark Luxury Obsidian* (`bg-[#141416] border border-white/10`).
+  - [ ] Klik `+` menambah kuantitas dan memperbarui total biaya, diskon, dan DP 30% secara real-time.
+  - [ ] Klik `-` mengurangi kuantitas dengan batas minimal 1.
+  - [ ] Badge jumlah armada di header keranjang dan navbar menghitung total akumulasi unit secara presisi.
+
+---
+
+### 4.2. SPRINT 2 (KLUSTER A): Verifikasi Legalitas & Identitas Penyewa (KYC & SIM Driver)
+
+> **Latar Belakang Arsitektur:**  
+> Dalam industri penyewaan kendaraan eksklusif (*Luxury & Supercar Rental*), verifikasi identitas penyewa adalah mitigasi risiko utama terhadap penggelapan unit, identitas palsu, dan pelanggaran hukum lalu lintas. Kluster A mengimplementasikan sistem *Zero-Trust KYC*: customer wajib melampirkan e-KTP fisik saat registrasi, dikurasi secara manual oleh Admin, pemesanan armada dikunci (*gated*) sampai diverifikasi, serta modul mandiri untuk pengelolaan lisensi mengemudi (SIM A & SIM C).
+
+---
+
+### 📌 TASK-A01 [BACKEND/DATABASE]: Skema Migrasi Database & User Model untuk KYC dan SIM Driver
+* **Pelaksana:** Parta (Parto)
+* **Berkas Target:** 
+  * `backend/database/migrations/2026_11_16_000001_add_kyc_and_license_fields_to_users_table.php` (baru)
+  * `backend/app/Models/User.php`
+* **Masalah:** Tabel `users` saat ini hanya memiliki kolom string `id_card_number` tanpa penyimpanan foto e-KTP fisik, tanpa status verifikasi (`kyc_status`), dan tanpa pencatatan lisensi driver (SIM A & SIM C).
+* **Perilaku yang Diharapkan:**
+  1. Buat file migrasi baru untuk menambahkan kolom-kolom berikut pada tabel `users`:
+     * `ktp_photo_path` (`string`, nullable): Lokasi file berkas foto KTP di storage lokal.
+     * `kyc_status` (`enum: ['unverified', 'pending', 'verified', 'rejected']`, default: `'pending'`): Status verifikasi legalitas akun customer.
+     * `kyc_rejected_reason` (`text`, nullable): Catatan alasan kurator jika verifikasi ditolak.
+     * `kyc_verified_at` (`timestamp`, nullable): Waktu persetujuan oleh admin.
+     * `kyc_verified_by` (`unsignedBigInteger`, nullable): ID admin yang menyetujui akun (`foreign key` ke `users.id`).
+     * `sim_a_number` (`string`, nullable): Nomor Surat Izin Mengemudi A (Mobil).
+     * `sim_a_photo_path` (`string`, nullable): Berkas foto SIM A di storage.
+     * `sim_c_number` (`string`, nullable): Nomor Surat Izin Mengemudi C (Sepeda Motor).
+     * `sim_c_photo_path` (`string`, nullable): Berkas foto SIM C di storage.
+  2. Tambahkan kolom-kolom baru ke dalam array `$fillable` pada model `User.php`.
+  3. Buat accessor/appends `$user->ktp_photo_url`, `$user->sim_a_photo_url`, dan `$user->sim_c_photo_url` yang otomatis menghasilkan URL `/storage/{path}` yang aman.
+  4. Sediakan penanganan rollback pada fungsi `down()` migrasi secara bersih.
+* **Definition of Done (DoD):**
+  - [ ] Migrasi berhasil dieksekusi tanpa error (`php artisan migrate`).
+  - [ ] Model `User.php` mengizinkan mass assignment untuk seluruh field KYC & SIM baru.
+  - [ ] Seluruh data user existing memiliki `kyc_status` yang aman (dapat di-set `'verified'` via update query agar tidak memblokir data uji coba lama).
+
+---
+
+### 📌 TASK-A02 [BACKEND API]: Multipart Register Handler dengan Validasi Foto KTP (.jpg/.jpeg)
+* **Pelaksana:** Goesde
+* **Berkas Target:** `backend/app/Http/Controllers/AuthController.php` (`register()`)
+* **Masalah:** Fungsi `register()` saat ini hanya menerima JSON teks biasa. Calon penyewa dapat memasukkan NIK palsu tanpa validasi visual.
+* **Perilaku yang Diharapkan:**
+  1. Perbarui `register(Request $request)` untuk mendukung payload `multipart/form-data`.
+  2. Tambahkan aturan validasi ketat untuk berkas foto KTP:
+     ```php
+     'ktp_photo' => ['required', 'file', 'mimes:jpg,jpeg', 'max:5120'], // Khusus .jpg atau .jpeg, maks 5 MB
+     'id_card_number' => ['required', 'string', 'max:30'],
+     ```
+  3. Berkas disimpan ke disk public pada folder `kyc/ktp`:
+     ```php
+     $ktpPath = $request->file('ktp_photo')->store('kyc/ktp', 'public');
+     ```
+  4. Simpan entitas User baru dengan `kyc_status = 'pending'`, `ktp_photo_path = $ktpPath`.
+  5. Kembalikan data user lengkap dengan token autentikasi Sanctum dan status KYC `pending`.
+* **Definition of Done (DoD):**
+  - [ ] Endpoint `POST /api/register` menolak registrasi jika `ktp_photo` tidak diunggah atau berformat selain `.jpg`/`.jpeg`.
+  - [ ] Berkas tersimpan rapi di direktori `storage/app/public/kyc/ktp/`.
+  - [ ] Respons registrasi menyertakan field `kyc_status: 'pending'` dan `ktp_photo_url`.
+
+---
+
+### 📌 TASK-A03 [BACKEND API]: Modul Kurasi Anggota Admin (List, Verify, Reject Member KYC)
+* **Pelaksana:** Parta (Parto)
+* **Berkas Target:** `backend/app/Http/Controllers/AdminController.php`, `backend/routes/api.php`
+* **Masalah:** Admin belum memiliki endpoint untuk meninjau data anggota terdaftar, memeriksa foto KTP, dan mengeksekusi status verifikasi akun.
+* **Perilaku yang Diharapkan:**
+  1. Tambahkan 3 endpoint terproteksi khusus role `'admin'` di `routes/api.php`:
+     * `GET /api/admin/members` $\rightarrow$ Mengambil daftar seluruh anggota customer, mendukung filter `?status=pending|verified|rejected|all` dan `?search=`.
+     * `PUT /api/admin/members/{id}/verify` $\rightarrow$ Menyetujui KYC akun anggota:
+       * Mengubah `kyc_status = 'verified'`.
+       * Mencatat `kyc_verified_at = now()`.
+       * Mencatat `kyc_verified_by = auth()->id()`.
+       * Mengosongkan `kyc_rejected_reason = null`.
+     * `PUT /api/admin/members/{id}/reject` $\rightarrow$ Menolak verifikasi KYC:
+       * Memvalidasi input `reason` (`required|string|max:500`).
+       * Mengubah `kyc_status = 'rejected'`.
+       * Menyimpan catatan kurator ke `kyc_rejected_reason`.
+  2. Seluruh endpoint dilindungi oleh helper otorisasi `checkAdmin()` (mengembalikan 403 Forbidden jika bukan admin).
+* **Definition of Done (DoD):**
+  - [ ] Admin dapat mengambil daftar anggota dengan penghitungan total pending KYC secara real-time.
+  - [ ] Eksekusi verifikasi berhasil mengubah status user menjadi `'verified'`.
+  - [ ] Eksekusi penolakan mewajibkan alasan penolakan dan tersimpan di database.
+
+---
+
+### 📌 TASK-A04 [BACKEND API]: Controller Profil Pelanggan & Lisensi Driver (SIM A & SIM C)
+* **Pelaksana:** Goesde
+* **Berkas Target:** 
+  * `backend/app/Http/Controllers/CustomerProfileController.php` (baru)
+  * `backend/routes/api.php`
+* **Masalah:** Pelanggan tidak memiliki endpoint untuk memperbarui informasi kontak mandiri, mengganti kata sandi, mengunggah ulang KTP (jika ditolak), atau melampirkan lisensi SIM A / SIM C.
+* **Perilaku yang Diharapkan:**
+  1. Buat controller `CustomerProfileController` dengan method:
+     * `show(Request $request)` $\rightarrow$ Mengembalikan profil user aktif, status KYC, nomor & URL foto KTP, nomor & URL foto SIM A, dan SIM C.
+     * `update(Request $request)` $\rightarrow$ Memperbarui nama, telepon, email, serta fitur ganti kata sandi (wajib memvalidasi `current_password` yang cocok dengan database).
+     * `uploadKtp(Request $request)` $\rightarrow$ Mengunggah ulang foto KTP:
+       * **Aturan Proteksi Immutability:** Jika `kyc_status === 'verified'`, kembalikan status `403 Forbidden`: *"Dokumen e-KTP Anda telah terverifikasi resmi dan terkunci secara hukum."*
+       * Jika status `rejected` atau `unverified`, terima file `.jpg, .jpeg`, simpan, dan ubah status kembali menjadi `'pending'`.
+     * `uploadLicense(Request $request)` $\rightarrow$ Mengunggah SIM:
+       * Menerima parameter `type` (`sim_a` atau `sim_c`), `license_number` (`string|required`), dan `license_photo` (`mimes:jpg,jpeg,png|max:5120`).
+       * Menyimpan file ke `storage/app/public/kyc/sim/` dan memperbarui kolom user terkait.
+  2. Daftarkan rute di `routes/api.php` di bawah middleware `auth:sanctum`.
+* **Definition of Done (DoD):**
+  - [ ] Customer dapat mengubah data profil dan kata sandi dengan verifikasi password lama yang aman.
+  - [ ] Dokumen KTP yang sudah berstatus `'verified'` ditolak jika dicoba diubah ulang.
+  - [ ] Pengunggahan SIM A dan SIM C tersimpan dengan URL file yang valid.
+
+---
+
+### 📌 TASK-A05 [FRONTEND UI/UX]: Form e-KTP Dropper & Validasi Format di Register Page
+* **Pelaksana:** Goesde
+* **Berkas Target:** `frontend/src/pages/RegisterPage.jsx` (baris ~50-180, ~420-460)
+* **Masalah:** Form pendaftaran saat ini hanya berupa satu input teks NIK tanpa tombol atau drag-and-drop unggah berkas KTP.
+* **Perilaku yang Diharapkan:**
+  1. Di bawah input NIK (`idCardNumber`), tambahkan area unggah berkas foto KTP:
+     * Tombol atau Dropzone bergaya *Dark Luxury Obsidian* (`bg-[#0B0C0E] border border-white/10 hover:border-[#D90429]`).
+     * Ikon `<Upload size={16} />` dan label informatif: *"Unggah Foto Fisik e-KTP (Wajib)"*.
+     * Keterangan format: *"Hanya format .JPG atau .JPEG (Maksimum 5 MB)"*.
+  2. Validasi sisi klien (*client-side validation*):
+     * Tolak file selain `image/jpeg` dan `image/jpg` dengan notifikasi kesalahan yang jelas.
+     * Tolak ukuran file $> 5 \text{ MB}$.
+  3. Pratinjau mikro instan (*micro-preview*):
+     * Menampilkan thumbnail gambar KTP yang dipilih, nama file, ukuran file, dan tombol ganti/hapus sebelum formulir dikirim.
+  4. Pengiriman formulir diubah dari payload JSON ke objek `FormData`:
+     ```javascript
+     const payload = new FormData()
+     payload.append('name', formData.name)
+     payload.append('email', formData.email)
+     payload.append('phone', formData.phone)
+     payload.append('id_card_number', formData.idCardNumber)
+     payload.append('password', formData.password)
+     payload.append('password_confirmation', formData.passwordConfirmation)
+     payload.append('ktp_photo', formData.ktpPhotoFile)
+     ```
+* **Definition of Done (DoD):**
+  - [ ] Desain uploader menyatu mulus dengan estetika *Impeccable* (tanpa gradien ungu AI-slop).
+  - [ ] Validasi format `.jpg/.jpeg` berjalan akurat di browser sebelum request dikirim.
+  - [ ] Berhasil mendaftarkan akun baru dan menerima sesi dengan status `kyc_status = 'pending'`.
+
+---
+
+### 📌 TASK-A06 [FRONTEND UI/UX]: Tab 'Daftar Anggota' & Dossier Lightbox di Admin Dashboard
+* **Pelaksana:** Astri
+* **Berkas Target:** `frontend/src/pages/AdminDashboard.jsx` (baris ~220-250, ~750-815, ~1200+)
+* **Masalah:** Admin belum memiliki antarmuka untuk melihat daftar pelanggan, memeriksa kesesuaian fisik KTP dengan NIK, dan memvalidasi keanggotaan penyewa.
+* **Perilaku yang Diharapkan:**
+  1. Pada *Tab Navigation Controller Bar* di `AdminDashboard.jsx`, tambahkan tab baru:
+     * Tombol: `<Users size={14} /> Daftar Anggota`.
+     * Badge notifikasi merah yang menampilkan jumlah anggota berstatus `pending` (`stats.pending_members > 0`).
+  2. Tampilan *High-Density Ledger Table* untuk anggota:
+     * Kolom: Avatar/Nama, Kontak WhatsApp & Email, Nomor NIK terdaftar, Status KYC (`VERIFIED` [emerald], `PENDING` [amber], `REJECTED` [rose]), Tanggal Bergabung, dan Tombol Aksi *"Tinjau Dossier"*.
+  3. Modal *Dossier Lightbox KTP*:
+     * **Panel Kiri:** Tampilan foto e-KTP resolusi tinggi dengan kursor zoom/inspeksi visual untuk memeriksa keaslian berkas.
+     * **Panel Kanan:** Rincian teks identitas: NIK inputan vs foto, Nama, Telepon (dengan tombol direct WhatsApp untuk verifikasi cepat), dan Tanggal Pengajuan.
+     * **Aksi Persetujuan:**
+       * Tombol Hijau: `<Check size={14} /> Setujui Keanggotaan` $\rightarrow$ memanggil `PUT /api/admin/members/{id}/verify`.
+       * Tombol Merah: `<X size={14} /> Tolak Verifikasi` $\rightarrow$ menampilkan textarea alasan penolakan sebelum mengeksekusi `PUT /api/admin/members/{id}/reject`.
+* **Definition of Done (DoD):**
+  - [ ] Tab "Daftar Anggota" muncul di navbar admin lengkap dengan counter badge dinamis.
+  - [ ] Lightbox dossier menampilkan foto KTP dengan tajam dan responsif.
+  - [ ] Aksi Setujui dan Tolak berhasil memperbarui data di tabel dan memberikan notifikasi toast sukses.
+
+---
+
+### 📌 TASK-A07 [FRONTEND LOGIC]: Gated Booking Enforcement & Bespoke Verification Gate Modal
+* **Pelaksana:** Astri
+* **Berkas Target:** `frontend/src/pages/CustomerDashboard.jsx` (baris ~920-940, ~1980-2005)
+* **Masalah:** Customer baru yang baru saja mendaftar saat ini dapat langsung menyewa armada meskipun identitas hukumnya belum divalidasi oleh pihak rental.
+* **Perilaku yang Diharapkan:**
+  1. Ambil status `kyc_status` dari state pengguna aktif (`activeUser`).
+  2. Proteksi Tombol Katalog Armada (`activeNav === 'fleet'`):
+     * Jika `kyc_status !== 'verified'`, mengklik tombol armada pada sidebar tidak membuka katalog, melainkan membuka dialog informatif elegan: **Bespoke Verification Gate Modal**.
+     * **Kondisi 'pending':** *"Dossier KTP Anda Sedang Dikurasi. Tim kurator KendaraKu Atelier sedang memverifikasi identitas resmi Anda demi mematuhi standar hukum sewa armada mewah. Fitur pemilihan armada akan aktif otomatis dalam 1x24 jam."*
+     * **Kondisi 'rejected':** *"Verifikasi KTP Belum Memenuhi Standar: [alasan dari kurator]. Silakan unggah ulang foto KTP yang jelas melalui menu Profil."*
+     * **Kondisi 'unverified':** *"Silakan lengkapi berkas e-KTP Anda terlebih dahulu."*
+  3. Proteksi Aksi Pemesanan Direct Booking:
+     * Tombol *"Sewa Unit Ini"* atau direct checkout otomatis dinonaktifkan (`disabled`) atau dialihkan ke dialog proteksi jika status belum `verified`.
+* **Definition of Done (DoD):**
+  - [ ] Customer dengan status selain `verified` tidak dapat mengakses katalog armada atau membuat reservasi baru.
+  - [ ] Dialog edukatif muncul secara visual mewah (*Dark Luxury Obsidian*) dengan tombol CTA cepat ke menu Profil.
+  - [ ] Customer yang berstatus `verified` memiliki akses 100% penuh tanpa hambatan.
+
+---
+
+### 📌 TASK-A08 [FRONTEND UI/UX]: Modul 'Profil Saya & Dokumen Legalitas' di Customer Dashboard
+* **Pelaksana:** Astri
+* **Berkas Target:** `frontend/src/pages/CustomerDashboard.jsx`
+* **Masalah:** Pelanggan tidak memiliki seksi khusus di dashboard untuk meninjau status akun, mengubah kontak pribadi, mengganti kata sandi, memeriksa keabsahan KTP, atau melampirkan SIM driver.
+* **Perilaku yang Diharapkan:**
+  1. Tambahkan item navigasi profil di floating sidebar customer (ikon `<ShieldCheck size={19} />`) dan tautan dari popup avatar akun.
+  2. Susun antarmuka profil menggunakan tata letak berstandar *Atelier Minimalist*:
+     * **Seksi 1: Kredensial Pribadi & Kata Sandi:** Form edit Nama, Telepon/WA, Email, serta formulir ganti password (kata sandi lama, kata sandi baru, konfirmasi).
+     * **Seksi 2: Dossier e-KTP Utama:**
+       * Nomor NIK dan foto KTP terunggah.
+       * Jika status `verified`: Tampilkan badge hijau `TERVERIFIKASI` dengan ikon gembok `<Lock size={14} />`. Formulir KTP terkunci permanen (*immutable*) dengan keterangan: *"Data KTP telah disetujui kurator dan dilindungi secara hukum."*
+       * Jika status `rejected`: Tampilkan badge merah `DITOLAK`, tampilkan alasan penolakan admin, dan sediakan tombol uploader baru untuk mengajukan ulang.
+     * **Seksi 3: Dokumen Lisensi Driver (SIM A & SIM C):**
+       * Kartu SIM A (Mobil / Supercar): Input nomor SIM A + uploader foto SIM A (.jpg, .jpeg, .png).
+       * Kartu SIM C (Motor / Scooter): Input nomor SIM C + uploader foto SIM C (.jpg, .jpeg, .png).
+       * Indikator status kelengkapan dokumen.
+* **Definition of Done (DoD):**
+  - [ ] Modul profil dapat diakses mulus dari sidebar atau dropdown user.
+  - [ ] Pelanggan dapat mengganti password dan memperbarui kontak telepon WhatsApp.
+  - [ ] KTP terverifikasi terkunci dari modifikasi manual.
+  - [ ] Berkas SIM A dan SIM C dapat diunggah dan tersimpan rapi.
+
+---
+
 ## 🧪 5. Protokol Pengujian & Jaminan Mutu (CI/CD Quality Assurance)
 
 Setiap pengembang dan AI Agent wajib menjalankan verifikasi berikut sebelum melakukan komit atau membuat *Pull Request*:
@@ -432,6 +698,10 @@ php backend/artisan test
 2. **Skenario Direct Booking Dashboard:** Login sebagai customer, buka tab armada di dashboard, klik *"Detail"* pada salah satu unit, klik *"Reservasi Sekarang"*, isi tanggal & upload bukti DP $\rightarrow$ Pastikan berpindah ke ledger dengan status `'MENUNGGU VERIFIKASI DP'`.
 3. **Skenario Penolakan Admin & Tampilan Customer:** Login sebagai admin di tab browser lain, tolak pembayaran dengan alasan *"Bukti buram"*, kembali ke customer dashboard $\rightarrow$ Pastikan status berubah menjadi `'BUKTI DITOLAK'` berwarna merah, alasan terlihat, dan tombol upload ulang aktif.
 4. **Skenario Pembatalan Reservasi:** Pada customer dashboard, klik *"Batalkan"* pada reservasi pending $\rightarrow$ Pastikan modal kustom muncul (bukan alert browser), klik konfirmasi $\rightarrow$ Status berubah menjadi `'DIBATALKAN'`.
+5. **Skenario Registrasi & Validasi e-KTP (Kluster A):** Buka `/register`, coba pilih berkas `.png` atau `.pdf` $\rightarrow$ Pastikan sistem menolak dengan pesan error format harus `.jpg`/`.jpeg`. Pilih file `.jpg` $\le 5\text{MB}$ $\rightarrow$ Thumbnail mikro muncul, submit form $\rightarrow$ Akun tersimpan dengan `kyc_status = 'pending'`.
+6. **Skenario Gated Booking Customer (Kluster A):** Login sebagai akun customer berstatus `pending` $\rightarrow$ Klik tab armada di sidebar $\rightarrow$ Muncul dialog *Bespoke Verification Gate* yang menginformasikan berkas sedang dikurasi tim kurator dan transaksi diblokir sementara.
+7. **Skenario Kurasi Anggota Admin (Kluster A):** Login sebagai admin $\rightarrow$ Buka tab *"Daftar Anggota"* $\rightarrow$ Badge pending menampilkan antrean. Klik *"Tinjau Dossier"* $\rightarrow$ Foto KTP tampil tajam di Lightbox. Eksekusi Setujui atau Tolak (dengan alasan) $\rightarrow$ Status akun terupdate seketika.
+8. **Skenario Profil & Upload Lisensi Driver (Kluster A):** Login sebagai customer terverifikasi $\rightarrow$ Buka menu *"Profil Saya"* $\rightarrow$ KTP berlabel `TERVERIFIKASI` dengan ikon gembok (terkunci dari perubahan). Lakukan perubahan nomor telepon dan upload berkas SIM A & SIM C $\rightarrow$ Berhasil tersimpan.
 
 ---
 
@@ -440,17 +710,27 @@ php backend/artisan test
 1. **Cabang Pengembangan (*Branching Strategy*):**
    * Cabang utama: `main` (Production Ready).
    * Cabang per kontributor: `goesde`, `astri`, `parta`.
-   * Penamaan cabang fitur/fix:
+   * Penamaan cabang fitur/fix Sprint 1:
      * `feat/chauffeur-deep-link` (Goesde)
      * `fix/rejected-payment-badge` (Astri)
      * `feat/cancel-custom-modal` (Astri)
      * `feat/in-dashboard-direct-booking` (Astri & Goesde)
      * `refactor/dynamic-vehicle-specs` (Parta)
+   * Penamaan cabang fitur Kluster A (Sprint 2):
+     * `feat/kyc-migration-user-schema` (Parta - TASK-A01)
+     * `feat/kyc-registration-upload` (Goesde - TASK-A02 & TASK-A05)
+     * `feat/admin-member-kyc-curation` (Parta & Astri - TASK-A03 & TASK-A06)
+     * `feat/customer-gated-booking` (Astri - TASK-A07)
+     * `feat/customer-profile-license` (Goesde & Astri - TASK-A04 & TASK-A08)
 2. **Format Pesan Komit (Conventional Commits Bahasa Indonesia / Inggris):**
    * `fix(dashboard): perbaiki status transaksi bukti ditolak dan integrasikan catatan admin`
    * `refactor(modal): ganti window.confirm dengan custom dark luxury confirmation modal`
    * `feat(catalog): tambahkan deep-link reservasi chauffeur ke filter executive sedan`
    * `feat(booking): implementasi direct reservation modal pada customer dashboard`
+   * `feat(auth): implementasi upload e-ktp multipart pada registrasi dan validasi format jpg`
+   * `feat(admin): buat tab daftar anggota dan modal dossier lightbox kurasi kyc`
+   * `feat(dashboard): terapkan gated booking logic dan bespoke verification gate modal`
+   * `feat(profile): sediakan modul profil mandiri, kunci ktp verified, dan upload sim a/c`
    * `docs(team): perbarui panduan pengembangan sprint dan pembagian tugas kontributor`
 
 ---

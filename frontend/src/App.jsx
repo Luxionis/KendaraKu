@@ -553,30 +553,19 @@ function FloatingNavbar({ cartCount, onOpenCart, user }) {
             )}
           </button>
 
-          {/* User Auth Controls: Multipage Routing (Login / Register vs Dashboard) */}
+          {/* User Auth Controls: Multipage Routing (Dashboard Link) */}
           {user.isLoggedIn ? (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden sm:flex items-center">
               <Link
                 to={user.role === 'admin' ? '/admin' : '/dashboard'}
-                className={`group flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-mono font-semibold tracking-wider transition-all duration-200 ${
-                  user.role === 'admin'
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:border-amber-500/50 hover:bg-amber-500/20 shadow-[0_0_12px_rgba(245,158,11,0.2)]'
-                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:border-emerald-500/50 hover:bg-emerald-500/20 shadow-[0_0_12px_rgba(52,211,153,0.2)]'
-                }`}
+                title={user.role === 'admin' ? 'Buka Konsol Administrasi' : 'Buka Dashboard Pelanggan'}
+                className="group inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.04] px-3.5 py-1.5 font-mono text-xs font-semibold tracking-wider text-[#F5F5F7] transition-all duration-200 hover:border-white/30 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
               >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    user.role === 'admin'
-                      ? 'bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.8)]'
-                      : 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]'
-                  }`}
+                <span className="text-[11px] uppercase tracking-wider">Dashboard</span>
+                <ArrowRight
+                  size={13}
+                  className="text-[#9DA1AD] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white"
                 />
-                <span className="text-[11px] uppercase">
-                  {user.role === 'admin' ? 'Dashboard' : 'Dashboard'}
-                </span>
-                <span className="text-white/40 transition-transform duration-200 group-hover:translate-x-0.5">
-                  &rarr;
-                </span>
               </Link>
             </div>
           ) : (
@@ -625,14 +614,10 @@ function FloatingNavbar({ cartCount, onOpenCart, user }) {
                 <Link
                   to={user.role === 'admin' ? '/admin' : '/dashboard'}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 font-mono text-xs font-bold tracking-wider uppercase transition ${
-                    user.role === 'admin'
-                      ? 'bg-amber-500/15 border-amber-500/30 text-amber-300 hover:bg-amber-500/25'
-                      : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25'
-                  }`}
+                  className="flex w-full items-center justify-between rounded-xl border border-white/[0.12] bg-white/[0.04] px-4 py-2.5 font-mono text-xs font-bold tracking-wider uppercase text-[#F5F5F7] transition hover:bg-white/[0.08] hover:border-white/25"
                 >
-                  <span>{user.role === 'admin' ? 'Dashboard Admin' : 'Dashboard'}</span>
-                  <span>&rarr;</span>
+                  <span className="text-[11px] uppercase tracking-wider">Dashboard</span>
+                  <ArrowRight size={14} className="text-[#9DA1AD]" />
                 </Link>
               </div>
             ) : (

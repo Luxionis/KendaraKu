@@ -1005,12 +1005,9 @@ export default function CustomerDashboard({ user, onLogout }) {
                 <span className="absolute -left-3.5 inset-y-0 w-3.5 cursor-pointer" aria-hidden="true" />
 
                 <span className="text-[11px] font-mono text-[#F5F5F7] font-semibold truncate">
-                  {user?.name || 'Customer VIP'}
+                  {user?.name || 'Customer'}
                 </span>
-                <span className="text-[9.5px] font-mono text-[#9DA1AD] uppercase mt-0.5">
-                  {isBackendConnected ? 'Sanctum Verified' : 'Demo Session'}
-                </span>
-
+                
                 {onLogout && (
                   <button
                     type="button"
@@ -1062,45 +1059,6 @@ export default function CustomerDashboard({ user, onLogout }) {
             >
               Ctrl + K
             </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-[#141416] border border-white/[0.08] text-[11px] font-mono text-[#9DA1AD]">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  activeVehicles.length > 0 ? 'bg-[#34D399] animate-pulse' : 'bg-amber-400'
-                }`}
-              />
-              <span>
-                {activeNav === 'fleet'
-                  ? `${fleetVehicles.length} UNIT TERDAFTAR DI DATABASE`
-                  : activeNav === 'ledger'
-                  ? `${reservations.length} MUTASI KONTRAK RESERVASI`
-                  : activeVehicles.length > 0
-                  ? `${activeVehicles.length} ARMADA AKTIF BERLANGSUNG`
-                  : 'GARASI VIP DPS: SIAGA'}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                showToast(
-                  isBackendConnected
-                    ? 'Terhubung langsung dengan backend API KendaraKu.'
-                    : 'Berjalan dalam mode lokal terenkripsi.',
-                )
-              }
-              aria-label="Pemberitahuan Sistem"
-              title="Pemberitahuan Sistem KendaraKu"
-              className="relative p-2.5 rounded-xl bg-[#141416] border border-white/[0.08] text-[#9DA1AD] hover:text-[#F5F5F7] hover:border-white/20 transition-all duration-200"
-            >
-              <Bell size={16} />
-              <span className="absolute top-2 right-2 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D90429] opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#D90429]" />
-              </span>
-            </button>
           </div>
         </header>
 
@@ -1794,7 +1752,7 @@ export default function CustomerDashboard({ user, onLogout }) {
                       }}
                       className="text-xs font-mono font-bold text-[#D90429] hover:underline cursor-pointer"
                     >
-                      Buka Ledger Lengkap &rarr;
+                      Lihat Seluruh Reservasi &rarr;
                     </button>
                   </div>
                 </div>
@@ -1927,7 +1885,7 @@ export default function CustomerDashboard({ user, onLogout }) {
                       }}
                       className="text-xs font-mono text-[#D90429] hover:underline cursor-pointer transition-colors"
                     >
-                      Buka Seluruh Mutasi Kontrak &rarr;
+                      Lihat Seluruh Rincian Transaksi &rarr;
                     </button>
                   </div>
                 </div>

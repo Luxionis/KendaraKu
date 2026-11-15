@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\RentalController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Http\Request;
@@ -39,7 +40,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/rentals/{id}/reupload-payment', [RentalController::class, 'reuploadPayment']); // Mengunggah ulang bukti pembayaran untuk reservasi rental tertentu milik pengguna
     Route::put('/rentals/{id}/cancel', [RentalController::class, 'cancel']); // Membatalkan reservasi rental tertentu milik pengguna
 
-    /* 4. Modul Operasional Pengelola (Administrator) */
+    /* 4. Modul Profil Pelanggan & Lisensi Driver (Zero-Trust KYC & One-Time Setup) */
+    Route::prefix('profile')->group(function () {
+        Route::get('/', [CustomerProfileController::class, 'show']); // Mengambil dossier profil pelanggan & status kelengkapan sewa
+        Route::put('/', [CustomerProfileController::class, 'update']); // Memperbarui nama, telepon, email, & password aman
+        Route::post('/upload-ktp', [CustomerProfileController::class, 'uploadKtp']); // Mengajukan ulang e-KTP (terkunci jika verified)
+        Route::post('/upload-license', [CustomerProfileController::class, 'uploadLicense']); // Perekaman one-time SIM A atau SIM C
+    });
+
+    /* 5. Modul Operasional Pengelola (Administrator) */
     Route::prefix('admin')->group(function () {
         Route::get('/stats', [AdminController::class, 'getStats']);
         Route::get('/analytics', [AdminController::class, 'getAnalytics']);

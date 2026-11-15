@@ -128,7 +128,7 @@ Agar kolaborasi berjalan lancar tanpa tumpang tindih berkas (*zero conflict*), p
 
 | Kontributor | Role Utama | Berkas Kerja Utama | Fokus Tanggung Jawab & Fitur |
 | :--- | :--- | :--- | :--- |
-| **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/app/Http/Controllers/AuthController.php`<br>`backend/app/Http/Controllers/CustomerProfileController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx`<br>`frontend/src/pages/RegisterPage.jsx` | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx` **[SELESAI]**.<br>- **TASK-02 (FE):** Dynamic specs & audit mock data `App.jsx` **[SELESAI]**.<br>- **TASK-06 (BE):** Direct booking API payload normalizer & anti-overlapping **[SELESAI]**.<br>- **TASK-08 (FE):** Multi-quantity fleet counter di cart drawer **[IN PROGRESS]**.<br>- **TASK-A02 (BE):** Multipart Register with KTP Storage (`POST /api/register`) **[PENDING]**.<br>- **TASK-A04 (BE):** Customer Profile & License APIs (`CustomerProfileController.php`) **[PENDING]**.<br>- **TASK-A05 (FE):** Form e-KTP Dropper & Validasi `.jpg/.jpeg` di `RegisterPage.jsx` **[PENDING]**.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
+| **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/app/Http/Controllers/AuthController.php`<br>`backend/app/Http/Controllers/CustomerProfileController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx`<br>`frontend/src/pages/RegisterPage.jsx` | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx` **[SELESAI]**.<br>- **TASK-02 (FE):** Dynamic specs & audit mock data `App.jsx` **[SELESAI]**.<br>- **TASK-06 (BE):** Direct booking API payload normalizer & anti-overlapping **[SELESAI]**.<br>- **TASK-08 (FE):** Multi-quantity fleet counter di cart drawer **[SELESAI]**.<br>- **TASK-A02 (BE):** Multipart Register with KTP Storage (`POST /api/register`) **[SELESAI]**.<br>- **TASK-A04 (BE):** Customer Profile & License APIs (`CustomerProfileController.php`) **[SELESAI]**.<br>- **TASK-A05 (FE):** Form e-KTP Dropper & Validasi `.jpg/.jpeg` di `RegisterPage.jsx` **[SELESAI]**.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
 | **Astri** | **Frontend Specialist & UX Craft** | `frontend/src/pages/CustomerDashboard.jsx`<br>`frontend/src/pages/AdminDashboard.jsx`<br>`frontend/src/components/` (Modals) | - **TASK-03:** Badge status `'BUKTI DITOLAK'` & integrasi alasan reject.<br>- **TASK-04:** Custom luxury confirmation modal pembatalan sewa.<br>- **TASK-05:** Dynamic catalog view pada customer dashboard.<br>- **TASK-06 (Frontend):** In-Dashboard direct reservation modal & form.<br>- **TASK-07:** Sinkronisasi state ledger tab navigation.<br>- **TASK-A06 (FE):** Tab 'Daftar Anggota' & Dossier Lightbox di `AdminDashboard.jsx` **[PENDING]**.<br>- **TASK-A07 (FE):** Gated Booking & Bespoke Verification Gate Modal di `CustomerDashboard.jsx` **[PENDING]**.<br>- **TASK-A08 (FE):** Modul Profil Pelanggan & Lisensi Driver (SIM A & C, KTP terkunci) di `CustomerDashboard.jsx` **[PENDING]**. |
 | **Parta (Parto)** | **Backend & Database Specialist + Admin Sync** | `backend/app/Http/Controllers/AdminController.php`<br>`backend/app/Http/Controllers/VehicleController.php`<br>`backend/database/migrations/`<br>`backend/database/seeders/` | - **TASK-02 (BE):** Standardisasi payload dinamis `/api/vehicles` (hapus mock specs).<br>- Sinkronisasi alasan reject pembayaran di `AdminController.php` ke `rentals.notes`.<br>- Seeder armada realistis & pengujian automated test (`php artisan test`).<br>- **TASK-A01 (BE):** Database Migration `users` (kolom KYC & SIM) & Model `User.php` **[PENDING]**.<br>- **TASK-A03 (BE):** Admin Member KYC Verification APIs (`/api/admin/members`, verify & reject) **[PENDING]**. |
 
@@ -145,10 +145,10 @@ flowchart TD
         G1["TASK-01: Chauffeur Deep-Link & Filter"]:::done
         G2["TASK-02 (FE): Dynamic Specs in App.jsx"]:::done
         G3["TASK-06 (BE): Direct Booking API Support"]:::done
-        G4["TASK-08 (FE): Cart Multi-Quantity Counter"]:::inprog
-        GA2["TASK-A02 (BE): Multipart Register KTP"]:::klusterA
-        GA4["TASK-A04 (BE): Profile & License APIs"]:::klusterA
-        GA5["TASK-A05 (FE): Register KTP Dropper UI"]:::klusterA
+        G4["TASK-08 (FE): Cart Multi-Quantity Counter"]:::done
+        GA2["TASK-A02 (BE): Multipart Register KTP"]:::done
+        GA4["TASK-A04 (BE): Profile & License APIs"]:::done
+        GA5["TASK-A05 (FE): Register KTP Dropper UI"]:::done
     end
 
     subgraph Astri["💎 Astri (Frontend Specialist & UX Craft)"]
@@ -186,9 +186,9 @@ flowchart TD
 ```
 
 **Ringkasan Pencapaian Tim:**
-* ✅ **Selesai (Completed):** 3 Sub-Item (TASK-01, TASK-02 FE, TASK-06 BE)
-* 🚀 **Sedang Berjalan (In Progress):** 1 Sub-Item (TASK-08 FE Cart Multi-Quantity Counter - Goesde)
-* ⏳ **Dalam Antrean (Pending):** 16 Sub-Item (Sprint 1: TASK-03 s/d TASK-07 FE Astri, TASK-02 BE & Tests Parta; Sprint 2 Kluster A: TASK-A01 s/d TASK-A08)
+* ✅ **Selesai (Completed):** 5 Sub-Item (TASK-01, TASK-02 FE, TASK-06 BE, TASK-08 FE, TASK-A05 FE - Goesde)
+* 🚀 **Sedang Berjalan (In Progress):** 0 Sub-Item
+* ⏳ **Dalam Antrean (Pending):** 14 Sub-Item (Sprint 1: TASK-03 s/d TASK-07 FE Astri, TASK-02 BE & Tests Parta; Sprint 2 Kluster A: TASK-A01 s/d TASK-A04, TASK-A06 s/d TASK-A08)
 
 ---
 
@@ -458,10 +458,10 @@ flowchart TD
   4. Badge total unit di floating navbar dan judul header keranjang otomatis menghitung akumulasi total kuantitas armada (`cart.reduce((sum, item) => sum + (item.quantity || 1), 0)`).
   5. Pada saat checkout, payload `items` yang dikirim ke `POST /api/rentals` mengekspansi item sebanyak kuantitas yang dipilih agar tercatat akurat di database.
 * **Definition of Done (DoD):**
-  - [ ] Counter `[-] [Qty] [+]` terpasang rapi di samping tombol hapus dengan gaya *Dark Luxury Obsidian* (`bg-[#141416] border border-white/10`).
-  - [ ] Klik `+` menambah kuantitas dan memperbarui total biaya, diskon, dan DP 30% secara real-time.
-  - [ ] Klik `-` mengurangi kuantitas dengan batas minimal 1.
-  - [ ] Badge jumlah armada di header keranjang dan navbar menghitung total akumulasi unit secara presisi.
+  - [x] **[SELESAI - Goesde]** Counter `[-] [Qty] [+]` terpasang rapi di samping tombol hapus dengan gaya *Dark Luxury Obsidian* (`bg-[#141416] border border-white/10`).
+  - [x] **[SELESAI - Goesde]** Klik `+` menambah kuantitas dan memperbarui total biaya, diskon, dan DP 30% secara real-time.
+  - [x] **[SELESAI - Goesde]** Klik `-` mengurangi kuantitas dengan batas minimal 1.
+  - [x] **[SELESAI - Goesde]** Badge jumlah armada di header keranjang dan navbar menghitung total akumulasi unit secara presisi.
 
 ---
 
@@ -517,9 +517,10 @@ flowchart TD
   4. Simpan entitas User baru dengan `kyc_status = 'pending'`, `ktp_photo_path = $ktpPath`.
   5. Kembalikan data user lengkap dengan token autentikasi Sanctum dan status KYC `pending`.
 * **Definition of Done (DoD):**
-  - [ ] Endpoint `POST /api/register` menolak registrasi jika `ktp_photo` tidak diunggah atau berformat selain `.jpg`/`.jpeg`.
-  - [ ] Berkas tersimpan rapi di direktori `storage/app/public/kyc/ktp/`.
-  - [ ] Respons registrasi menyertakan field `kyc_status: 'pending'` dan `ktp_photo_url`.
+  - [x] **[SELESAI - Goesde]** Endpoint `POST /api/register` menolak registrasi jika `ktp_photo` tidak diunggah atau berformat selain `.jpg`/`.jpeg`.
+  - [x] **[SELESAI - Goesde]** Berkas tersimpan rapi di direktori `storage/app/public/kyc/ktp/`.
+  - [x] **[SELESAI - Goesde]** Respons registrasi menyertakan field `kyc_status: 'pending'` dan `ktp_photo_url`.
+  - [x] **[SELESAI - Goesde]** Menyiapkan migrasi `add_kyc_and_license_fields_to_users_table.php` dan pembaruan mass-assignment serta accessor `User.php` (`TASK-A01` foundation).
 
 ---
 
@@ -565,9 +566,10 @@ flowchart TD
        * Menyimpan file ke `storage/app/public/kyc/sim/` dan memperbarui kolom user terkait.
   2. Daftarkan rute di `routes/api.php` di bawah middleware `auth:sanctum`.
 * **Definition of Done (DoD):**
-  - [ ] Customer dapat mengubah data profil dan kata sandi dengan verifikasi password lama yang aman.
-  - [ ] Dokumen KTP yang sudah berstatus `'verified'` ditolak jika dicoba diubah ulang.
-  - [ ] Pengunggahan SIM A dan SIM C tersimpan dengan URL file yang valid.
+  - [x] **[SELESAI - Goesde]** Customer dapat mengubah data profil dan kata sandi dengan verifikasi password lama yang aman (`PUT /api/profile`).
+  - [x] **[SELESAI - Goesde]** Dokumen KTP yang sudah berstatus `'verified'` ditolak dengan status 403 Forbidden jika dicoba diubah ulang (`POST /api/profile/upload-ktp`).
+  - [x] **[SELESAI - Goesde]** Pengunggahan SIM A dan SIM C tersimpan permanen one-time di profil dengan URL file yang valid (`POST /api/profile/upload-license`), bebas bentrok dengan alur checkout rental.
+  - [x] **[SELESAI - Goesde]** Endpoint `GET /api/profile` menyertakan computed clearance flags (`can_rent_car`, `can_rent_motorcycle`, `is_profile_complete`).
 
 ---
 
@@ -597,9 +599,9 @@ flowchart TD
      payload.append('ktp_photo', formData.ktpPhotoFile)
      ```
 * **Definition of Done (DoD):**
-  - [ ] Desain uploader menyatu mulus dengan estetika *Impeccable* (tanpa gradien ungu AI-slop).
-  - [ ] Validasi format `.jpg/.jpeg` berjalan akurat di browser sebelum request dikirim.
-  - [ ] Berhasil mendaftarkan akun baru dan menerima sesi dengan status `kyc_status = 'pending'`.
+  - [x] **[SELESAI - Goesde]** Desain uploader menyatu mulus dengan estetika *Impeccable* (tanpa gradien ungu AI-slop).
+  - [x] **[SELESAI - Goesde]** Validasi format `.jpg/.jpeg` berjalan akurat di browser sebelum request dikirim.
+  - [x] **[SELESAI - Goesde]** Berhasil mendaftarkan akun baru dan menerima sesi dengan status `kyc_status = 'pending'`.
 
 ---
 

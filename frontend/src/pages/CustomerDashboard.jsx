@@ -283,6 +283,11 @@ export default function CustomerDashboard({ user, onLogout }) {
   const [isCancelling, setIsCancelling] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
 
+  // State Modal Konfirmasi Pembatalan (TASK-04)
+  // Menyimpan data reservasi target saat tombol batalkan diklik.
+  // Berisi: { rentalId, code, unitTitle, telemetryPlate } — diisi dari objek row/reservation eksisting.
+  const [confirmCancelModal, setConfirmCancelModal] = useState(null)
+
   // State Modal Unggah Ulang Bukti Pembayaran
   const [activeReuploadModalReservation, setActiveReuploadModalReservation] = useState(null)
   const [reuploadFile, setReuploadFile] = useState(null)
@@ -600,16 +605,32 @@ export default function CustomerDashboard({ user, onLogout }) {
     }
   }
 
-  // Aksi Pembatalan Reservasi Pending (PUT /api/rentals/{id}/cancel)
-  const handleCancelReservation = async (rentalId, bookingCode) => {
-    if (!window.confirm(`Apakah Anda yakin ingin membatalkan reservasi #${bookingCode}?`)) {
-      return
-    }
+  // Handler Pembuka Modal Konfirmasi Pembatalan (TASK-04)
+  // Fungsi: Membuka dialog konfirmasi kustom ketika tombol "Batalkan" diklik.
+  // Tujuan: Menggantikan window.confirm() primitif dengan modal Dark Luxury Atelier.
+  // Logika: Mengambil data reservasi (rentalId, code, unitTitle, telemetryPlate) dari
+  //         objek row yang sudah ada di state reservations, lalu menyimpannya ke
+  //         confirmCancelModal untuk ditampilkan di modal konfirmasi.
+  const openCancelModal = (reservation) => {
+    setConfirmCancelModal({
+      rentalId: reservation.rentalId,
+      code: reservation.code,
+      unitTitle: reservation.unitTitle,
+      telemetryPlate: reservation.telemetryPlate,
+    })
+  }
 
+  // Eksekutor Pembatalan Reservasi Pending (PUT /api/rentals/{id}/cancel)
+  // Fungsi: Mengirim permintaan pembatalan ke backend setelah pengguna mengonfirmasi di modal.
+  // Tujuan: Memastikan pembatalan hanya diproses setelah konfirmasi eksplisit.
+  // Logika: Memanggil API, kemudian memperbarui state lokal secara reaktif HANYA setelah
+  //         respons API berhasil (bukan sebelumnya), lalu menutup modal dan menampilkan toast.
+  const executeCancelReservation = async (rentalId, bookingCode) => {
     try {
       setIsCancelling(true)
       await api.put(`/rentals/${rentalId}/cancel`)
 
+      // Pembaruan state reaktif HANYA setelah API berhasil
       setReservations((prev) =>
         prev.map((r) =>
           r.rentalId === rentalId
@@ -655,6 +676,7 @@ export default function CustomerDashboard({ user, onLogout }) {
         )
       }
 
+      setConfirmCancelModal(null)
       showToast(`Reservasi #${bookingCode} berhasil dibatalkan.`)
     } catch (err) {
       const msg = err.response?.data?.message || 'Gagal membatalkan reservasi.'
@@ -674,11 +696,24 @@ export default function CustomerDashboard({ user, onLogout }) {
       if (e.key === 'Escape') {
         setActiveModalReservation(null)
         setSelectedFleetModal(null)
+        // Proteksi konsisten: modal konfirmasi pembatalan hanya ditutup via Escape
+        // apabila tidak ada proses API pembatalan yang sedang berlangsung (isCancelling === false).
+        // Mencegah inkonsistensi UX di mana dialog tertutup namun PUT /api/rentals/{id}/cancel
+        // masih berjalan di background — konsisten dengan guard pada backdrop, tombol X, dan
+        // tombol "Pertahankan Sewa" yang semuanya sudah menggunakan !isCancelling / disabled={isCancelling}.
+        if (!isCancelling) {
+          setConfirmCancelModal(null)
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [])
+    // isCancelling dimasukkan ke dependency array agar closure handleKeyDown selalu
+    // membaca nilai isCancelling terbaru. Tanpa ini, guard if (!isCancelling) pada
+    // handler Escape akan selalu membaca nilai stale (false) dari render pertama.
+    // Cleanup function memastikan listener lama di-remove sebelum listener baru dipasang,
+    // sehingga tidak ada duplikasi event listener aktif di DOM.
+  }, [isCancelling])
 
   // Filtered reservations based on status tab and search input (Ledger View)
   const filteredReservations = useMemo(() => {
@@ -1401,7 +1436,7 @@ export default function CustomerDashboard({ user, onLogout }) {
                                 <button
                                   type="button"
                                   disabled={isCancelling}
-                                  onClick={() => handleCancelReservation(row.rentalId, row.code)}
+                                  onClick={() => openCancelModal(row)}
                                   title="Batalkan Reservasi Ini"
                                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-500/20 bg-red-500/10 text-xs font-mono text-red-400 hover:bg-red-500/20 hover:border-red-500/40 transition-all disabled:opacity-50 cursor-pointer"
                                 >
@@ -2123,12 +2158,7 @@ export default function CustomerDashboard({ user, onLogout }) {
                   <button
                     type="button"
                     disabled={isCancelling}
-                    onClick={() =>
-                      handleCancelReservation(
-                        activeModalReservation.rentalId,
-                        activeModalReservation.code,
-                      )
-                    }
+                    onClick={() => openCancelModal(activeModalReservation)}
                     className="px-3.5 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-xs font-mono font-bold text-red-400 hover:bg-red-500/20 hover:border-red-500/50 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                   >
                     <X size={14} />
@@ -2147,6 +2177,115 @@ export default function CustomerDashboard({ user, onLogout }) {
                 className="px-5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-mono text-[#F5F5F7] transition cursor-pointer"
               >
                 Tutup Dossier
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* MODAL KONFIRMASI PEMBATALAN RESERVASI (Dark Luxury Atelier Dialog)   */}
+      {/* TASK-04: Menggantikan window.confirm() primitif dengan dialog kustom. */}
+      {/* Mengikuti pola visual modal aktif: activeModalReservation             */}
+      {/* ===================================================================== */}
+      {confirmCancelModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Konfirmasi Pembatalan Reservasi"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+          onClick={() => !isCancelling && setConfirmCancelModal(null)}
+        >
+          <div
+            className="relative w-full max-w-md bg-[#141416] border border-white/[0.12] rounded-2xl p-6 sm:p-7 shadow-2xl shadow-black/80 space-y-5 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Crimson Radial Ambient Depth — konsisten dengan activeModalReservation */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-80 h-32 bg-[radial-gradient(circle,rgba(217,4,41,0.18),transparent_70%)]"
+            />
+
+            {/* ================================================================= */}
+            {/* HEADER MODAL KONFIRMASI                                           */}
+            {/* Eyebrow monospaced merah + judul Display font + tombol tutup X   */}
+            {/* ================================================================= */}
+            <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4 relative z-10">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#D90429] font-bold block mb-1">
+                  KONFIRMASI PEMBATALAN
+                </span>
+                <h3 className="text-lg sm:text-xl font-bold font-display text-[#F5F5F7] tracking-tight">
+                  Batalkan Reservasi Sewa?
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => setConfirmCancelModal(null)}
+                className="p-1.5 rounded-lg border border-white/10 text-[#9DA1AD] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition cursor-pointer disabled:opacity-50"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* ================================================================= */}
+            {/* SNAPSHOT RINGKASAN UNIT ARMADA                                   */}
+            {/* Tonal shift ke bg-[#0B0C0E] — konsisten dengan pola snapshot     */}
+            {/* modal kontrak (lines 2056–2076). Tidak ada card-in-card syndrome. */}
+            {/* Data diambil langsung dari objek confirmCancelModal yang terisi   */}
+            {/* dari row.rentalId, row.code, row.unitTitle, row.telemetryPlate.   */}
+            {/* ================================================================= */}
+            <div className="p-3.5 rounded-xl bg-[#0B0C0E] border border-white/[0.06] space-y-2 relative z-10">
+              <div className="flex items-center justify-between font-mono">
+                <span className="text-[9.5px] uppercase text-[#636773]">Nomor Booking</span>
+                <span className="text-xs font-bold text-[#F5F5F7]">#{confirmCancelModal.code}</span>
+              </div>
+              <div className="flex items-center justify-between font-mono">
+                <span className="text-[9.5px] uppercase text-[#636773]">Unit Armada</span>
+                <span className="text-xs font-semibold text-white">{confirmCancelModal.unitTitle}</span>
+              </div>
+              {confirmCancelModal.telemetryPlate && (
+                <div className="flex items-center justify-between font-mono border-t border-white/[0.04] pt-2">
+                  <span className="text-[9.5px] uppercase text-[#636773]">Nomor Plat</span>
+                  <span className="text-xs text-white/80">{confirmCancelModal.telemetryPlate}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Peringatan konsekuensi permanen — font-sans text-muted */}
+            <p className="text-xs text-[#9DA1AD] leading-relaxed relative z-10 font-sans">
+              Tindakan ini bersifat permanen. Kontrak reservasi akan dihentikan dan slot unit armada ini akan segera dilepas kembali ke katalog publik.
+            </p>
+
+            {/* ================================================================= */}
+            {/* AKSI MODAL: Tombol Sekunder + Tombol Primer Destruktif           */}
+            {/* Spinner Loader2 saat isCancelling aktif (dari state global).     */}
+            {/* Status diperbarui HANYA setelah API berhasil di executeCancelReservation. */}
+            {/* ================================================================= */}
+            <div className="flex items-center justify-end gap-3 pt-2 relative z-10">
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => setConfirmCancelModal(null)}
+                className="px-4 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-mono text-[#9DA1AD] hover:text-white transition disabled:opacity-50 cursor-pointer"
+              >
+                Pertahankan Sewa
+              </button>
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => executeCancelReservation(confirmCancelModal.rentalId, confirmCancelModal.code)}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D90429] hover:bg-[#b00320] text-xs font-mono font-bold text-white shadow-md shadow-[#D90429]/20 hover:shadow-[#D90429]/40 transition disabled:opacity-50 cursor-pointer"
+              >
+                {isCancelling ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    <span>Membatalkan...</span>
+                  </>
+                ) : (
+                  <span>Ya, Batalkan</span>
+                )}
               </button>
             </div>
           </div>

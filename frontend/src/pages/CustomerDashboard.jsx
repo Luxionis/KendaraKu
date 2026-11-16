@@ -24,7 +24,6 @@ import {
   CarFront,
   Clock3,
   Search,
-  Bell,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -36,120 +35,50 @@ import {
   Lock,
   Upload,
   Check,
+  AlertTriangle,
+  FileText,
 } from 'lucide-react'
 import api from '../api/axios'
 
 // Master Formatter Rupiah Standar Monospace
 const formatIDR = (val) => `Rp ${new Intl.NumberFormat('id-ID').format(val || 0)}`
 
-// Database Master Kategori Fallback (Hanya digunakan saat backend offline)
+// Database Master Kategori Default (Hanya digunakan saat menunggu respons API awal)
 const FALLBACK_CATEGORIES = [
   { id: 'all', name: 'Semua Armada', slug: 'all' },
-  { id: 'hypercar', name: 'Hyper Car', slug: 'hypercar' },
-  { id: 'sportscar', name: 'Sports Car', slug: 'sportscar' },
-  { id: 'sedan', name: 'Executive Sedan', slug: 'sedan' },
-  { id: 'bike', name: 'Superbike & Scooter', slug: 'bike' },
-  { id: 'mpv', name: 'MPV', slug: 'mpv' },
-  { id: 'suv', name: 'SUV', slug: 'suv' },
 ]
 
-// Database Master Armada Fallback (Hanya digunakan saat backend offline)
-const FALLBACK_FLEET = [
+// Kanal Pembayaran Resmi KendaraKu Atelier (Tersinkronisasi dengan App.jsx & Database)
+const PAYMENT_CHANNELS = [
   {
-    id: 1,
-    name: 'Bugatti Chiron Sport GT',
-    category: 'Hyper Car',
-    categorySlug: 'hypercar',
-    brand: 'Bugatti',
-    license_plate: 'DK 1 CHR',
-    daily_rate: 65000000,
-    status: 'available',
-    hp: '1.500 HP',
-    acceleration: '2.4s',
-    topSpeed: '420 km/h',
-    transmission: '7-Speed Dual-Clutch',
-    image_url: 'https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1200&q=85',
-    description: 'Puncak mahakarya otomotif bertenaga W16 Quad-Turbo dengan bodi serat karbon aero.',
+    id: 'bca',
+    name: 'Bank BCA',
+    accountNumber: '7720-9182-33',
+    accountHolder: 'a/n PT KendaraKu Bali Atelier',
+    isOfficialVerified: true,
   },
   {
-    id: 2,
-    name: 'Porsche 911 GT3 RS',
-    category: 'Sports Car',
-    categorySlug: 'sportscar',
-    brand: 'Porsche',
-    license_plate: 'DK 992 RS',
-    daily_rate: 17500000,
-    status: 'available',
-    hp: '525 HP',
-    acceleration: '3.2s',
-    topSpeed: '296 km/h',
-    transmission: '7-Speed PDK',
-    image_url: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=85',
-    description: 'Weissach Package berbobot ringan dirancang khusus untuk cengkeraman lintasan dan sensasi berkendara presisi.',
+    id: 'bni',
+    name: 'Bank BNI',
+    accountNumber: '0829-1029-384',
+    accountHolder: 'a/n PT KendaraKu Bali Atelier',
+    isOfficialVerified: true,
   },
   {
-    id: 3,
-    name: 'Ferrari 458 Italia GT2',
-    category: 'Sports Car',
-    categorySlug: 'sportscar',
-    brand: 'Ferrari',
-    license_plate: 'DK 458 IT',
-    daily_rate: 15000000,
-    status: 'available',
-    hp: '570 HP',
-    acceleration: '3.4s',
-    topSpeed: '325 km/h',
-    transmission: '7-Speed Dual-Clutch F1',
-    image_url: 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=85',
-    description: 'Raungan alami mesin 4.5L V8 naturally aspirated berpadu dengan aerodinamika khas Maranello.',
+    id: 'mandiri',
+    name: 'Bank Mandiri',
+    accountNumber: null,
+    accountHolder: null,
+    isOfficialVerified: false,
+    notice: 'Menunggu konfirmasi rekening resmi dari atelier concierge.',
   },
   {
-    id: 4,
-    name: 'BMW M8 Gran Coupe Competition',
-    category: 'Executive Sedan',
-    categorySlug: 'sedan',
-    brand: 'BMW',
-    license_plate: 'DK 888 M',
-    daily_rate: 12000000,
-    status: 'available',
-    hp: '625 HP',
-    acceleration: '3.2s',
-    topSpeed: '305 km/h',
-    transmission: '8-Speed M Steptronic',
-    image_url: 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=85',
-    description: 'Paduan sempurna antara performa buas mesin 4.4L TwinPower Turbo V8 dan kenyamanan sedan eksekutif.',
-  },
-  {
-    id: 5,
-    name: 'Ducati Panigale V4 S Corse',
-    category: 'Superbike & Scooter',
-    categorySlug: 'bike',
-    brand: 'Ducati',
-    license_plate: 'DK 1199 V4',
-    daily_rate: 4500000,
-    status: 'available',
-    hp: '214 HP',
-    acceleration: '2.8s',
-    topSpeed: '300 km/h',
-    transmission: '6-Speed DQS EVO 2',
-    image_url: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=1200&q=85',
-    description: 'Mahakarya superbike asal Bologna bermesin Desmosedici Stradale V4 dengan livery balap resmi.',
-  },
-  {
-    id: 6,
-    name: 'Toyota Alphard Modellista VIP',
-    category: 'MPV',
-    categorySlug: 'mpv',
-    brand: 'Toyota',
-    license_plate: 'DK 88 VIP',
-    daily_rate: 2800000,
-    status: 'available',
-    hp: '300 HP',
-    acceleration: '8.1s',
-    topSpeed: '180 km/h',
-    transmission: 'CVT Automatic',
-    image_url: 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1200&q=85',
-    description: 'Captain seat ottoman dengan privasi maksimal dan suspensi halus untuk mobilitas keluarga VIP di Bali.',
+    id: 'qris',
+    name: 'QRIS KendaraKu',
+    accountNumber: null,
+    accountHolder: null,
+    isOfficialVerified: false,
+    notice: 'Menunggu kode QRIS dinamis resmi dari sistem pembayaran.',
   },
 ]
 
@@ -288,6 +217,18 @@ export default function CustomerDashboard({ user, onLogout }) {
   const [reuploadFile, setReuploadFile] = useState(null)
   const [reuploadError, setReuploadError] = useState('')
   const [isReuploading, setIsReuploading] = useState(false)
+
+  // State In-Dashboard Direct Reservation Modal (TASK-06)
+  const [directBookingVehicle, setDirectBookingVehicle] = useState(null)
+  const [directBookingForm, setDirectBookingForm] = useState({
+    startDate: '',
+    endDate: '',
+    paymentMethod: 'bca',
+    paymentProof: null,
+    notes: '',
+  })
+  const [directBookingError, setDirectBookingError] = useState('')
+  const [isSubmittingDirectBooking, setIsSubmittingDirectBooking] = useState(false)
 
   const searchInputRef = useRef(null)
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
@@ -438,12 +379,12 @@ export default function CustomerDashboard({ user, onLogout }) {
           setSelectedVehicle(INITIAL_RESERVATIONS[0])
         }
 
-        // 2. Parsing Data Kategori Kendaraku
+        // 2. Parsing Data Kategori Kendaraku (GET /api/categories)
         if (categoriesRes.status === 'fulfilled' && Array.isArray(categoriesRes.value.data)) {
           const cats = [
             { id: 'all', name: 'Semua Armada', slug: 'all' },
             ...categoriesRes.value.data.map((c) => ({
-              id: c.slug,
+              id: c.slug || String(c.id),
               name: c.name,
               slug: c.slug,
             })),
@@ -453,40 +394,39 @@ export default function CustomerDashboard({ user, onLogout }) {
           setFleetCategories(FALLBACK_CATEGORIES)
         }
 
-        // 3. Parsing Data Armada Lengkap
+        // 3. Parsing Data Armada Lengkap Faktual (GET /api/vehicles?all=true)
+        // Menerapkan TASK-05: Menghapus fake telemetry specs (hp, topSpeed, dll.)
         if (vehiclesRes.status === 'fulfilled' && Array.isArray(vehiclesRes.value.data)) {
           const vehicles = vehiclesRes.value.data.map((v) => ({
             id: v.id,
             name: v.name,
-            category: v.category?.name || 'Luxury Series',
+            category: v.category?.name || 'Armada Eksklusif',
             categorySlug: v.category?.slug || '',
-            brand: v.category?.name || 'KendaraKu',
+            brand: v.brand || v.category?.name || 'KendaraKu',
             license_plate: v.license_plate,
             daily_rate: Number(v.daily_rate || 0),
             status: v.status || 'available',
             available: v.status === 'available',
-            hp: 'APM Certified',
-            acceleration: 'High Performance',
-            topSpeed: 'Track Tested',
-            transmission: 'Automatic / Paddle Shift',
             image_url:
               v.image_url ||
               'https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1200&q=85',
             description:
               v.description ||
-              `Unit unggulan ${v.name} berplat nomor resmi ${v.license_plate} siap disewa dengan standar inspeksi APM 120-titik.`,
+              v.category?.description ||
+              `Unit resmi ${v.name} berpelat nomor ${v.license_plate} terdaftar resmi dalam armada KendaraKu Bali Atelier.`,
           }))
           setFleetVehicles(vehicles)
         } else {
-          setFleetVehicles(FALLBACK_FLEET)
+          // Tidak menggunakan fallback mock armada agar data yang disajikan 100% faktual
+          setFleetVehicles([])
         }
       } catch (err) {
-        console.warn('Backend API tidak merespons, memuat data atelier demo:', err.message)
+        console.warn('Backend API tidak merespons, memuat data atelier:', err.message)
         setIsBackendConnected(false)
         setReservations(INITIAL_RESERVATIONS)
         setSelectedVehicle(INITIAL_RESERVATIONS[0])
         setFleetCategories(FALLBACK_CATEGORIES)
-        setFleetVehicles(FALLBACK_FLEET)
+        setFleetVehicles([])
       } finally {
         setIsLoadingRentals(false)
         setIsLoadingFleet(false)
@@ -664,6 +604,198 @@ export default function CustomerDashboard({ user, onLogout }) {
     }
   }
 
+  // Format string tanggal hari ini (YYYY-MM-DD)
+  const todayStr = useMemo(() => {
+    const d = new Date()
+    const year = d.getFullYear()
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }, [])
+
+  // Buka In-Dashboard Direct Reservation Modal untuk armada terpilih (TASK-06)
+  const handleOpenDirectBooking = (vehicle) => {
+    if (!vehicle || !vehicle.available) return
+
+    const dStart = new Date()
+    dStart.setDate(dStart.getDate() + 1)
+    const dEnd = new Date()
+    dEnd.setDate(dEnd.getDate() + 2)
+
+    const formatYMD = (d) => {
+      const year = d.getFullYear()
+      const month = String(d.getMonth() + 1).padStart(2, '0')
+      const day = String(d.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    }
+
+    setDirectBookingVehicle(vehicle)
+    setDirectBookingForm({
+      startDate: formatYMD(dStart),
+      endDate: formatYMD(dEnd),
+      paymentMethod: 'bca',
+      paymentProof: null,
+      notes: '',
+    })
+    setDirectBookingError('')
+  }
+
+  // Kalkulasi Otomatis Durasi, Diskon & DP 30% (TASK-06)
+  // Menjaga konsistensi 100% dengan business logic RentalController.php backend
+  const directBookingMetrics = useMemo(() => {
+    if (!directBookingVehicle) {
+      return { days: 0, basePrice: 0, discount: 0, totalPrice: 0, dpAmount: 0, isValid: false, error: '' }
+    }
+
+    const startDate = directBookingForm.startDate
+    const endDate = directBookingForm.endDate
+    if (!startDate || !endDate) {
+      return { days: 0, basePrice: 0, discount: 0, totalPrice: 0, dpAmount: 0, isValid: false, error: 'Silakan tentukan rentang tanggal sewa.' }
+    }
+
+    if (startDate < todayStr) {
+      return { days: 0, basePrice: 0, discount: 0, totalPrice: 0, dpAmount: 0, isValid: false, error: 'Tanggal mulai sewa tidak boleh sebelum hari ini.' }
+    }
+
+    if (endDate < startDate) {
+      return { days: 0, basePrice: 0, discount: 0, totalPrice: 0, dpAmount: 0, isValid: false, error: 'Tanggal selesai sewa harus sama atau setelah tanggal mulai.' }
+    }
+
+    const startD = new Date(`${startDate}T00:00:00`)
+    const endD = new Date(`${endDate}T00:00:00`)
+    const diffDays = Math.max(1, Math.round((endD - startD) / 86400000))
+
+    const dailyRate = Number(directBookingVehicle.daily_rate || 0)
+    const basePrice = dailyRate * diffDays
+
+    // Diskon durasi bertingkat selaras backend RentalController.php: >=7 hari (20%), >=3 hari (10%)
+    let discount = 0
+    if (diffDays >= 7) {
+      discount = basePrice * 0.20
+    } else if (diffDays >= 3) {
+      discount = basePrice * 0.10
+    }
+
+    const totalPrice = Math.max(0, basePrice - discount)
+    const dpAmount = Math.round(totalPrice * 0.30)
+
+    return {
+      days: diffDays,
+      basePrice,
+      discount,
+      totalPrice,
+      dpAmount,
+      isValid: true,
+      error: '',
+    }
+  }, [directBookingVehicle, directBookingForm.startDate, directBookingForm.endDate, todayStr])
+
+  // Handler Perubahan Berkas Bukti Pembayaran (Validasi format JPG/JPEG/PNG/PDF maks 5MB)
+  const handleDirectBookingProofChange = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf']
+    const hasValidExt = /\.(jpe?g|png|pdf)$/i.test(file.name)
+    const isAllowed = allowedMimes.includes(file.type) || hasValidExt
+
+    if (!isAllowed) {
+      setDirectBookingError('Format berkas bukti transfer harus berupa JPG, PNG, atau PDF.')
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setDirectBookingError('Ukuran berkas bukti transfer maksimal 5 MB.')
+      return
+    }
+
+    setDirectBookingError('')
+    setDirectBookingForm((prev) => ({
+      ...prev,
+      paymentProof: file,
+    }))
+  }
+
+  // Handler Pengiriman Formulir Reservasi Langsung In-Dashboard (TASK-06)
+  // Mengirim payload multipart/form-data ke POST /api/rentals
+  const handleDirectBookingSubmit = async (e) => {
+    if (e && e.preventDefault) e.preventDefault()
+    if (!directBookingVehicle) return
+
+    if (!directBookingMetrics.isValid) {
+      setDirectBookingError(directBookingMetrics.error || 'Periksa kembali formulir tanggal sewa.')
+      return
+    }
+
+    if (!directBookingForm.paymentMethod) {
+      setDirectBookingError('Silakan pilih salah satu metode transfer pembayaran.')
+      return
+    }
+
+    if (!directBookingForm.paymentProof) {
+      setDirectBookingError('Bukti transfer pembayaran (struk DP 30%) wajib diunggah.')
+      return
+    }
+
+    try {
+      setIsSubmittingDirectBooking(true)
+      setDirectBookingError('')
+
+      const formData = new FormData()
+      formData.append('vehicle_id', directBookingVehicle.id)
+      formData.append('start_date', directBookingForm.startDate)
+      formData.append('end_date', directBookingForm.endDate)
+      formData.append('payment_method', directBookingForm.paymentMethod)
+      formData.append('payment_proof', directBookingForm.paymentProof)
+      if (directBookingForm.notes && directBookingForm.notes.trim()) {
+        formData.append('notes', directBookingForm.notes.trim())
+      }
+
+      const res = await api.post('/rentals', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      })
+
+      // Tutup modal direct booking & modal spesifikasi
+      setDirectBookingVehicle(null)
+      setSelectedFleetModal(null)
+      setDirectBookingForm({
+        startDate: '',
+        endDate: '',
+        paymentMethod: 'bca',
+        paymentProof: null,
+        notes: '',
+      })
+
+      // Refresh data seluruh dashboard secara reaktif
+      await fetchAllDashboardData()
+
+      const bookingCode = res?.data?.rental?.booking_code || ''
+      showToast(
+        bookingCode
+          ? `Reservasi #${bookingCode} berhasil dibuat! Menunggu verifikasi DP 30% oleh admin.`
+          : 'Reservasi sewa berhasil dibuat! Menunggu verifikasi DP 30% oleh admin.'
+      )
+
+      // Arahkan tampilan ke tab ledger
+      setActiveNav('ledger')
+    } catch (err) {
+      console.error('Direct booking submission error:', err)
+      const resp = err.response?.data
+      if (resp?.errors) {
+        const errorList = Object.values(resp.errors).flat()
+        setDirectBookingError(errorList.join(' ') || 'Validasi formulir reservasi gagal.')
+      } else if (resp?.message) {
+        setDirectBookingError(resp.message)
+      } else {
+        setDirectBookingError('Gagal memproses reservasi sewa. Periksa koneksi internet Anda atau coba lagi.')
+      }
+    } finally {
+      setIsSubmittingDirectBooking(false)
+    }
+  }
+
   // Keyboard shortcut [Ctrl + K] listener
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -674,6 +806,7 @@ export default function CustomerDashboard({ user, onLogout }) {
       if (e.key === 'Escape') {
         setActiveModalReservation(null)
         setSelectedFleetModal(null)
+        setDirectBookingVehicle(null)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -1943,21 +2076,29 @@ export default function CustomerDashboard({ user, onLogout }) {
               {selectedFleetModal.description}
             </p>
 
-            {/* Quick Metrics Strip */}
+            {/* Quick Metrics Strip (100% Data Faktual Database - TASK-05) */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
               <div className="rounded-xl border border-white/[0.08] bg-[#0B0C0E] p-3 text-center">
                 <span className="text-[9.5px] uppercase text-[#636773] block">Status Unit</span>
-                <span className="font-bold text-emerald-400 mt-0.5 block">
+                <span
+                  className={`font-bold mt-0.5 block ${
+                    selectedFleetModal.available ? 'text-emerald-400' : 'text-amber-400'
+                  }`}
+                >
                   {selectedFleetModal.available ? 'TERSEDIA' : 'DIRESERVASI'}
                 </span>
               </div>
               <div className="rounded-xl border border-white/[0.08] bg-[#0B0C0E] p-3 text-center">
-                <span className="text-[9.5px] uppercase text-[#636773] block">Inspeksi APM</span>
-                <span className="font-bold text-[#F5F5F7] mt-0.5 block">120 Titik Lolos</span>
+                <span className="text-[9.5px] uppercase text-[#636773] block">Pelat Nomor</span>
+                <span className="font-bold text-[#F5F5F7] mt-0.5 block">
+                  {selectedFleetModal.license_plate}
+                </span>
               </div>
               <div className="rounded-xl border border-white/[0.08] bg-[#0B0C0E] p-3 text-center">
-                <span className="text-[9.5px] uppercase text-[#636773] block">Transmisi</span>
-                <span className="font-bold text-[#F5F5F7] mt-0.5 block">Automatic</span>
+                <span className="text-[9.5px] uppercase text-[#636773] block">Kategori</span>
+                <span className="font-bold text-[#F5F5F7] mt-0.5 block truncate">
+                  {selectedFleetModal.category}
+                </span>
               </div>
               <div className="rounded-xl border border-white/[0.08] bg-[#0B0C0E] p-3 text-center">
                 <span className="text-[9.5px] uppercase text-[#636773] block">Tarif Harian</span>
@@ -1985,14 +2126,20 @@ export default function CustomerDashboard({ user, onLogout }) {
                 >
                   Tutup
                 </button>
-                <Link
-                  to="/#katalog"
-                  onClick={() => setSelectedFleetModal(null)}
-                  className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#D90429] hover:bg-[#B00320] text-xs font-mono font-bold text-white shadow-[0_0_12px_rgba(217,4,41,0.5)] transition-all cursor-pointer"
+                {/* Tombol Reservasi Langsung In-Dashboard (TASK-06) */}
+                <button
+                  type="button"
+                  disabled={!selectedFleetModal.available}
+                  onClick={() => handleOpenDirectBooking(selectedFleetModal)}
+                  className={`flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-mono font-bold transition-all ${
+                    selectedFleetModal.available
+                      ? 'bg-[#D90429] hover:bg-[#B00320] text-white shadow-[0_0_12px_rgba(217,4,41,0.5)] cursor-pointer'
+                      : 'bg-white/5 border border-white/10 text-[#636773] cursor-not-allowed'
+                  }`}
                 >
-                  <span>Sewa Unit Ini di Beranda</span>
+                  <span>{selectedFleetModal.available ? 'Reservasi Sekarang' : 'Unit Sedang Direservasi'}</span>
                   <ArrowRight size={14} />
-                </Link>
+                </button>
                 <a
                   href={`https://wa.me/6281234567890?text=Halo%20KendaraKu%20Atelier,%20saya%20tertarik%20untuk%20mereservasi%20unit%20${encodeURIComponent(
                     selectedFleetModal.name,
@@ -2006,6 +2153,316 @@ export default function CustomerDashboard({ user, onLogout }) {
                 </a>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* IN-DASHBOARD DIRECT RESERVATION MODAL (TASK-06)                       */}
+      {/* Memungkinkan customer menyewa unit langsung tanpa kembali ke beranda  */}
+      {/* ===================================================================== */}
+      {directBookingVehicle && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Reservasi Langsung ${directBookingVehicle.name}`}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in overflow-y-auto"
+          onClick={() => !isSubmittingDirectBooking && setDirectBookingVehicle(null)}
+        >
+          <div
+            className="relative w-full max-w-xl bg-[#141416] border border-white/[0.12] rounded-2xl p-5 sm:p-7 shadow-2xl shadow-black/80 space-y-5 my-8 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header Modal */}
+            <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#D90429] font-bold block mb-1">
+                  RESERVASI SEWA LANGSUNG
+                </span>
+                <h3 className="text-lg sm:text-xl font-bold font-display text-[#F5F5F7] tracking-tight">
+                  {directBookingVehicle.name}
+                </h3>
+                <span className="text-xs font-mono text-[#9DA1AD]">
+                  Plat: {directBookingVehicle.license_plate} • {directBookingVehicle.category}
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={isSubmittingDirectBooking}
+                onClick={() => setDirectBookingVehicle(null)}
+                className="p-1.5 rounded-lg border border-white/10 text-[#9DA1AD] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition cursor-pointer disabled:opacity-50"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Banner Ringkasan Unit */}
+            <div className="flex items-center gap-4 p-3 rounded-xl border border-white/[0.08] bg-[#0B0C0E]">
+              <img
+                src={directBookingVehicle.image_url}
+                alt={directBookingVehicle.name}
+                className="w-20 h-14 object-cover rounded-lg border border-white/10 shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#9DA1AD]">
+                    Tarif Harian
+                  </span>
+                  <span className="text-xs font-mono font-bold text-[#D90429]">
+                    {formatIDR(directBookingVehicle.daily_rate)} / hari
+                  </span>
+                </div>
+                <p className="text-xs text-[#F5F5F7] font-semibold truncate mt-0.5">
+                  {directBookingVehicle.name}
+                </p>
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400 mt-0.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  Unit Siap Dipesan
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handleDirectBookingSubmit} className="space-y-5">
+              {/* Pilihan Tanggal Mulai & Selesai */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10.5px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-1.5">
+                    Tanggal Mulai Sewa *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      required
+                      min={todayStr}
+                      value={directBookingForm.startDate}
+                      onChange={(e) => {
+                        const newStart = e.target.value
+                        setDirectBookingForm((prev) => ({
+                          ...prev,
+                          startDate: newStart,
+                          endDate: prev.endDate && prev.endDate < newStart ? newStart : prev.endDate,
+                        }))
+                      }}
+                      className="w-full rounded-xl border border-white/10 bg-[#0B0C0E] px-3.5 py-2.5 text-xs font-mono text-[#F5F5F7] [color-scheme:dark] focus:border-[#D90429] focus:outline-none focus:ring-1 focus:ring-[#D90429]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10.5px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-1.5">
+                    Tanggal Selesai Sewa *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      required
+                      min={directBookingForm.startDate || todayStr}
+                      value={directBookingForm.endDate}
+                      onChange={(e) =>
+                        setDirectBookingForm((prev) => ({
+                          ...prev,
+                          endDate: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-white/10 bg-[#0B0C0E] px-3.5 py-2.5 text-xs font-mono text-[#F5F5F7] [color-scheme:dark] focus:border-[#D90429] focus:outline-none focus:ring-1 focus:ring-[#D90429]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Kalkulasi Otomatis (Reaktif) */}
+              <div className="rounded-xl border border-white/[0.08] bg-[#0B0C0E] p-3.5 space-y-2 text-xs font-mono">
+                <div className="flex items-center justify-between text-[#9DA1AD]">
+                  <span>Durasi Sewa:</span>
+                  <span className="font-bold text-white">
+                    {directBookingMetrics.days > 0 ? `${directBookingMetrics.days} Hari` : '—'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[#9DA1AD]">
+                  <span>Tarif Dasar ({directBookingMetrics.days} Hari):</span>
+                  <span className="text-white">
+                    {formatIDR(directBookingMetrics.basePrice)}
+                  </span>
+                </div>
+                {directBookingMetrics.discount > 0 && (
+                  <div className="flex items-center justify-between text-emerald-400">
+                    <span>Diskon Durasi Bertingkat:</span>
+                    <span>−{formatIDR(directBookingMetrics.discount)}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-[#9DA1AD] pt-1.5 border-t border-white/[0.06]">
+                  <span>Total Biaya Sewa:</span>
+                  <span className="font-bold text-white">
+                    {formatIDR(directBookingMetrics.totalPrice)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[#F5F5F7] pt-1.5 border-t border-white/[0.08]">
+                  <span className="font-bold text-white flex items-center gap-1.5">
+                    <span>Uang Muka Wajib (DP 30%):</span>
+                  </span>
+                  <span className="text-sm font-bold font-telemetry text-[#D90429]">
+                    {formatIDR(directBookingMetrics.dpAmount)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Pemilihan Rekening Tujuan Transfer */}
+              <div>
+                <span className="block text-[10.5px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-2">
+                  Metode Pembayaran Transfer *
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
+                  {PAYMENT_CHANNELS.map((ch) => {
+                    const isSelected = directBookingForm.paymentMethod === ch.id
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() =>
+                          setDirectBookingForm((prev) => ({
+                            ...prev,
+                            paymentMethod: ch.id,
+                          }))
+                        }
+                        className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                          isSelected
+                            ? 'border-[#D90429] bg-[#D90429]/10 text-white'
+                            : 'border-white/10 bg-[#0B0C0E] text-[#9DA1AD] hover:border-white/20'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-[#F5F5F7]">{ch.name}</span>
+                          {isSelected && <Check size={14} className="text-[#D90429]" />}
+                        </div>
+                        {ch.isOfficialVerified ? (
+                          <>
+                            <span className="mt-1 block font-mono text-xs font-semibold text-[#D90429]">
+                              {ch.accountNumber}
+                            </span>
+                            <span className="text-[10px] text-[#9DA1AD] block">
+                              {ch.accountHolder}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="mt-1 block text-[10px] text-amber-400/90 leading-tight">
+                            {ch.notice}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Upload Bukti Pembayaran DP 30% */}
+              <div>
+                <label className="block text-[10.5px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-1.5">
+                  Unggah Bukti Transfer DP 30% (Struk/Resi) *
+                </label>
+                <div className="rounded-xl border border-dashed border-white/15 bg-[#0B0C0E] p-4 text-center">
+                  {directBookingForm.paymentProof ? (
+                    <div className="flex items-center justify-between bg-white/[0.04] p-3 rounded-lg border border-white/10">
+                      <div className="flex items-center gap-2.5 text-left truncate">
+                        <FileText size={18} className="text-[#D90429] shrink-0" />
+                        <div className="truncate">
+                          <p className="text-xs font-mono font-bold text-[#F5F5F7] truncate">
+                            {directBookingForm.paymentProof.name}
+                          </p>
+                          <span className="text-[10px] font-mono text-[#9DA1AD]">
+                            {(directBookingForm.paymentProof.size / 1024 / 1024).toFixed(2)} MB • Berkas Terpilih
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDirectBookingForm((prev) => ({
+                            ...prev,
+                            paymentProof: null,
+                          }))
+                        }
+                        className="text-xs font-mono text-red-400 hover:text-red-300 ml-3 shrink-0 cursor-pointer"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col items-center justify-center cursor-pointer py-2">
+                      <Upload size={22} className="text-[#636773] mb-2" />
+                      <span className="text-xs font-mono text-[#F5F5F7] font-semibold">
+                        Pilih Berkas Struk Transfer
+                      </span>
+                      <span className="text-[10px] font-mono text-[#636773] mt-1">
+                        Format: JPG, JPEG, PNG, PDF (Maks. 5 MB)
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,application/pdf"
+                        onChange={handleDirectBookingProofChange}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              {/* Catatan / Instruksi Pengantaran */}
+              <div>
+                <label className="block text-[10.5px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-1.5">
+                  Catatan Tambahan / Instruksi Pengantaran (Opsional)
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Contoh: Pengantaran ke Villa Amori Ubud pukul 10.00 WITA, atau penjemputan bandara DPS..."
+                  value={directBookingForm.notes}
+                  onChange={(e) =>
+                    setDirectBookingForm((prev) => ({
+                      ...prev,
+                      notes: e.target.value,
+                    }))
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-[#0B0C0E] px-3.5 py-2.5 text-xs text-[#F5F5F7] placeholder-[#636773] focus:border-[#D90429] focus:outline-none focus:ring-1 focus:ring-[#D90429] resize-none"
+                />
+              </div>
+
+              {/* Error Alert Box */}
+              {directBookingError && (
+                <div className="flex items-start gap-2.5 p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs">
+                  <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">{directBookingError}</p>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/[0.08]">
+                <button
+                  type="button"
+                  disabled={isSubmittingDirectBooking}
+                  onClick={() => setDirectBookingVehicle(null)}
+                  className="px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-xs font-mono text-[#9DA1AD] hover:text-white transition disabled:opacity-50 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingDirectBooking || !directBookingMetrics.isValid}
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#D90429] hover:bg-[#B00320] text-xs font-mono font-bold text-white shadow-[0_0_12px_rgba(217,4,41,0.5)] transition disabled:opacity-50 cursor-pointer"
+                >
+                  {isSubmittingDirectBooking ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Memproses Reservasi...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Konfirmasi &amp; Kirim Bukti DP</span>
+                      <ArrowRight size={14} />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

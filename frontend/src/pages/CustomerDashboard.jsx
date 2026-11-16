@@ -24,7 +24,6 @@ import {
   CarFront,
   Clock3,
   Search,
-  Bell,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -36,11 +35,23 @@ import {
   Lock,
   Upload,
   Check,
+  AlertTriangle,
 } from 'lucide-react'
 import api from '../api/axios'
 
 // Master Formatter Rupiah Standar Monospace
 const formatIDR = (val) => `Rp ${new Intl.NumberFormat('id-ID').format(val || 0)}`
+
+// Ekstraksi alasan penolakan bukti bayar dari rental.notes (mengambil entri terbaru)
+// Backend format: "Kanal Bayar: BCA | Bukti bayar ditolak: [alasan]"
+const extractRejectReason = (notes) => {
+  if (!notes || typeof notes !== 'string') return ''
+  const matches = [...notes.matchAll(/Bukti bayar ditolak:\s*([^|[\]\r\n]+)/gi)]
+  if (matches.length > 0) {
+    return matches[matches.length - 1][1].trim()
+  }
+  return ''
+}
 
 // Database Master Kategori Fallback (Hanya digunakan saat backend offline)
 const FALLBACK_CATEGORIES = [
@@ -171,6 +182,8 @@ const INITIAL_RESERVATIONS = [
     countdownNotice: 'Masa sewa aktif hingga 28 Mei 2026',
     status: 'berlangsung',
     rawStatus: 'active',
+    isRejected: false,
+    rejectReason: '',
     statusLabel: 'SEDANG AKTIF',
     statusTheme: 'emerald',
     remarks: 'Drop-off Lobby VVIP The St. Regis Resort Bali, Nusa Dua',
@@ -195,6 +208,8 @@ const INITIAL_RESERVATIONS = [
     countdownNotice: 'Menunggu verifikasi bukti transfer DP 30%',
     status: 'pending',
     rawStatus: 'pending',
+    isRejected: false,
+    rejectReason: '',
     statusLabel: 'MENUNGGU VERIFIKASI DP',
     statusTheme: 'amber',
     remarks: 'Pengantaran Unit ke Villa Kayu Putih, Canggu Utara',
@@ -219,6 +234,8 @@ const INITIAL_RESERVATIONS = [
     countdownNotice: 'Kontrak sewa telah selesai',
     status: 'selesai',
     rawStatus: 'completed',
+    isRejected: false,
+    rejectReason: '',
     statusLabel: 'SELESAI',
     statusTheme: 'gray',
     remarks: 'Bandara I Gusti Ngurah Rai (DPS) Terminal Domestik',
@@ -353,6 +370,21 @@ export default function CustomerDashboard({ user, onLogout }) {
                     rental.status === 'completed' || item.status === 'returned'
                   const isItemCancelled = rental.status === 'cancelled'
 
+                  // TASK-03: Deteksi pembayaran yang ditolak admin
+                  // Prioritas utama: status payment.status === 'rejected' dari relasi payments
+                  const hasPaymentsArray = Array.isArray(rental.payments) && rental.payments.length > 0
+                  const hasRejectedPayment =
+                    hasPaymentsArray && rental.payments.some((p) => p.status === 'rejected')
+
+                  // Fallback ke rental.notes HANYA jika relasi payments kosong / tidak disertakan dari backend
+                  const hasRejectedNotes =
+                    !hasPaymentsArray &&
+                    Boolean(rental.notes && /Bukti bayar ditolak/i.test(rental.notes))
+
+                  const isRejected =
+                    !isItemCancelled && (hasRejectedPayment || hasRejectedNotes)
+                  const rejectReason = isRejected ? extractRejectReason(rental.notes) : ''
+
                   const startDateStr = item.start_date ? String(item.start_date).slice(0, 10) : ''
                   const endDateStr = item.end_date ? String(item.end_date).slice(0, 10) : ''
 
@@ -374,35 +406,45 @@ export default function CustomerDashboard({ user, onLogout }) {
                         : 'Jadwal Terkonfirmasi',
                     startDate: startDateStr,
                     endDate: endDateStr,
-                    countdownNotice:
-                      rental.status === 'completed'
-                        ? 'Kontrak sewa telah selesai'
-                        : rental.status === 'cancelled'
-                        ? 'Reservasi telah dibatalkan'
-                        : rental.status === 'pending'
-                        ? 'Menunggu verifikasi bukti transfer DP 30%'
-                        : endDateStr
-                        ? `Masa sewa aktif hingga ${endDateStr}`
-                        : 'Reservasi Terkonfirmasi',
-                    status: isItemActive
-                      ? 'berlangsung'
+                    countdownNotice: isItemCancelled
+                      ? 'Reservasi telah dibatalkan'
+                      : isRejected
+                      ? 'Bukti transfer ditolak — harap unggah ulang struk perbaikan'
+                      : rental.status === 'completed'
+                      ? 'Kontrak sewa telah selesai'
+                      : rental.status === 'pending'
+                      ? 'Menunggu verifikasi bukti transfer DP 30%'
+                      : endDateStr
+                      ? `Masa sewa aktif hingga ${endDateStr}`
+                      : 'Reservasi Terkonfirmasi',
+                    status: isItemCancelled
+                      ? 'cancelled'
+                      : isRejected
+                      ? 'rejected'
                       : isItemCompleted
                       ? 'selesai'
-                      : isItemCancelled
-                      ? 'cancelled'
+                      : isItemActive
+                      ? 'berlangsung'
                       : 'pending',
                     rawStatus: rental.status,
-                    statusLabel:
-                      rental.status === 'active'
-                        ? 'SEDANG AKTIF'
-                        : rental.status === 'approved'
-                        ? 'TERVERIFIKASI (DP 30%)'
-                        : rental.status === 'completed'
-                        ? 'SELESAI'
-                        : rental.status === 'cancelled'
-                        ? 'DIBATALKAN'
-                        : 'MENUNGGU VERIFIKASI DP',
-                    statusTheme: isItemActive
+                    isRejected,
+                    rejectReason,
+                    statusLabel: isItemCancelled
+                      ? 'DIBATALKAN'
+                      : isRejected
+                      ? 'BUKTI DITOLAK'
+                      : rental.status === 'active' || item.status === 'active'
+                      ? 'SEDANG AKTIF'
+                      : rental.status === 'approved'
+                      ? 'TERVERIFIKASI (DP 30%)'
+                      : isItemCompleted
+                      ? 'SELESAI'
+                      : 'MENUNGGU VERIFIKASI DP',
+                    statusTheme: isItemCancelled
+                      ? 'gray'
+                      : isRejected
+                      ? 'rose'
+                      : isItemActive
                       ? 'emerald'
                       : rental.status === 'pending'
                       ? 'amber'
@@ -620,6 +662,8 @@ export default function CustomerDashboard({ user, onLogout }) {
                 statusLabel: 'DIBATALKAN',
                 statusTheme: 'gray',
                 countdownNotice: 'Reservasi telah dibatalkan',
+                isRejected: false,
+                rejectReason: '',
               }
             : r,
         ),
@@ -635,6 +679,8 @@ export default function CustomerDashboard({ user, onLogout }) {
                 statusLabel: 'DIBATALKAN',
                 statusTheme: 'gray',
                 countdownNotice: 'Reservasi telah dibatalkan',
+                isRejected: false,
+                rejectReason: '',
               }
             : null,
         )
@@ -650,9 +696,18 @@ export default function CustomerDashboard({ user, onLogout }) {
                 statusLabel: 'DIBATALKAN',
                 statusTheme: 'gray',
                 countdownNotice: 'Reservasi telah dibatalkan',
+                isRejected: false,
+                rejectReason: '',
               }
             : null,
         )
+      }
+
+      // Tutup modal unggah ulang jika reservasi yang sedang terbuka dibatalkan
+      if (activeReuploadModalReservation?.rentalId === rentalId) {
+        setActiveReuploadModalReservation(null)
+        setReuploadFile(null)
+        setReuploadError('')
       }
 
       showToast(`Reservasi #${bookingCode} berhasil dibatalkan.`)
@@ -683,11 +738,43 @@ export default function CustomerDashboard({ user, onLogout }) {
   // Filtered reservations based on status tab and search input (Ledger View)
   const filteredReservations = useMemo(() => {
     return reservations.filter((item) => {
-      const matchesTab =
-        statusFilter === 'Semua' ||
-        (statusFilter === 'Berlangsung' && item.status === 'berlangsung') ||
-        (statusFilter === 'Menunggu DP' && item.status === 'pending') ||
-        (statusFilter === 'Selesai' && item.status === 'selesai')
+      let matchesTab = false
+      const isItemCancelled = item.rawStatus === 'cancelled' || item.status === 'cancelled'
+
+      switch (statusFilter) {
+        case 'Semua':
+          matchesTab = true
+          break
+        case 'Menunggu DP':
+          matchesTab = !isItemCancelled && item.rawStatus === 'pending' && !item.isRejected
+          break
+        case 'Bukti Ditolak':
+          matchesTab = !isItemCancelled && Boolean(item.isRejected)
+          break
+        case 'Terverifikasi':
+          matchesTab = !isItemCancelled && item.rawStatus === 'approved' && !item.isRejected
+          break
+        case 'Sedang Aktif':
+          matchesTab =
+            !isItemCancelled &&
+            (item.rawStatus === 'active' ||
+              (item.status === 'berlangsung' && item.rawStatus !== 'approved')) &&
+            !item.isRejected
+          break
+        case 'Berlangsung':
+          matchesTab = !isItemCancelled && item.status === 'berlangsung' && !item.isRejected
+          break
+        case 'Selesai':
+          matchesTab =
+            !isItemCancelled &&
+            (item.rawStatus === 'completed' || item.status === 'selesai')
+          break
+        case 'Dibatalkan':
+          matchesTab = isItemCancelled
+          break
+        default:
+          matchesTab = true
+      }
 
       const q = searchQuery.toLowerCase().trim()
       if (!q) return matchesTab
@@ -696,7 +783,8 @@ export default function CustomerDashboard({ user, onLogout }) {
         item.code?.toLowerCase().includes(q) ||
         item.telemetryPlate?.toLowerCase().includes(q) ||
         item.unitTitle?.toLowerCase().includes(q) ||
-        item.remarks?.toLowerCase().includes(q)
+        item.remarks?.toLowerCase().includes(q) ||
+        (item.rejectReason && item.rejectReason.toLowerCase().includes(q))
 
       return matchesTab && matchesSearch
     })
@@ -1284,7 +1372,7 @@ export default function CustomerDashboard({ user, onLogout }) {
                   aria-label="Filter Status Reservasi"
                   className="flex items-center gap-1 p-1 rounded-full bg-[#141416] border border-white/[0.08] self-start sm:self-auto overflow-x-auto scrollbar-none"
                 >
-                  {['Semua', 'Berlangsung', 'Menunggu DP', 'Selesai'].map((tab) => (
+                  {['Semua', 'Menunggu DP', 'Bukti Ditolak', 'Terverifikasi', 'Sedang Aktif', 'Selesai', 'Dibatalkan'].map((tab) => (
                     <button
                       key={tab}
                       role="tab"
@@ -1384,6 +1472,12 @@ export default function CustomerDashboard({ user, onLogout }) {
                                 {row.statusLabel}
                               </span>
                             )}
+                            {row.statusTheme === 'rose' && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#D90429] bg-[#D90429]/10 border border-[#D90429]/30">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#D90429] animate-pulse" />
+                                {row.statusLabel}
+                              </span>
+                            )}
                           </td>
 
                           <td className="py-4 px-6 font-mono text-xs">
@@ -1397,18 +1491,32 @@ export default function CustomerDashboard({ user, onLogout }) {
 
                           <td className="py-4 px-6 text-right">
                             <div className="flex items-center justify-end gap-2">
-                              {row.status === 'pending' && (
+                              {row.isRejected && row.status !== 'cancelled' && row.rawStatus !== 'cancelled' && (
                                 <button
                                   type="button"
-                                  disabled={isCancelling}
-                                  onClick={() => handleCancelReservation(row.rentalId, row.code)}
-                                  title="Batalkan Reservasi Ini"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-500/20 bg-red-500/10 text-xs font-mono text-red-400 hover:bg-red-500/20 hover:border-red-500/40 transition-all disabled:opacity-50 cursor-pointer"
+                                  onClick={() => setActiveReuploadModalReservation(row)}
+                                  title="Unggah Ulang Bukti Transfer Perbaikan"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D90429]/40 bg-[#D90429]/15 text-xs font-mono font-bold text-[#D90429] hover:bg-[#D90429] hover:text-white transition-all cursor-pointer shadow-[0_0_8px_rgba(217,4,41,0.25)]"
                                 >
-                                  <X size={12} />
-                                  <span>Batal</span>
+                                  <Upload size={12} />
+                                  <span>Unggah Bukti</span>
                                 </button>
                               )}
+
+                              {row.status !== 'cancelled' &&
+                                row.rawStatus !== 'cancelled' &&
+                                (row.status === 'pending' || row.isRejected) && (
+                                  <button
+                                    type="button"
+                                    disabled={isCancelling}
+                                    onClick={() => handleCancelReservation(row.rentalId, row.code)}
+                                    title="Batalkan Reservasi Ini"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-500/20 bg-red-500/10 text-xs font-mono text-red-400 hover:bg-red-500/20 hover:border-red-500/40 transition-all disabled:opacity-50 cursor-pointer"
+                                  >
+                                    <X size={12} />
+                                    <span>Batal</span>
+                                  </button>
+                                )}
 
                               <button
                                 type="button"
@@ -1518,6 +1626,8 @@ export default function CustomerDashboard({ user, onLogout }) {
                               ? 'text-[#34D399] bg-[#34D399]/10 border border-[#34D399]/30'
                               : selectedVehicle.statusTheme === 'amber'
                               ? 'text-[#FBBF24] bg-[#FBBF24]/10 border border-[#FBBF24]/30'
+                              : selectedVehicle.statusTheme === 'rose'
+                              ? 'text-[#D90429] bg-[#D90429]/10 border border-[#D90429]/30'
                               : 'text-[#9DA1AD] bg-white/[0.04] border border-white/10'
                           }`}
                         >
@@ -1527,6 +1637,8 @@ export default function CustomerDashboard({ user, onLogout }) {
                                 ? 'bg-[#34D399] animate-pulse'
                                 : selectedVehicle.statusTheme === 'amber'
                                 ? 'bg-[#FBBF24]'
+                                : selectedVehicle.statusTheme === 'rose'
+                                ? 'bg-[#D90429] animate-pulse'
                                 : 'bg-[#9DA1AD]'
                             }`}
                           />
@@ -1840,6 +1952,12 @@ export default function CustomerDashboard({ user, onLogout }) {
                                     {row.statusLabel}
                                   </span>
                                 )}
+                                {row.statusTheme === 'rose' && (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#D90429] bg-[#D90429]/10 border border-[#D90429]/30">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[#D90429] animate-pulse" />
+                                    {row.statusLabel}
+                                  </span>
+                                )}
                               </td>
 
                               <td className="py-4 px-6">
@@ -2068,12 +2186,38 @@ export default function CustomerDashboard({ user, onLogout }) {
                     ? 'text-[#34D399]'
                     : activeModalReservation.statusTheme === 'amber'
                     ? 'text-[#FBBF24]'
+                    : activeModalReservation.statusTheme === 'rose'
+                    ? 'text-[#D90429]'
                     : 'text-[#9DA1AD]'
                 }`}>
                   {activeModalReservation.statusLabel}
                 </span>
               </div>
             </div>
+
+            {/* Callout Khusus Alasan Penolakan Bukti Pembayaran */}
+            {activeModalReservation.isRejected &&
+              activeModalReservation.status !== 'cancelled' &&
+              activeModalReservation.rawStatus !== 'cancelled' && (
+                <div className="p-3.5 rounded-xl bg-[#D90429]/10 border border-[#D90429]/30 space-y-1.5 animate-fade-in">
+                  <div className="flex items-center gap-2 text-[#D90429] font-mono text-[10px] uppercase font-bold tracking-wider">
+                    <AlertTriangle size={14} className="shrink-0" />
+                    <span>Perhatian: Bukti Transfer Ditolak Verifikator</span>
+                  </div>
+                  {activeModalReservation.rejectReason ? (
+                    <p className="text-xs text-[#F5F5F7] font-sans leading-relaxed">
+                      {activeModalReservation.rejectReason}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[#9DA1AD] font-sans italic leading-relaxed">
+                      Verifikator tidak menyertakan catatan penolakan spesifik.
+                    </p>
+                  )}
+                  <p className="text-[10px] font-mono text-[#9DA1AD]">
+                    Klik tombol <strong className="text-white">"Unggah Bukti Baru"</strong> di bawah untuk melampirkan berkas perbaikan.
+                  </p>
+                </div>
+            )}
 
             {/* Rental Notes / Special Instruction from DB */}
             {activeModalReservation.remarks && (
@@ -2107,7 +2251,9 @@ export default function CustomerDashboard({ user, onLogout }) {
 
             {/* Modal Actions */}
             <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/[0.08]">
-              {activeModalReservation.status === 'pending' ? (
+              {activeModalReservation.status !== 'cancelled' &&
+              activeModalReservation.rawStatus !== 'cancelled' &&
+              (activeModalReservation.status === 'pending' || activeModalReservation.isRejected) ? (
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -2118,7 +2264,9 @@ export default function CustomerDashboard({ user, onLogout }) {
                     className="px-3.5 py-2 rounded-xl bg-[#D90429] text-xs font-mono font-bold text-white hover:bg-[#b00320] transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-[#D90429]/20"
                   >
                     <Upload size={14} />
-                    <span>Unggah Bukti Baru</span>
+                    <span>
+                      {activeModalReservation.isRejected ? 'Unggah Bukti Baru' : 'Unggah Bukti DP'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -2183,10 +2331,14 @@ export default function CustomerDashboard({ user, onLogout }) {
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
                 <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-[#D90429]">
-                  PERBAIKAN PEMBAYARAN
+                  {activeReuploadModalReservation.isRejected
+                    ? 'PERBAIKAN PEMBAYARAN'
+                    : 'PEMBAYARAN UANG MUKA'}
                 </span>
                 <h3 className="text-lg font-bold text-[#F5F5F7] font-display">
-                  Unggah Ulang Bukti Transfer
+                  {activeReuploadModalReservation.isRejected
+                    ? 'Unggah Ulang Bukti Transfer'
+                    : 'Unggah Bukti Transfer DP 30%'}
                 </h3>
               </div>
               <button
@@ -2204,6 +2356,19 @@ export default function CustomerDashboard({ user, onLogout }) {
             {reuploadError && (
               <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400 font-sans">
                 {reuploadError}
+              </div>
+            )}
+
+            {/* Alasan Penolakan dari Verifikator */}
+            {activeReuploadModalReservation.rejectReason && (
+              <div className="mt-4 rounded-xl border border-[#D90429]/30 bg-[#D90429]/10 p-3.5 space-y-1">
+                <div className="flex items-center gap-1.5 text-[#D90429] font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <AlertTriangle size={13} className="shrink-0" />
+                  <span>Catatan Penolakan Verifikator:</span>
+                </div>
+                <p className="text-xs text-[#F5F5F7] font-sans leading-relaxed">
+                  {activeReuploadModalReservation.rejectReason}
+                </p>
               </div>
             )}
 
@@ -2294,7 +2459,11 @@ export default function CustomerDashboard({ user, onLogout }) {
                   ) : (
                     <>
                       <Check size={14} />
-                      <span>Kirim Bukti Baru</span>
+                      <span>
+                        {activeReuploadModalReservation.isRejected
+                          ? 'Kirim Bukti Baru'
+                          : 'Kirim Bukti Transfer'}
+                      </span>
                     </>
                   )}
                 </button>

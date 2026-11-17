@@ -21,7 +21,6 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  Zap,
 } from 'lucide-react'
 import api from '../api/axios'
 
@@ -238,9 +237,11 @@ export default function LoginPage({ onLoginSuccess }) {
             to="/"
             className="group flex items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D90429] rounded-full py-1 pr-3 transition"
           >
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#D90429] text-white shadow-[0_0_16px_rgba(217,4,41,0.4)] transition-transform duration-300 group-hover:scale-105">
-              <Zap size={15} className="fill-white" />
-            </span>
+            <img
+              src="/KendaraKu Logo SVG.svg"
+              alt="KendaraKu Logo"
+              className="h-8 w-8 object-contain transition-transform duration-300 group-hover:scale-105"
+            />
             <div className="flex flex-col">
               <span className="text-sm font-black tracking-tight text-[#F5F5F7] font-display leading-tight">
                 KENDARA<span className="text-[#D90429]">KU</span>

@@ -73,16 +73,39 @@ flowchart TD
 
 Setiap pengembang (**Goesde, Astri, Parta**) dan **AI Coding Agent** masing-masing (Antigravity, Cursor, Claude Code, GitHub Copilot, dsb.) **WAJIB MEMATUHI ATURAN INI SECARA MUTLAK**:
 
-### 2.1 Wajib Membaca Dokumen Inti Proyek & Mengaktifkan Agent Skills
-Sebelum menulis atau mengedit baris kode apa pun, AI Agent dan pengembang wajib membaca dokumen tata kelola serta mengaktifkan 5 Agent Skills modular di direktori [`.agents/skills/`](./.agents/skills/):
-1. [`AGENTS.md`]: Pedoman tata kelola utama (*Root Governance*), aturan Git kontributor manusia, proteksi database, dan indeks skills.
-2. [`.agents/skills/superpowers/`](./.agents/skills/superpowers/SKILL.md): Metodologi rekayasa software terstruktur (*Plan-First RFC*, TDD, pengujian sistematis sebelum klaim selesai, dan *circuit breakers*).
-3. [`.agents/skills/rea/`](./.agents/skills/rea/SKILL.md): Metodologi forensik berbasis bukti nyata (*Evidence-Driven Protocol*, pembedahan payload API eksternal, audit chunk bundle frontend, dan pelacakan query trace database).
-4. [`.agents/skills/ponytail/`](./.agents/skills/ponytail/SKILL.md): Aturan disiplin kode minimalis (*Anti-Overengineering*, YAGNI, utamakan standard library JS/React 19 & PHP 8.2+ built-ins, dilarang menambah package npm/composer baru tanpa izin).
-5. [`.agents/skills/impeccable/`](./.agents/skills/impeccable/SKILL.md): Aturan desain kelas tinggi (*Anti-AI-Slop*, palet warna *Dark Luxury Obsidian* `#0B0C0E` / `#141416` / `#D90429`, tipografi terkurasi *Syne* + *Space Grotesk*, WCAG AA high contrast, dilarang membuat *card-inside-card syndrome*).
-6. [`.agents/skills/ui-ux-pro-max/`](./.agents/skills/ui-ux-pro-max/SKILL.md): Database kecerdasan desain UI/UX (ragam style arketipe: Dark Luxury Obsidian, Swiss Style, Bento Grid, font pairing, dan ritme grid 8px).
-7. [`DESIGN.md`]: Spesifikasi lengkap token desain, palet warna, tipografi, dan mode permukaan (*Operate* vs *Persuade*).
-8. [`README.md`]: Spesifikasi tugas besar, arsitektur decoupled monorepo, dan alur setup lokal.
+### 2.1 Wajib Membaca Dokumen Inti Proyek & Mengaktifkan Agent Skills Stack (21 Skills)
+Sebelum menulis atau mengedit baris kode apa pun, AI Agent dan pengembang wajib membaca dokumen tata kelola serta mengaktifkan ekosistem **21 Agent Skills modular** di direktori [`.agents/skills/`](./.agents/skills/) menggunakan prinsip **Just-In-Time (JIT) Dynamic Loading**:
+
+1. [`AGENTS.md`]: Pedoman tata kelola utama (*Root Governance*), aturan Git kontributor manusia, proteksi database, dan indeks lengkap 21 skills.
+2. **Kluster 1: Core Mindset (Selalu Aktif):**
+   * [`.agents/skills/superpowers/`](./.agents/skills/superpowers/SKILL.md): Metodologi rekayasa terstruktur (*Plan-First RFC*, circuit breakers, verifikasi `php -l` & `npm run build`).
+   * [`.agents/skills/ponytail/`](./.agents/skills/ponytail/SKILL.md): Disiplin kode minimalis (*Anti-Overengineering*, YAGNI, standard library PHP 8.2+ / ES6+, dilarang tambah package baru).
+3. **Kluster 2: Backend & Data Architecture:**
+   * [`.agents/skills/api-craft/`](./.agents/skills/api-craft/SKILL.md): Standar REST API JSON envelope seragam, FormRequest validation berbahasa Indonesia, dan JsonResource.
+   * [`.agents/skills/query-optimizer/`](./.agents/skills/query-optimizer/SKILL.md): Eliminasi query N+1, eager loading (`with`), subquery select, dan dev lazy-loading breaker.
+   * [`.agents/skills/fsm-rental/`](./.agents/skills/fsm-rental/SKILL.md): Finite State Machine rental kendaraan dan guard anti tumpang-tindih booking.
+   * [`.agents/skills/synthetic-seeder/`](./.agents/skills/synthetic-seeder/SKILL.md): Database seeder realistis plat Bali (DK), mobil/motor riil, dan NIK 16 digit valid.
+4. **Kluster 3: Security & Data Privacy:**
+   * [`.agents/skills/pii-defense/`](./.agents/skills/pii-defense/SKILL.md): Proteksi identitas KTP/SIM, masking NIK, model `$hidden`, sanitasi log, dan KTP immutability (403).
+   * [`.agents/skills/security-audit/`](./.agents/skills/security-audit/SKILL.md): **[Dormant On-Demand Advisor]** Hanya aktif jika user meminta audit security spesifik; output laporan ke root `SECURITY-AUDIT.md`.
+5. **Kluster 4: Frontend UI/UX Craft:**
+   * [`.agents/skills/impeccable/`](./.agents/skills/impeccable/SKILL.md): Visual craft kelas tinggi (*Anti-AI-Slop*, Dark Luxury Obsidian `#0B0C0E`, WCAG AA contrast).
+   * [`.agents/skills/ui-ux-pro-max/`](./.agents/skills/ui-ux-pro-max/SKILL.md): Database desain UI/UX (ragam style, font Syne + Space Grotesk, 8px grid).
+   * [`.agents/skills/a11y-standards/`](./.agents/skills/a11y-standards/SKILL.md): Aksesibilitas WCAG 2.2 AA di React (accessible dialog modal, visible focus rings, multi-sensory badges).
+   * [`.agents/skills/i18n-locale/`](./.agents/skills/i18n-locale/SKILL.md): Kamus terpusat ID/EN untuk turis Bali, standard currency `Intl.NumberFormat` (Rp & $).
+6. **Kluster 5: QA, Forensics & Audit:**
+   * [`.agents/skills/rea/`](./.agents/skills/rea/SKILL.md): Metodologi forensik berbasis bukti (*Evidence-Driven Protocol*, audit bundle, database query trace).
+   * [`.agents/skills/web-quality/`](./.agents/skills/web-quality/SKILL.md): Core Web Vitals, lazy-loaded fleet images, CLS prevention, code-splitting `React.lazy()`.
+   * [`.agents/skills/laravel-testing/`](./.agents/skills/laravel-testing/SKILL.md): Pest / PHPUnit feature tests untuk API endpoint dan upload testing via `Storage::fake()`.
+   * [`.agents/skills/e2e-playwright/`](./.agents/skills/e2e-playwright/SKILL.md): Automated E2E testing user journey (Register -> Upload KTP -> Direct Booking).
+7. **Kluster 6: Team Sync, Git & DevOps:**
+   * [`.agents/skills/git-flow-conflict/`](./.agents/skills/git-flow-conflict/SKILL.md): Panduan resolusi merge conflict 3 arah (Goesde, Astri, Parta) di `routes/api.php` dan `App.jsx`.
+   * [`.agents/skills/git-commit-work/`](./.agents/skills/git-commit-work/SKILL.md): Rekomendasi Conventional Commits siap copy-paste untuk eksekusi oleh manusia.
+   * [`.agents/skills/api-docs-sync/`](./.agents/skills/api-docs-sync/SKILL.md): Sinkronisasi kontrak Postman Collection & OpenAPI Markdown di `docs/`.
+   * [`.agents/skills/docker-pro/`](./.agents/skills/docker-pro/SKILL.md): Multi-container Docker Compose (PHP 8.2-FPM, MySQL 8, Nginx, Vite).
+   * [`.agents/skills/peer-review/`](./.agents/skills/peer-review/SKILL.md): 5-point quality gate checklist sebelum branch dimerge ke `main`.
+8. [`DESIGN.md`]: Spesifikasi lengkap token desain, palet warna, tipografi, dan mode permukaan (*Operate* vs *Persuade*).
+9. [`README.md`]: Spesifikasi tugas besar, arsitektur decoupled monorepo, dan alur setup lokal.
 
 ### 2.2 Standar Wajib Komentar & Anotasi Kode (*Strict Code Commenting Standard*)
 Setiap baris atau blok kode penting yang dibuat atau dimodifikasi **WAJIB** menyertakan komentar terstruktur yang menjelaskan:

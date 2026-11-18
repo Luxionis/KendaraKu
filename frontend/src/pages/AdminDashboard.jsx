@@ -16,7 +16,7 @@
  * =============================================================================
  */
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -41,6 +41,17 @@ import {
   TrendingUp,
   PieChart,
   Activity,
+  Users,
+  CheckCircle2,
+  Clock,
+  ShieldAlert,
+  Phone,
+  Mail,
+  Calendar,
+  AlertCircle,
+  Eye,
+  Loader2,
+  FileText,
 } from 'lucide-react'
 import api from '../api/axios'
 
@@ -102,6 +113,46 @@ const resolveStorageUrl = (path) => {
   return `${backendBase}${normalizedPath}`
 }
 
+/* Helper maskNik:
+ * Masking 8 digit tengah NIK (contoh: 5103********0001) untuk kepatuhan UU PDP dan privasi identitas.
+ */
+const maskNik = (nik) => {
+  if (!nik || typeof nik !== 'string') return 'Belum terdaftar'
+  const clean = nik.trim()
+  if (clean.length < 8) return clean
+  return `${clean.slice(0, 4)}********${clean.slice(-4)}`
+}
+
+/* Helper formatWaUrl:
+ * Menghasilkan tautan chat langsung ke WhatsApp dengan sanitasi nomor telepon Indonesia (+62).
+ */
+const formatWaUrl = (phone) => {
+  if (!phone) return null
+  let clean = String(phone).replace(/\D/g, '')
+  if (clean.startsWith('0')) {
+    clean = '62' + clean.slice(1)
+  }
+  return `https://wa.me/${clean}`
+}
+
+/* Helper formatDateID:
+ * Memformat tanggal ISO string ke bahasa Indonesia yang ramah pembaca (contoh: 18 Nov 2026).
+ */
+const formatDateID = (dateStr) => {
+  if (!dateStr) return '-'
+  try {
+    const d = new Date(dateStr)
+    if (isNaN(d.getTime())) return dateStr
+    return new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(d)
+  } catch {
+    return dateStr
+  }
+}
+
 export default function AdminDashboard({ user, onLogout }) {
   const navigate = useNavigate()
 
@@ -131,7 +182,7 @@ export default function AdminDashboard({ user, onLogout }) {
   }, [adminUser, navigate])
 
   /* State Navigasi Tab Konsol */
-  const [activeTab, setActiveTab] = useState('overview') // 'overview' | 'payments' | 'rentals' | 'returns' | 'fleet'
+  const [activeTab, setActiveTab] = useState('overview') // 'overview' | 'payments' | 'rentals' | 'returns' | 'fleet' | 'members'
 
   /* State Data Operasional dari Backend */
   const [stats, setStats] = useState({
@@ -141,12 +192,34 @@ export default function AdminDashboard({ user, onLogout }) {
     overdue_units: 0,
     available_vehicles: 0,
     total_revenue: 0,
+    pending_members: 0,
   })
   const [payments, setPayments] = useState([])
   const [rentals, setRentals] = useState([])
   const [returnsList, setReturnsList] = useState([])
   const [vehicles, setVehicles] = useState([])
   const [categories, setCategories] = useState([])
+
+  /* State Data Anggota & Kurasi KYC (TASK-A06) */
+  const [members, setMembers] = useState([])
+  const [isLoadingMembers, setIsLoadingMembers] = useState(true)
+  const [membersError, setMembersError] = useState(null)
+  const [memberSearchQuery, setMemberSearchQuery] = useState('')
+  const [memberKycFilter, setMemberKycFilter] = useState('all') // 'all' | 'pending' | 'verified' | 'rejected' | 'unverified'
+  const [activeMemberDossier, setActiveMemberDossier] = useState(null) // null | Member object
+  const [isKtpImageLoading, setIsKtpImageLoading] = useState(false)
+  const [isKtpImageError, setIsKtpImageError] = useState(false)
+  const [isVerifyingMember, setIsVerifyingMember] = useState(false)
+  const [isRejectingMember, setIsRejectingMember] = useState(false)
+  const [memberRejectReason, setMemberRejectReason] = useState('')
+  const [showRejectForm, setShowRejectForm] = useState(false)
+  const [isKtpZoomed, setIsKtpZoomed] = useState(false)
+  const memberDossierDialogRef = useRef(null)
+  const memberDossierCloseButtonRef = useRef(null)
+  const memberDossierTriggerRef = useRef(null)
+  const memberSearchInputRef = useRef(null)
+  const memberDossierKtpPhoto =
+    activeMemberDossier?.ktp_photo_url || activeMemberDossier?.ktp_photo_path
   /* State Data Analitik & Grafik Telemetri (GET /api/admin/analytics) */
   const [analytics, setAnalytics] = useState({
     revenue_trend: [],
@@ -218,13 +291,16 @@ export default function AdminDashboard({ user, onLogout }) {
    * 4. Log Rekapan Pengembalian (/admin/returns)
    * 5. Inventaris Master Armada (/vehicles?all=true)
    * 6. Registri Kategori (/categories)
+   * 7. Daftar Anggota & Dokumen KYC (/admin/members) — TASK-A06
    */
   const fetchAdminData = async () => {
     setIsLoading(true)
+    setIsLoadingMembers(true)
     setApiError(null)
+    setMembersError(null)
 
     try {
-      const [statsRes, analyticsRes, paymentsRes, rentalsRes, returnsRes, vehiclesRes, catRes] = await Promise.all([
+      const [statsRes, analyticsRes, paymentsRes, rentalsRes, returnsRes, vehiclesRes, catRes, membersRes] = await Promise.all([
         api.get('/admin/stats').catch(() => ({ data: null })),
         api.get('/admin/analytics').catch(() => ({ data: null })),
         api.get('/admin/payments').catch(() => ({ data: [] })),
@@ -232,9 +308,10 @@ export default function AdminDashboard({ user, onLogout }) {
         api.get('/admin/returns').catch(() => ({ data: [] })),
         api.get('/vehicles', { params: { all: 'true' } }).catch(() => ({ data: [] })),
         api.get('/categories').catch(() => ({ data: [] })),
+        api.get('/admin/members').catch((err) => ({ data: null, error: err })),
       ])
 
-      if (statsRes.data) setStats(statsRes.data)
+      if (statsRes.data) setStats((prev) => ({ ...prev, ...statsRes.data }))
       if (analyticsRes.data) setAnalytics(analyticsRes.data)
       if (paymentsRes.data) setPayments(paymentsRes.data)
       if (rentalsRes.data) setRentals(rentalsRes.data)
@@ -246,10 +323,47 @@ export default function AdminDashboard({ user, onLogout }) {
           setVehicleForm((prev) => ({ ...prev, category_id: String(catRes.data[0].id) }))
         }
       }
+
+      if (membersRes.data) {
+        const rawMembers = Array.isArray(membersRes.data)
+          ? membersRes.data
+          : (membersRes.data.members || membersRes.data.data || membersRes.data.users || [])
+        setMembers(rawMembers)
+        setMembersError(null)
+      } else if (membersRes.error) {
+        if (membersRes.error.response?.status === 404) {
+          setMembersError('Endpoint daftar anggota tidak tersedia di server. Periksa konfigurasi atau deployment backend.')
+        } else {
+          setMembersError(membersRes.error.response?.data?.message || 'Gagal memuat data anggota dari server backend.')
+        }
+      }
     } catch {
       setApiError('Gagal menyinkronkan data dengan server backend.')
     } finally {
       setIsLoading(false)
+      setIsLoadingMembers(false)
+    }
+  }
+
+  /* Function fetchMembers:
+   * Mengambil daftar anggota dari GET /api/admin/members secara mandiri tanpa re-fetch seluruh dashboard.
+   */
+  const fetchMembers = async () => {
+    setIsLoadingMembers(true)
+    setMembersError(null)
+    try {
+      const res = await api.get('/admin/members')
+      const raw = Array.isArray(res.data) ? res.data : (res.data.members || res.data.data || res.data.users || [])
+      setMembers(raw)
+      setMembersError(null)
+    } catch (err) {
+      if (err.response?.status === 404) {
+        setMembersError('Endpoint daftar anggota tidak tersedia di server. Periksa konfigurasi atau deployment backend.')
+      } else {
+        setMembersError(err.response?.data?.message || 'Gagal memuat daftar anggota dari server backend.')
+      }
+    } finally {
+      setIsLoadingMembers(false)
     }
   }
 
@@ -414,6 +528,191 @@ export default function AdminDashboard({ user, onLogout }) {
       showToast(err.response?.data?.message || 'Gagal menghapus armada.')
     }
   }
+
+  /* Function handleVerifyMember:
+   * Menyetujui keanggotaan dan dokumen KYC pelanggan secara resmi.
+   * Memicu endpoint PUT /api/admin/members/{id}/verify (TASK-A06 / TASK-A03).
+   * Logika:
+   *   1. Panggil PUT /api/admin/members/{id}/verify.
+   *   2. Update status member secara optimis di state lokal menjadi 'verified'.
+   *   3. Turunkan badge antrean pending_members jika lebih besar dari 0.
+   *   4. Tampilkan notifikasi toast sukses dan sinkronkan data profil modal dossier.
+   */
+  const handleVerifyMember = async (memberId) => {
+    setIsVerifyingMember(true)
+    try {
+      const res = await api.put(`/admin/members/${memberId}/verify`)
+      showToast(res.data?.message || 'Keanggotaan & dokumen KYC berhasil diverifikasi!')
+
+      setMembers((prev) =>
+        prev.map((m) => (m.id === memberId ? { ...m, kyc_status: 'verified', kyc_rejected_reason: null } : m))
+      )
+      setStats((prev) => ({
+        ...prev,
+        pending_members: Math.max(0, (prev.pending_members || 1) - 1),
+      }))
+
+      if (activeMemberDossier?.id === memberId) {
+        setActiveMemberDossier((prev) => (prev ? { ...prev, kyc_status: 'verified', kyc_rejected_reason: null } : null))
+      }
+      fetchAdminData()
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Gagal memverifikasi anggota. Silakan coba lagi.')
+    } finally {
+      setIsVerifyingMember(false)
+    }
+  }
+
+  /* Function handleRejectMember:
+   * Menolak keanggotaan atau berkas e-KTP pelanggan disertai catatan evaluasi kurasi.
+   * Memicu endpoint PUT /api/admin/members/{id}/reject (TASK-A06 / TASK-A03).
+   * Logika:
+   *   1. Validasi teks alasan penolakan (wajib diisi).
+   *   2. Kirim payload reason sesuai kontrak backend.
+   *   3. Update status member lokal menjadi 'rejected' dengan catatan alasan.
+   *   4. Turunkan badge antrean pending_members jika lebih besar dari 0.
+   *   5. Tampilkan notifikasi toast sukses, reset form penolakan, dan perbarui modal dossier.
+   */
+  const handleRejectMember = async (e) => {
+    e?.preventDefault()
+    if (!activeMemberDossier) return
+
+    if (!memberRejectReason.trim()) {
+      showToast('Wajib mengisi catatan alasan penolakan dokumen e-KTP.')
+      return
+    }
+
+    setIsRejectingMember(true)
+    try {
+      const reasonText = memberRejectReason.trim()
+      const res = await api.put(`/admin/members/${activeMemberDossier.id}/reject`, {
+        reason: reasonText,
+      })
+      showToast(res.data?.message || 'Verifikasi keanggotaan berhasil ditolak.')
+
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === activeMemberDossier.id
+            ? { ...m, kyc_status: 'rejected', kyc_rejected_reason: reasonText }
+            : m
+        )
+      )
+      setStats((prev) => ({
+        ...prev,
+        pending_members: Math.max(0, (prev.pending_members || 1) - 1),
+      }))
+
+      setActiveMemberDossier((prev) =>
+        prev ? { ...prev, kyc_status: 'rejected', kyc_rejected_reason: reasonText } : null
+      )
+      setShowRejectForm(false)
+      setMemberRejectReason('')
+      fetchAdminData()
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Gagal menolak verifikasi. Silakan coba lagi.')
+    } finally {
+      setIsRejectingMember(false)
+    }
+  }
+
+  /* Keyboard listener untuk menutup modal dossier dengan tombol Escape */
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && activeMemberDossier) {
+        setActiveMemberDossier(null)
+        setShowRejectForm(false)
+        setMemberRejectReason('')
+        setIsKtpZoomed(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeMemberDossier])
+
+  const memberDossierIsOpen = Boolean(activeMemberDossier)
+
+  useEffect(() => {
+    let frameId
+    if (memberDossierIsOpen) {
+      frameId = window.requestAnimationFrame(() => memberDossierCloseButtonRef.current?.focus())
+    } else {
+      const trigger = memberDossierTriggerRef.current
+      if (trigger?.isConnected) {
+        trigger.focus()
+      } else {
+        memberSearchInputRef.current?.focus()
+      }
+    }
+
+    return () => {
+      if (frameId !== undefined) window.cancelAnimationFrame(frameId)
+    }
+  }, [memberDossierIsOpen])
+
+  const handleMemberDossierKeyDown = (e) => {
+    if (e.key !== 'Tab') return
+
+    const dialog = memberDossierDialogRef.current
+    if (!dialog) return
+
+    const focusableElements = dialog.querySelectorAll(
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
+    const firstElement = focusableElements[0]
+    const lastElement = focusableElements[focusableElements.length - 1]
+
+    if (!firstElement) {
+      e.preventDefault()
+      dialog.focus()
+    } else if (e.shiftKey && (document.activeElement === firstElement || document.activeElement === dialog)) {
+      e.preventDefault()
+      lastElement.focus()
+    } else if (!e.shiftKey && (document.activeElement === lastElement || document.activeElement === dialog)) {
+      e.preventDefault()
+      firstElement.focus()
+    }
+  }
+
+  /* Memoized Member Counts by KYC Status */
+  const memberCounts = useMemo(() => {
+    let pending = 0
+    let verified = 0
+    let rejected = 0
+    let unverified = 0
+
+    members.forEach((m) => {
+      const s = (m.kyc_status || 'unverified').toLowerCase()
+      if (s === 'pending') pending++
+      else if (s === 'verified') verified++
+      else if (s === 'rejected') rejected++
+      else unverified++
+    })
+
+    return { total: members.length, pending, verified, rejected, unverified }
+  }, [members])
+
+  const pendingMembersCount = typeof stats?.pending_members === 'number' && stats.pending_members > 0
+    ? stats.pending_members
+    : memberCounts.pending
+
+  /* Memoized Filtered Members List */
+  const filteredMembers = useMemo(() => {
+    return members.filter((member) => {
+      const status = (member.kyc_status || 'unverified').toLowerCase()
+      if (memberKycFilter !== 'all' && status !== memberKycFilter) {
+        return false
+      }
+      if (memberSearchQuery.trim()) {
+        const query = memberSearchQuery.toLowerCase()
+        const nameMatch = (member.name || '').toLowerCase().includes(query)
+        const emailMatch = (member.email || '').toLowerCase().includes(query)
+        const phoneMatch = (member.phone || '').toLowerCase().includes(query)
+        const nikMatch = (member.id_card_number || '').toLowerCase().includes(query)
+        return nameMatch || emailMatch || phoneMatch || nikMatch
+      }
+      return true
+    })
+  }, [members, memberKycFilter, memberSearchQuery])
 
   /* Memoized Chart Metrics: Area Chart Tren Omset 7 Hari */
   const chartMetrics = useMemo(() => {
@@ -810,6 +1109,22 @@ export default function AdminDashboard({ user, onLogout }) {
               }`}
             >
               <CarFront size={14} /> Inventaris Armada ({vehicles.length})
+            </button>
+
+            <button
+              onClick={() => setActiveTab('members')}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold uppercase transition ${
+                activeTab === 'members'
+                  ? 'bg-[#D90429] text-white shadow-md shadow-[#D90429]/30'
+                  : 'border border-white/10 bg-[#141416] text-[#9DA1AD] hover:border-white/20 hover:text-white'
+              }`}
+            >
+              <Users size={14} /> Daftar Anggota
+              {pendingMembersCount > 0 && (
+                <span className="rounded-full bg-[#D90429] text-white px-2 py-0.5 text-[10px] font-black animate-pulse shadow-sm">
+                  {pendingMembersCount}
+                </span>
+              )}
             </button>
           </div>
 
@@ -1655,6 +1970,7 @@ export default function AdminDashboard({ user, onLogout }) {
                 <div className="relative min-w-[240px]">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9DA1AD]" />
                   <input
+                    ref={memberSearchInputRef}
                     type="text"
                     placeholder="Cari armada atau plat DK..."
                     value={searchQuery}
@@ -1730,6 +2046,292 @@ export default function AdminDashboard({ user, onLogout }) {
                     </div>
                   </div>
                 ))}
+            </div>
+          </div>
+        )}
+
+        {/* =====================================================================
+         * TAB 6: DAFTAR ANGGOTA & VERIFIKASI KYC (TASK-A06)
+         * ===================================================================== */}
+        {activeTab === 'members' && (
+          <div className="space-y-6 animate-fade-in">
+            {/* Header & Metric Strip */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold font-display text-[#F5F5F7] flex items-center gap-2">
+                  <Users size={20} className="text-[#D90429]" />
+                  Daftar Anggota &amp; Kurasi Dokumen KYC
+                </h2>
+                <p className="text-xs text-[#9DA1AD] mt-1 font-sans">
+                  Verifikasi berkas e-KTP dan identitas pelanggan untuk otoritas hak sewa armada KendaraKu.
+                </p>
+              </div>
+
+              {/* Status Counters Pill Strip */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-xl border border-white/10 bg-[#141416] px-3 py-1.5 text-xs font-mono text-[#CBD0DC]">
+                  Total: <strong className="text-[#F5F5F7]">{memberCounts.total}</strong>
+                </span>
+                <span className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-mono text-amber-400">
+                  Menunggu: <strong>{memberCounts.pending}</strong>
+                </span>
+                <span className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-mono text-emerald-400">
+                  Terverifikasi: <strong>{memberCounts.verified}</strong>
+                </span>
+                <span className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-mono text-rose-400">
+                  Ditolak: <strong>{memberCounts.rejected}</strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Error Notification if Backend 404 or connection failure */}
+            {membersError && (
+              <div
+                role="alert"
+                className="flex items-start justify-between gap-3 p-4 rounded-2xl bg-amber-500/[0.08] border border-amber-500/25 text-xs font-mono text-amber-300"
+              >
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle size={16} className="text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-amber-200 block mb-0.5">Status Integrasi Backend</span>
+                    <p className="text-[11.5px] text-amber-300/90 leading-relaxed">{membersError}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={fetchMembers}
+                  disabled={isLoadingMembers}
+                  aria-busy={isLoadingMembers}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] font-bold uppercase text-amber-300 hover:bg-amber-500/20 transition shrink-0"
+                >
+                  <RefreshCw size={11} className={isLoadingMembers ? 'animate-spin' : ''} /> Coba Lagi
+                </button>
+              </div>
+            )}
+
+            {/* Filter & Search Bar */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              {/* Search Box */}
+              <div className="relative w-full max-w-md">
+                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9DA1AD]" />
+                <input
+                  type="text"
+                  value={memberSearchQuery}
+                  onChange={(e) => setMemberSearchQuery(e.target.value)}
+                  placeholder="Cari nama, email, nomor WA, atau NIK..."
+                  aria-label="Pencarian daftar anggota"
+                  className="w-full bg-[#141416] border border-white/10 rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-mono text-[#F5F5F7] placeholder:text-[#636773] focus:outline-none focus:ring-1 focus:ring-[#D90429] focus:border-[#D90429]/60 transition"
+                />
+                {memberSearchQuery && (
+                  <button
+                    onClick={() => setMemberSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9DA1AD] hover:text-white"
+                    aria-label="Hapus kata kunci pencarian"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+
+              {/* Status Filter Buttons & Refresh */}
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: 'all', label: 'Semua', count: memberCounts.total },
+                  { id: 'pending', label: 'Menunggu', count: memberCounts.pending },
+                  { id: 'verified', label: 'Terverifikasi', count: memberCounts.verified },
+                  { id: 'rejected', label: 'Ditolak', count: memberCounts.rejected },
+                  { id: 'unverified', label: 'Belum Unggah', count: memberCounts.unverified },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setMemberKycFilter(tab.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-mono transition flex items-center gap-1.5 ${
+                      memberKycFilter === tab.id
+                        ? 'bg-[#D90429] text-white font-bold shadow-md shadow-[#D90429]/20'
+                        : 'border border-white/10 bg-[#141416] text-[#9DA1AD] hover:border-white/20 hover:text-white'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                        memberKycFilter === tab.id ? 'bg-black/30 text-white' : 'bg-white/5 text-[#9DA1AD]'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                ))}
+
+                <button
+                  onClick={fetchMembers}
+                  disabled={isLoadingMembers}
+                  title="Segarkan daftar anggota"
+                  aria-label="Segarkan daftar anggota"
+                  className="p-2 rounded-xl border border-white/10 bg-[#141416] text-[#9DA1AD] hover:border-white/20 hover:text-white transition disabled:opacity-50"
+                >
+                  <RefreshCw size={14} className={isLoadingMembers ? 'animate-spin' : ''} />
+                </button>
+              </div>
+            </div>
+
+            {/* High-Density Ledger Table */}
+            <div className="overflow-x-auto rounded-3xl border border-white/10 bg-[#141416]">
+              <table className="w-full text-left text-xs font-mono">
+                <thead className="border-b border-white/10 bg-[#0B0C0E]/60 text-[#9DA1AD] uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="p-4">Anggota / Profil</th>
+                    <th className="p-4">Kontak (WhatsApp &amp; Email)</th>
+                    <th className="p-4">Nomor NIK</th>
+                    <th className="p-4">Status Verifikasi</th>
+                    <th className="p-4">Bergabung</th>
+                    <th className="p-4 text-right">Aksi Dossier</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5 text-[#F5F5F7]">
+                  {isLoadingMembers && members.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="p-12 text-center text-xs text-[#9DA1AD]">
+                        <Loader2 size={24} className="animate-spin text-[#D90429] mx-auto mb-2" />
+                        <span>Memuat data keanggotaan dari backend...</span>
+                      </td>
+                    </tr>
+                  ) : membersError && members.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="p-12 text-center text-xs text-[#9DA1AD]">
+                        <AlertCircle size={24} className="text-amber-400 mx-auto mb-2" />
+                        <span>Daftar anggota tidak dapat dimuat. Periksa pesan error dan coba lagi.</span>
+                      </td>
+                    </tr>
+                  ) : filteredMembers.length > 0 ? (
+                    filteredMembers.map((member) => {
+                      const status = (member.kyc_status || 'unverified').toLowerCase()
+                      const waUrl = formatWaUrl(member.phone)
+
+                      return (
+                        <tr key={member.id} className="hover:bg-white/[0.02] transition">
+                          {/* Col 1: Avatar & Nama */}
+                          <td className="p-4">
+                            <div className="flex items-center gap-3">
+                              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-white/10 to-white/5 border border-white/10 flex items-center justify-center font-display font-bold text-sm text-[#F5F5F7] shrink-0">
+                                {(member.name || 'U').charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <span className="block font-bold text-[#F5F5F7] truncate max-w-[180px]">
+                                  {member.name || 'Tanpa Nama'}
+                                </span>
+                                <span className="text-[10px] font-mono text-[#9DA1AD]">
+                                  ID #{member.id}
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Col 2: Kontak WA & Email */}
+                          <td className="p-4">
+                            <div className="space-y-1">
+                              {waUrl ? (
+                                <a
+                                  href={waUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-[11px] text-[#CBD0DC] hover:text-emerald-400 transition"
+                                  title="Chat via WhatsApp"
+                                >
+                                  <Phone size={11} className="text-emerald-400 shrink-0" />
+                                  <span>{member.phone || '-'}</span>
+                                </a>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#636773]">
+                                  <Phone size={11} className="shrink-0" />
+                                  <span>{member.phone || '-'}</span>
+                                </span>
+                              )}
+                              <a
+                                href={`mailto:${member.email}`}
+                                className="inline-flex items-center gap-1.5 text-[10.5px] text-[#9DA1AD] hover:text-white truncate max-w-[200px] transition"
+                                title={member.email}
+                              >
+                                <Mail size={11} className="shrink-0 text-[#636773]" />
+                                <span className="truncate">{member.email}</span>
+                              </a>
+                            </div>
+                          </td>
+
+                          {/* Col 3: NIK (Masked) */}
+                          <td className="p-4 font-mono text-[11px] tracking-wider text-[#CBD0DC]">
+                            {maskNik(member.id_card_number)}
+                          </td>
+
+                          {/* Col 4: Status KYC (Multi-sensory Badge) */}
+                          <td className="p-4">
+                            {status === 'verified' ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 uppercase">
+                                <CheckCircle2 size={11} aria-hidden="true" /> VERIFIED
+                              </span>
+                            ) : status === 'pending' ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase animate-pulse">
+                                <Clock size={11} aria-hidden="true" /> PENDING
+                              </span>
+                            ) : status === 'rejected' ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider bg-rose-500/10 text-rose-400 border border-rose-500/30 uppercase">
+                                <AlertTriangle size={11} aria-hidden="true" /> REJECTED
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider bg-white/[0.04] text-[#9DA1AD] border border-white/10 uppercase">
+                                <ShieldAlert size={11} aria-hidden="true" /> UNVERIFIED
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Col 5: Tanggal Bergabung */}
+                          <td className="p-4 text-[11px] text-[#9DA1AD]">
+                            <div className="flex items-center gap-1.5">
+                              <Calendar size={11} className="shrink-0 text-[#636773]" />
+                              <span>{formatDateID(member.created_at)}</span>
+                            </div>
+                          </td>
+
+                          {/* Col 6: Aksi */}
+                          <td className="p-4 text-right">
+                            <button
+                              onClick={(e) => {
+                                memberDossierTriggerRef.current = e.currentTarget
+                                setIsKtpImageLoading(
+                                  Boolean(member.ktp_photo_url || member.ktp_photo_path),
+                                )
+                                setIsKtpImageError(false)
+                                setActiveMemberDossier(member)
+                                setShowRejectForm(false)
+                                setMemberRejectReason('')
+                                setIsKtpZoomed(false)
+                              }}
+                              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition shadow-sm ${
+                                status === 'pending'
+                                  ? 'bg-[#D90429] hover:bg-[#b00320] text-white shadow-[#D90429]/30'
+                                  : 'border border-white/10 bg-white/5 text-[#F5F5F7] hover:bg-white/10 hover:border-white/20'
+                              }`}
+                            >
+                              <Eye size={13} />
+                              <span>Tinjau Dossier</span>
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  ) : (
+                    <tr>
+                      <td colSpan="6" className="p-12 text-center text-xs text-[#9DA1AD]">
+                        <Users size={32} className="text-[#636773] mx-auto mb-2 opacity-40" />
+                        <span className="block font-semibold text-[#F5F5F7]">Tidak Ada Anggota yang Sesuai</span>
+                        <p className="text-[11px] text-[#9DA1AD] mt-1 max-w-sm mx-auto">
+                          {members.length === 0
+                            ? 'Belum ada data anggota yang tersinkronisasi dari server.'
+                            : 'Tidak ditemukan anggota yang sesuai dengan kata kunci atau filter status yang dipilih.'}
+                        </p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         )}
@@ -2118,6 +2720,343 @@ export default function AdminDashboard({ user, onLogout }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+       * MODAL 5: DOSSIER KYC LIGHTBOX & KURASI IDENTITAS (TASK-A06)
+       * ===================================================================== */}
+      {activeMemberDossier && (
+        <div
+          ref={memberDossierDialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dossier-modal-title"
+          tabIndex={-1}
+          onKeyDown={handleMemberDossierKeyDown}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md overflow-y-auto"
+        >
+          <div className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl border border-white/10 bg-[#141416] shadow-2xl overflow-hidden my-auto animate-fade-in">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4 bg-[#0B0C0E]/70 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-xl bg-[#D90429]/10 border border-[#D90429]/30 flex items-center justify-center text-[#D90429]">
+                  <ShieldCheck size={18} />
+                </div>
+                <div>
+                  <span className="font-mono text-[10px] uppercase text-[#D90429] font-bold tracking-wider block">
+                    DOSSIER IDENTITAS LEGALITAS
+                  </span>
+                  <h3 id="dossier-modal-title" className="text-base font-bold text-[#F5F5F7] font-display">
+                    {activeMemberDossier.name} (ID #{activeMemberDossier.id})
+                  </h3>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  ref={memberDossierCloseButtonRef}
+                  type="button"
+                  onClick={() => {
+                    setActiveMemberDossier(null)
+                    setShowRejectForm(false)
+                    setMemberRejectReason('')
+                    setIsKtpZoomed(false)
+                  }}
+                  aria-label="Tutup Dossier"
+                  className="rounded-xl p-2 text-[#9DA1AD] hover:bg-white/10 hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D90429] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body: Two-Panel Grid */}
+            <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+              {/* Panel Kiri: Foto e-KTP (md:col-span-7) */}
+              <div className="md:col-span-7 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono text-[#9DA1AD] uppercase tracking-wider block">
+                    Foto Fisik e-KTP
+                  </span>
+                  {memberDossierKtpPhoto && (
+                    <a
+                      href={resolveStorageUrl(memberDossierKtpPhoto)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[10.5px] font-mono text-[#CBD0DC] hover:text-white transition"
+                    >
+                      <ExternalLink size={11} /> Buka Tab Baru
+                    </a>
+                  )}
+                </div>
+
+                {/* Container Gambar KTP */}
+                <div
+                  className={`aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/10 bg-[#0B0C0E] flex items-center justify-center relative transition group ${
+                    isKtpZoomed ? 'ring-2 ring-[#D90429]' : ''
+                  }`}
+                >
+                  {memberDossierKtpPhoto ? (
+                    <>
+                      <img
+                        src={resolveStorageUrl(memberDossierKtpPhoto)}
+                        alt={`Foto e-KTP ${activeMemberDossier.name}`}
+                        className={`w-full h-full object-contain transition duration-200 ${
+                          isKtpImageError ? 'hidden' : isKtpImageLoading ? 'opacity-0' : 'opacity-100'
+                        } ${isKtpZoomed ? 'scale-125' : 'group-hover:scale-105'}`}
+                        onLoad={() => setIsKtpImageLoading(false)}
+                        onError={() => {
+                          setIsKtpImageLoading(false)
+                          setIsKtpImageError(true)
+                        }}
+                      />
+                      {!isKtpImageError && (
+                        <button
+                          type="button"
+                          disabled={isKtpImageLoading}
+                          onClick={() => setIsKtpZoomed((zoomed) => !zoomed)}
+                          aria-label={isKtpZoomed ? 'Perkecil foto e-KTP' : 'Perbesar foto e-KTP'}
+                          aria-pressed={isKtpZoomed}
+                          className="absolute inset-0 z-10 cursor-zoom-in rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D90429] disabled:cursor-wait"
+                        />
+                      )}
+                      {isKtpImageLoading && (
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-[#0B0C0E]/90 text-xs text-[#CBD0DC]"
+                        >
+                          <Loader2 size={22} className="animate-spin text-[#D90429]" aria-hidden="true" />
+                          <span>Memuat foto e-KTP...</span>
+                        </div>
+                      )}
+                      {isKtpImageError && (
+                        <div
+                          role="alert"
+                          aria-live="assertive"
+                          className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-[#0B0C0E]"
+                        >
+                          <AlertTriangle size={24} className="text-amber-400 mb-2" aria-hidden="true" />
+                          <span className="font-mono text-xs text-amber-300 font-bold">Gagal Memuat Berkas e-KTP</span>
+                          <p className="text-[11px] text-[#9DA1AD] mt-1 max-w-xs">
+                            Berkas foto tidak dapat ditampilkan secara langsung. Silakan gunakan tombol buka tab baru.
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-8 text-center">
+                      <FileText size={32} className="text-[#636773] mb-2 opacity-50" />
+                      <span className="font-mono text-xs text-[#9DA1AD] font-semibold">
+                        Belum Ada Berkas e-KTP
+                      </span>
+                      <p className="text-[10.5px] text-[#636773] mt-1 max-w-xs">
+                        Anggota belum mengunggah foto fisik e-KTP resmi ke profil akun.
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <span className="text-[10px] font-mono text-[#636773] block text-center">
+                  *Klik gambar untuk memperbesar resolusi inspeksi fisik NIK.
+                </span>
+              </div>
+
+              {/* Panel Kanan: Rincian Teks Identitas & Aksi (md:col-span-5) */}
+              <div className="md:col-span-5 space-y-4 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <span className="text-[11px] font-mono text-[#9DA1AD] uppercase tracking-wider block">
+                    Rincian Verifikasi Legalitas
+                  </span>
+
+                  <div className="rounded-2xl border border-white/10 bg-[#0B0C0E] p-4 space-y-3 text-xs font-mono">
+                    {/* Nama */}
+                    <div>
+                      <span className="text-[10px] text-[#9DA1AD] block">Nama Lengkap Sesuai Akun</span>
+                      <strong className="text-[#F5F5F7] text-sm block mt-0.5">{activeMemberDossier.name}</strong>
+                    </div>
+
+                    {/* NIK Inputan untuk dicocokkan dengan foto KTP */}
+                    <div>
+                      <span className="text-[10px] text-[#9DA1AD] block">Nomor Induk Kependudukan (NIK)</span>
+                      <span className="text-emerald-400 font-bold text-sm tracking-widest block mt-0.5">
+                        {activeMemberDossier.id_card_number || 'Belum diisi'}
+                      </span>
+                    </div>
+
+                    {/* Kontak WhatsApp & Direct Call Link */}
+                    <div>
+                      <span className="text-[10px] text-[#9DA1AD] block">Kontak WhatsApp Pelanggan</span>
+                      <div className="flex items-center justify-between gap-2 mt-0.5">
+                        <span className="text-[#F5F5F7] font-semibold">{activeMemberDossier.phone || '-'}</span>
+                        {formatWaUrl(activeMemberDossier.phone) && (
+                          <a
+                            href={formatWaUrl(activeMemberDossier.phone)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/20 border border-emerald-500/30 px-2 py-1 text-[10.5px] text-emerald-300 hover:bg-emerald-600/30 transition"
+                          >
+                            <Phone size={10} /> WhatsApp
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Email */}
+                    <div>
+                      <span className="text-[10px] text-[#9DA1AD] block">Alamat Email</span>
+                      <span className="text-[#CBD0DC] truncate block mt-0.5">{activeMemberDossier.email}</span>
+                    </div>
+
+                    {/* Status KYC */}
+                    <div>
+                      <span className="text-[10px] text-[#9DA1AD] block">Status Verifikasi Saat Ini</span>
+                      <div className="mt-1">
+                        {activeMemberDossier.kyc_status === 'verified' ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 uppercase">
+                            <CheckCircle2 size={11} /> TERVERIFIKASI
+                          </span>
+                        ) : activeMemberDossier.kyc_status === 'pending' ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase animate-pulse">
+                            <Clock size={11} /> MENUNGGU KURASI
+                          </span>
+                        ) : activeMemberDossier.kyc_status === 'rejected' ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-rose-500/10 text-rose-400 border border-rose-500/30 uppercase">
+                            <AlertTriangle size={11} /> DITOLAK
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-white/[0.04] text-[#9DA1AD] border border-white/10 uppercase">
+                            <ShieldAlert size={11} /> BELUM UNGGAH
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Catatan Penolakan jika ada */}
+                    {activeMemberDossier.kyc_rejected_reason && (
+                      <div className="p-3 rounded-xl bg-rose-500/[0.08] border border-rose-500/25 space-y-1">
+                        <span className="text-[10px] font-bold uppercase text-rose-400 block">
+                          Catatan Evaluasi Kurator:
+                        </span>
+                        <p className="text-[11px] text-rose-200/90 leading-relaxed">
+                          {activeMemberDossier.kyc_rejected_reason}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Form Penolakan (Toggle) */}
+                  {showRejectForm && (
+                    <form onSubmit={handleRejectMember} className="space-y-3 p-4 rounded-2xl border border-rose-500/30 bg-rose-500/[0.05] animate-fade-in">
+                      <label htmlFor="member-reject-reason-input" className="block text-[11px] font-mono uppercase text-rose-300 font-bold">
+                        Alasan Penolakan Berkas e-KTP <span className="text-[#D90429]">*</span>
+                      </label>
+                      <textarea
+                        id="member-reject-reason-input"
+                        rows="3"
+                        maxLength={500}
+                        required
+                        value={memberRejectReason}
+                        onChange={(e) => setMemberRejectReason(e.target.value)}
+                        aria-describedby="member-reject-reason-count"
+                        placeholder="Contoh: Foto fisik e-KTP buram, NIK tidak terbaca jelas, atau nama akun berbeda dengan kartu identitas..."
+                        className="w-full rounded-xl border border-rose-500/30 bg-[#0B0C0E] p-3 text-xs text-[#F5F5F7] placeholder:text-[#636773] focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                      />
+                      <p
+                        id="member-reject-reason-count"
+                        aria-live="polite"
+                        aria-atomic="true"
+                        className="text-right text-[10px] font-mono text-[#9DA1AD]"
+                      >
+                        {memberRejectReason.length}/500 karakter
+                      </p>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowRejectForm(false)
+                            setMemberRejectReason('')
+                          }}
+                          className="rounded-xl border border-white/10 px-3 py-1.5 text-xs font-mono text-[#9DA1AD] hover:bg-white/5"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isRejectingMember}
+                          className="rounded-xl bg-rose-600 px-4 py-1.5 text-xs font-bold uppercase text-white hover:bg-rose-500 flex items-center gap-1.5 disabled:opacity-50"
+                        >
+                          {isRejectingMember ? (
+                            <>
+                              <Loader2 size={12} className="animate-spin" />
+                              <span>Memproses...</span>
+                            </>
+                          ) : (
+                            <>
+                              <X size={12} />
+                              <span>Kirim Penolakan</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+
+                {/* Action Buttons Bar */}
+                {!showRejectForm && (
+                  <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveMemberDossier(null)
+                        setShowRejectForm(false)
+                        setMemberRejectReason('')
+                        setIsKtpZoomed(false)
+                      }}
+                      className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-mono text-[#9DA1AD] hover:bg-white/5 transition"
+                    >
+                      Tutup
+                    </button>
+
+                    {activeMemberDossier.kyc_status !== 'verified' && (
+                      <button
+                        type="button"
+                        onClick={() => setShowRejectForm(true)}
+                        disabled={isRejectingMember || isVerifyingMember}
+                        className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-bold uppercase text-rose-400 hover:bg-rose-500 hover:text-white transition flex items-center gap-1.5"
+                      >
+                        <X size={14} /> Tolak Verifikasi
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyMember(activeMemberDossier.id)}
+                      disabled={
+                        isVerifyingMember ||
+                        isRejectingMember ||
+                        activeMemberDossier.kyc_status === 'verified'
+                      }
+                      className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold uppercase text-white hover:bg-emerald-500 transition shadow-md shadow-emerald-950 flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isVerifyingMember ? (
+                        <>
+                          <Loader2 size={14} className="animate-spin" />
+                          <span>Menyetujui...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check size={14} />
+                          <span>{activeMemberDossier.kyc_status === 'verified' ? 'Telah Disetujui' : 'Setujui Keanggotaan'}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}

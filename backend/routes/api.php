@@ -52,6 +52,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('admin')->group(function () {
         Route::get('/stats', [AdminController::class, 'getStats']);
         Route::get('/analytics', [AdminController::class, 'getAnalytics']);
+        /* Kurasi Anggota & Verifikasi Dokumen KYC Pelanggan (TASK-A03) */
+        Route::get('/members', [AdminController::class, 'getMembers']);
+        Route::put('/members/{id}/verify', [AdminController::class, 'verifyMember']);
+        Route::put('/members/{id}/reject', [AdminController::class, 'rejectMember']);
+
         Route::get('/payments', [AdminController::class, 'getPayments']);
         Route::put('/payments/{id}/verify', [AdminController::class, 'verifyPayment']);
         Route::put('/payments/{id}/reject', [AdminController::class, 'rejectPayment']);

@@ -203,6 +203,12 @@ export default function CustomerDashboard({ user, onLogout }) {
   // Status Koneksi Backend
   const [isBackendConnected, setIsBackendConnected] = useState(false)
 
+  // State KYC Profil Pelanggan (TASK-A07)
+  // Disinkronisasi dari GET /api/profile → response.data.user
+  // Default 'unverified' — tidak pernah dianggap verified tanpa konfirmasi dari backend.
+  const [kycStatus, setKycStatus] = useState('unverified')
+  const [kycRejectedReason, setKycRejectedReason] = useState('')
+
   // Kalender Dinamis
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().getMonth())
   const [calendarYear, setCalendarYear] = useState(() => new Date().getFullYear())
@@ -257,10 +263,11 @@ export default function CustomerDashboard({ user, onLogout }) {
       setIsLoadingRentals(true)
       setIsLoadingFleet(true)
 
-      const [rentalsRes, categoriesRes, vehiclesRes] = await Promise.allSettled([
+      const [rentalsRes, categoriesRes, vehiclesRes, profileRes] = await Promise.allSettled([
         api.get('/rentals'),
         api.get('/categories'),
         api.get('/vehicles', { params: { all: 'true' } }),
+        api.get('/profile'),
       ])
 
         // 1. Parsing Data Reservasi Sewa
@@ -419,6 +426,32 @@ export default function CustomerDashboard({ user, onLogout }) {
         } else {
           // Tidak menggunakan fallback mock armada agar data yang disajikan 100% faktual
           setFleetVehicles([])
+        }
+
+        // 4. Sinkronisasi KYC dari GET /api/profile (TASK-A07)
+        // Terisolasi dalam blok sendiri — kegagalan profil tidak mempengaruhi data dashboard lain.
+        // Jika response tidak valid, default ke 'unverified' (tidak pernah dianggap verified).
+        if (profileRes.status === 'fulfilled') {
+          try {
+            const user = profileRes.value?.data?.user
+            const rawStatus = typeof user?.kyc_status === 'string'
+              ? user.kyc_status.toLowerCase()
+              : ''
+            const normalized =
+              rawStatus === 'verified' ? 'verified' :
+              rawStatus === 'pending'  ? 'pending'  :
+              rawStatus === 'rejected' ? 'rejected' : 'unverified'
+            setKycStatus(normalized)
+            setKycRejectedReason(user?.kyc_rejected_reason ?? '')
+          } catch {
+            // Jika parsing gagal, tetap gunakan 'unverified'
+            setKycStatus('unverified')
+            setKycRejectedReason('')
+          }
+        } else {
+          // Request profil gagal (jaringan, 401, 404, dll) — tetap 'unverified'
+          setKycStatus('unverified')
+          setKycRejectedReason('')
         }
       } catch (err) {
         console.warn('Backend API tidak merespons, memuat data atelier:', err.message)

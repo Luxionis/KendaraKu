@@ -189,7 +189,7 @@ flowchart TD
     end
 
     subgraph Parta["⚙️ Parta (Backend & Database Specialist)"]
-        P1["TASK-02 (BE): Clean /api/vehicles Payload"]:::pending
+        P1["TASK-02 (BE): Clean /api/vehicles Payload"]:::done
         P2["Admin Reject Reason Sync to rentals.notes"]:::done
         P3["Vehicle Seeder & Automated PHPUnit Tests"]:::done
         PA1["TASK-A01 (BE): Migration & User Model KYC"]:::done

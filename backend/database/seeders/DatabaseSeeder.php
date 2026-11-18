@@ -15,8 +15,8 @@ class DatabaseSeeder extends Seeder
 {
     /* seeding database*/
     public function run(): void {
-        /* admin & customer */
-        $admin = User::firstOrCreate(
+        /* admin & customer accounts (dengan ragam status KYC untuk kurasi admin) */
+        $admin = User::updateOrCreate(
             ['email' => 'admin@kendaraku.com'],
             [
                 'name' => 'Administrator Kendaraku',
@@ -24,17 +24,59 @@ class DatabaseSeeder extends Seeder
                 'role' => 'admin',
                 'phone' => '08123456789',
                 'id_card_number' => '5171012345670001',
+                'kyc_status' => 'verified',
+                'kyc_verified_at' => now(),
             ]
         );
 
-        $customer = User::firstOrCreate(
+        // 1. Customer Verified (Penyewa VIP dengan lisensi SIM A & SIM C lengkap)
+        $customer = User::updateOrCreate(
             ['email' => 'customer@kendaraku.com'],
             [
-                'name' => 'Pelanggan Kendaraku',
+                'name' => 'Pelanggan Kendaraku (Verified VIP)',
                 'password' => Hash::make('password123'),
                 'role' => 'customer',
                 'phone' => '08123456788',
                 'id_card_number' => '5171012345670002',
+                'ktp_photo_path' => 'kyc/ktp/sample_ktp_verified.jpg',
+                'kyc_status' => 'verified',
+                'kyc_verified_at' => now(),
+                'kyc_verified_by' => $admin->id,
+                'sim_a_number' => 'SIM-A-928173645012',
+                'sim_a_photo_path' => 'kyc/sim/sample_sim_a.jpg',
+                'sim_c_number' => 'SIM-C-817263549021',
+                'sim_c_photo_path' => 'kyc/sim/sample_sim_c.jpg',
+            ]
+        );
+
+        // 2. Customer Pending KYC (Menunggu kurasi verifikasi KTP oleh admin di konsol)
+        User::updateOrCreate(
+            ['email' => 'pending.user@kendaraku.com'],
+            [
+                'name' => 'I Wayan Raditya (Pending KYC)',
+                'password' => Hash::make('password123'),
+                'role' => 'customer',
+                'phone' => '081987654321',
+                'id_card_number' => '5171021508980003',
+                'ktp_photo_path' => 'kyc/ktp/sample_ktp_pending.jpg',
+                'kyc_status' => 'pending',
+                'kyc_rejected_reason' => null,
+            ]
+        );
+
+        // 3. Customer Rejected KYC (Ditolak kurator admin karena foto KTP tidak jelas)
+        User::updateOrCreate(
+            ['email' => 'rejected.user@kendaraku.com'],
+            [
+                'name' => 'Ni Made Saraswati (Rejected KYC)',
+                'password' => Hash::make('password123'),
+                'role' => 'customer',
+                'phone' => '081345678912',
+                'id_card_number' => '5171032804970004',
+                'ktp_photo_path' => 'kyc/ktp/sample_ktp_rejected.jpg',
+                'kyc_status' => 'rejected',
+                'kyc_rejected_reason' => 'Foto e-KTP buram dan nomor NIK tidak terbaca jelas dengan pencahayaan rendah.',
+                'kyc_verified_by' => $admin->id,
             ]
         );
 

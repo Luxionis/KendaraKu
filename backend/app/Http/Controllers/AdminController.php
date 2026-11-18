@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Rental;
 use App\Models\RentalItem;
 use App\Models\ReturnModel;
+use App\Models\User;
 use App\Models\Vehicle;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -56,6 +57,7 @@ class AdminController extends Controller
         if ($deny = $this->checkAdmin($request)) return $deny;
 
         $pendingPayments = Payment::where('status', 'pending')->count();
+        $pendingMembers = User::where('role', 'customer')->where('kyc_status', 'pending')->count();
         $activeRentals = Rental::where('status', 'active')->count();
         $activeUnits = RentalItem::where('status', 'active')->count();
         $availableVehicles = Vehicle::where('status', 'available')->count();
@@ -67,6 +69,7 @@ class AdminController extends Controller
 
         return response()->json([
             'pending_payments'   => $pendingPayments,
+            'pending_members'    => $pendingMembers,
             'active_rentals'     => $activeRentals,
             'active_units'       => $activeUnits,
             'overdue_units'      => $overdueItems,
@@ -482,6 +485,128 @@ class AdminController extends Controller
 
         return response()->json([
             'message' => "Armada {$vehicle->name} ({$vehicle->license_plate}) berhasil dihapus.",
+        ]);
+    }
+
+    /*
+     * =========================================================================
+     * MODUL KURASI KEANGGOTAAN & VERIFIKASI IDENTITAS KYC (TASK-A03)
+     * =========================================================================
+     */
+
+    /*
+     * Fungsi : getMembers
+     * Tujuan : Mengambil daftar seluruh anggota customer dengan filter status KYC dan pencarian.
+     * Logika : Mengambil user role 'customer', menerapkan filter status kyc (pending/verified/rejected)
+     *          dan pencarian multi-kolom (nama, email, phone, NIK). Mengembalikan data anggota beserta
+     *          ringkasan counter status KYC untuk indikator badge konsol admin.
+     * Endpoint : GET /api/admin/members
+     */
+    public function getMembers(Request $request): JsonResponse
+    {
+        if ($deny = $this->checkAdmin($request)) return $deny;
+
+        $baseQuery = User::where('role', 'customer');
+
+        // Ringkasan counter untuk tab navigasi dan badge notifikasi admin
+        $counts = [
+            'all'      => (clone $baseQuery)->count(),
+            'pending'  => (clone $baseQuery)->where('kyc_status', 'pending')->count(),
+            'verified' => (clone $baseQuery)->where('kyc_status', 'verified')->count(),
+            'rejected' => (clone $baseQuery)->where('kyc_status', 'rejected')->count(),
+        ];
+
+        $query = User::where('role', 'customer')
+            ->with(['kycVerifier:id,name,email'])
+            ->withCount('rentals');
+
+        // Filter berdasarkan status KYC jika ditentukan
+        if ($request->filled('status') && in_array($request->status, ['pending', 'verified', 'rejected'])) {
+            $query->where('kyc_status', $request->status);
+        }
+
+        // Pencarian teks: nama lengkap, email, nomor HP/WhatsApp, atau nomor NIK
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('id_card_number', 'like', "%{$search}%");
+            });
+        }
+
+        // Prioritaskan anggota 'pending' di baris paling atas agar segera ditinjau kurator
+        $members = $query->orderByRaw("
+            CASE 
+                WHEN kyc_status = 'pending' THEN 1 
+                WHEN kyc_status = 'rejected' THEN 2 
+                ELSE 3 
+            END ASC
+        ")->latest('id')->get();
+
+        return response()->json([
+            'counts'  => $counts,
+            'members' => $members,
+        ]);
+    }
+
+    /*
+     * Fungsi : verifyMember
+     * Tujuan : Menyetujui verifikasi identitas e-KTP (KYC) pelanggan.
+     * Logika : Memvalidasi role pengguna adalah customer, mengupdate status KYC menjadi 'verified',
+     *          mencatat timestamp verifikasi dan ID admin verifikator, serta membersihkan rejected reason.
+     * Endpoint : PUT /api/admin/members/{id}/verify
+     */
+    public function verifyMember(Request $request, int $id): JsonResponse
+    {
+        if ($deny = $this->checkAdmin($request)) return $deny;
+
+        $member = User::where('role', 'customer')->findOrFail($id);
+
+        $member->update([
+            'kyc_status'          => 'verified',
+            'kyc_verified_at'     => Carbon::now(),
+            'kyc_verified_by'     => $request->user()->id,
+            'kyc_rejected_reason' => null,
+        ]);
+
+        return response()->json([
+            'message' => "Identitas e-KTP anggota {$member->name} berhasil diverifikasi secara resmi.",
+            'member'  => $member->fresh('kycVerifier'),
+        ]);
+    }
+
+    /*
+     * Fungsi : rejectMember
+     * Tujuan : Menolak verifikasi identitas e-KTP pelanggan dengan menyertakan alasan penolakan.
+     * Logika : Memvalidasi alasan penolakan kurator, mengupdate kyc_status menjadi 'rejected',
+     *          menyimpan alasan penolakan pada kyc_rejected_reason, dan mencatat admin kurator.
+     * Endpoint : PUT /api/admin/members/{id}/reject
+     */
+    public function rejectMember(Request $request, int $id): JsonResponse
+    {
+        if ($deny = $this->checkAdmin($request)) return $deny;
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ], [
+            'reason.required' => 'Alasan penolakan berkas KYC wajib diisi oleh kurator admin.',
+            'reason.max'      => 'Alasan penolakan maksimal 500 karakter.',
+        ]);
+
+        $member = User::where('role', 'customer')->findOrFail($id);
+
+        $member->update([
+            'kyc_status'          => 'rejected',
+            'kyc_rejected_reason' => $validated['reason'],
+            'kyc_verified_at'     => null,
+            'kyc_verified_by'     => $request->user()->id,
+        ]);
+
+        return response()->json([
+            'message' => "Verifikasi identitas anggota {$member->name} telah ditolak dengan catatan kurasi.",
+            'member'  => $member->fresh('kycVerifier'),
         ]);
     }
 }

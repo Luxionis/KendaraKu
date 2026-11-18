@@ -613,10 +613,12 @@ export default function AdminDashboard({ user, onLogout }) {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0C0E]/90 backdrop-blur-xl px-6 py-4">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to="/" className="flex items-center gap-2 text-sm font-extrabold font-display tracking-tight text-[#F5F5F7]">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#D90429] text-white font-black text-xs">
-                KK
-              </span>
+            <Link to="/" className="flex items-center gap-2.5 text-sm font-extrabold font-display tracking-tight text-[#F5F5F7]">
+              <img
+                src="/KendaraKu Logo SVG.svg"
+                alt="KendaraKu Logo"
+                className="h-8 w-8 object-contain transition-transform duration-300 hover:scale-105"
+              />
               <span>KENDARAKU <span className="font-mono text-xs font-semibold text-[#D90429]">ADMIN</span></span>
             </Link>
           </div>

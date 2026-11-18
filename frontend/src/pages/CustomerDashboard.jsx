@@ -39,6 +39,10 @@ import {
   FileText,
   ShieldAlert,
   Clock,
+  ShieldCheck,
+  User,
+  CheckCircle2,
+  CreditCard,
 } from 'lucide-react'
 import api from '../api/axios'
 
@@ -163,7 +167,7 @@ const INITIAL_RESERVATIONS = [
 export default function CustomerDashboard({ user, onLogout }) {
   const navigate = useNavigate()
 
-  // Navigation State: 'dashboard' (Ikhtisar) | 'fleet' (Koleksi Armada) | 'ledger' (Log Reservasi)
+  // Navigation State: 'dashboard' (Ikhtisar) | 'fleet' (Koleksi Armada) | 'ledger' (Log Reservasi) | 'profile' (Profil & Legalitas)
   const [activeNav, setActiveNav] = useState('dashboard')
   // Sesi Pengguna Aktif: Ambil dari prop user atau fallback ke localStorage
   const activeUser = useMemo(() => {
@@ -213,6 +217,39 @@ export default function CustomerDashboard({ user, onLogout }) {
 
   // State Modal Bespoke KYC Verification Gate (TASK-A07 Phase 2)
   const [isKycGateModalOpen, setIsKycGateModalOpen] = useState(false)
+
+  // State Data Profil Lengkap & Lisensi Driver Pelanggan (TASK-A08 Tahap 1)
+  // Disinkronisasi dari GET /api/profile → response.data.user
+  const [profileData, setProfileData] = useState(null)
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true)
+
+  // Memoized Display Profile: Memprioritaskan data lengkap dari GET /api/profile, dengan fallback ke activeUser
+  const displayProfile = useMemo(() => {
+    return {
+      name: profileData?.name || activeUser?.name || 'Customer VIP',
+      email: profileData?.email || activeUser?.email || '',
+      phone: profileData?.phone || activeUser?.phone || '',
+      id_card_number: profileData?.id_card_number || activeUser?.id_card_number || '',
+      role: profileData?.role || activeUser?.role || 'customer',
+      kyc_status: kycStatus,
+      kyc_rejected_reason: kycRejectedReason,
+      kyc_verified_at: profileData?.kyc_verified_at || null,
+      ktp_photo_url: profileData?.ktp_photo_url || activeUser?.ktp_photo_url || null,
+      sim_a_number: profileData?.sim_a_number || activeUser?.sim_a_number || null,
+      sim_a_photo_url: profileData?.sim_a_photo_url || activeUser?.sim_a_photo_url || null,
+      sim_c_number: profileData?.sim_c_number || activeUser?.sim_c_number || null,
+      sim_c_photo_url: profileData?.sim_c_photo_url || activeUser?.sim_c_photo_url || null,
+      clearance: profileData?.clearance || {
+        has_ktp: Boolean(profileData?.ktp_photo_url || activeUser?.ktp_photo_url),
+        has_sim_a: Boolean(profileData?.sim_a_photo_url || activeUser?.sim_a_photo_url),
+        has_sim_c: Boolean(profileData?.sim_c_photo_url || activeUser?.sim_c_photo_url),
+        can_rent_car: kycStatus === 'verified' && Boolean(profileData?.sim_a_photo_url || activeUser?.sim_a_photo_url),
+        can_rent_motorcycle: kycStatus === 'verified' && Boolean(profileData?.sim_c_photo_url || activeUser?.sim_c_photo_url),
+        can_rent_with_chauffeur: kycStatus === 'verified',
+        is_profile_complete: kycStatus === 'verified' && Boolean(profileData?.sim_a_photo_url || profileData?.sim_c_photo_url),
+      },
+    }
+  }, [profileData, activeUser, kycStatus, kycRejectedReason])
 
   // Kalender Dinamis
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().getMonth())
@@ -433,21 +470,24 @@ export default function CustomerDashboard({ user, onLogout }) {
           setFleetVehicles([])
         }
 
-        // 4. Sinkronisasi KYC dari GET /api/profile (TASK-A07)
+        // 4. Sinkronisasi Profil & KYC dari GET /api/profile (TASK-A07 & TASK-A08)
         // Terisolasi dalam blok sendiri — kegagalan profil tidak mempengaruhi data dashboard lain.
         // Jika response tidak valid, default ke 'unverified' (tidak pernah dianggap verified).
         if (profileRes.status === 'fulfilled') {
           try {
-            const user = profileRes.value?.data?.user
-            const rawStatus = typeof user?.kyc_status === 'string'
-              ? user.kyc_status.toLowerCase()
-              : ''
-            const normalized =
-              rawStatus === 'verified' ? 'verified' :
-              rawStatus === 'pending'  ? 'pending'  :
-              rawStatus === 'rejected' ? 'rejected' : 'unverified'
-            setKycStatus(normalized)
-            setKycRejectedReason(user?.kyc_rejected_reason ?? '')
+            const userData = profileRes.value?.data?.user
+            if (userData) {
+              setProfileData(userData)
+              const rawStatus = typeof userData.kyc_status === 'string'
+                ? userData.kyc_status.toLowerCase()
+                : ''
+              const normalized =
+                rawStatus === 'verified' ? 'verified' :
+                rawStatus === 'pending'  ? 'pending'  :
+                rawStatus === 'rejected' ? 'rejected' : 'unverified'
+              setKycStatus(normalized)
+              setKycRejectedReason(userData.kyc_rejected_reason ?? '')
+            }
           } catch {
             // Jika parsing gagal, tetap gunakan 'unverified'
             setKycStatus('unverified')
@@ -458,6 +498,7 @@ export default function CustomerDashboard({ user, onLogout }) {
           setKycStatus('unverified')
           setKycRejectedReason('')
         }
+        setIsLoadingProfile(false)
       } catch (err) {
         console.warn('Backend API tidak merespons, memuat data atelier:', err.message)
         setIsBackendConnected(false)
@@ -534,15 +575,16 @@ export default function CustomerDashboard({ user, onLogout }) {
     setTimeout(() => setToastMessage(''), 3000)
   }
 
-  // Handler Navigasi/Feedback Modal Gate KYC ke Modul Profil Pelanggan (TASK-A07 Phase 2 - Revisi Terbatas)
-  // Karena modul Profil Saya & Dokumen Legalitas merupakan lingkup TASK-A08 yang belum diimplementasikan,
-  // handler ini tidak mengarahkan ke activeNav 'profile', melainkan menutup modal ke dashboard dan
-  // menampilkan feedback transparan bahwa modul verifikasi profil sedang disiapkan.
+  /* Handler Navigasi Modal Gate KYC ke Modul Profil Pelanggan (TASK-A08 Tahap 1)
+   * Fungsi: Mengalihkan tampilan dashboard langsung ke tab Profil Saya & Dokumen Legalitas.
+   * Tujuan: Memfasilitasi pengguna yang belum terverifikasi untuk melengkapi berkas e-KTP dan lisensi driver.
+   * Logika: Menutup dialog KYC Gate, mengubah activeNav ke 'profile', dan menggulirkan viewport ke paling atas.
+   */
   const handleNavigateToProfile = () => {
     setIsKycGateModalOpen(false)
-    setActiveNav('dashboard')
+    setActiveNav('profile')
     window.scrollTo({ top: 0, behavior: 'smooth' })
-    showToast('Modul Profil & Verifikasi Dokumen sedang disiapkan (TASK-A08). Silakan hubungi concierge.')
+    showToast('Profil Saya & Dokumen Legalitas')
   }
 
   // Handler Tutup Modal Gate KYC & Kembali ke Ikhtisar Dashboard (TASK-A07 Phase 2)
@@ -1178,6 +1220,28 @@ export default function CustomerDashboard({ user, onLogout }) {
               <span className="absolute -left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-white shadow-[0_0_6px_white]" />
             )}
           </button>
+
+          {/* Item 4: Toggle-able Profile & Legalities Button (TASK-A08 Tahap 1) */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveNav(activeNav === 'profile' ? 'dashboard' : 'profile')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+              showToast(activeNav === 'profile' ? 'Ikhtisar Dashboard' : 'Profil Saya & Dokumen Legalitas')
+            }}
+            title="Profil Saya & Dokumen Legalitas"
+            aria-label="Profil Saya & Dokumen Legalitas"
+            className={`relative p-3 rounded-xl transition-all duration-200 ease-out group ${
+              activeNav === 'profile'
+                ? 'bg-[#D90429] text-white shadow-[0_0_14px_rgba(217,4,41,0.5)]'
+                : 'text-[#9DA1AD] hover:text-[#F5F5F7] hover:bg-white/[0.04]'
+            }`}
+          >
+            <ShieldCheck size={19} className="stroke-[1.8]" />
+            {activeNav === 'profile' && (
+              <span className="absolute -left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-white shadow-[0_0_6px_white]" />
+            )}
+          </button>
         </nav>
 
         {/* Bottom: Return to Homepage & User Avatar */}
@@ -1225,6 +1289,22 @@ export default function CustomerDashboard({ user, onLogout }) {
                 <span className="text-[11px] font-mono text-[#F5F5F7] font-semibold truncate">
                   {user?.name || 'Customer'}
                 </span>
+
+                {/* Tautan Navigasi Cepat ke Profil (TASK-A08 Tahap 1) */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setIsUserMenuOpen(false)
+                    setActiveNav('profile')
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                    showToast('Profil Saya & Dokumen Legalitas')
+                  }}
+                  className="mt-2.5 pt-2 border-t border-white/[0.08] flex items-center gap-2 text-[11px] font-mono text-[#9DA1AD] hover:text-[#F5F5F7] transition-colors cursor-pointer text-left"
+                >
+                  <ShieldCheck size={13} className="text-[#D90429]" />
+                  <span>Profil & Legalitas</span>
+                </button>
                 
                 {onLogout && (
                   <button
@@ -1234,7 +1314,7 @@ export default function CustomerDashboard({ user, onLogout }) {
                       setIsUserMenuOpen(false)
                       onLogout()
                     }}
-                    className="mt-2.5 pt-2 border-t border-white/[0.08] flex items-center gap-2 text-[11px] font-mono text-[#D90429] hover:text-[#ff3b56] transition-colors cursor-pointer group/btn"
+                    className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-2 text-[11px] font-mono text-[#D90429] hover:text-[#ff3b56] transition-colors cursor-pointer group/btn"
                   >
                     <LogOut size={13} className="transition-transform group-hover/btn:-translate-x-0.5" />
                     <span>Akhiri Sesi</span>
@@ -1267,6 +1347,8 @@ export default function CustomerDashboard({ user, onLogout }) {
                   ? 'Cari nama model, brand, atau kategori armada...'
                   : activeNav === 'ledger'
                   ? 'Cari nomor booking KK-..., plat nomor, atau status...'
+                  : activeNav === 'profile'
+                  ? 'Dossier Profil Saya & Dokumen Legalitas Atelier...'
                   : 'Cari nomor booking KK-..., plat DK, atau unit armada...'
               }
               className="w-full h-10 pl-9 pr-20 bg-[#141416] border border-white/[0.08] focus:border-[#D90429]/50 focus:ring-1 focus:ring-[#D90429]/40 rounded-xl text-xs text-[#F5F5F7] placeholder-[#636773] font-sans transition-all outline-none"
@@ -1672,6 +1754,412 @@ export default function CustomerDashboard({ user, onLogout }) {
                   >
                     Tambah Sewa Armada Baru &rarr;
                   </button>
+                </div>
+              </div>
+            </section>
+          ) : activeNav === 'profile' ? (
+            /* =============================================================== */
+            /* VIEW 4: PROFIL SAYA & DOKUMEN LEGALITAS (TASK-A08 Tahap 1)      */
+            /* =============================================================== */
+            <section
+              id="profil-legalitas"
+              aria-label="Profil Saya dan Dokumen Legalitas"
+              className="space-y-8 animate-fade-in"
+            >
+              {/* Header Banner */}
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-white/[0.08]">
+                <div>
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-[#D90429] bg-[#D90429]/10 px-2 py-0.5 rounded border border-[#D90429]/20">
+                      Zero-Trust Identity Dossier
+                    </span>
+                    <span className="text-white/20">•</span>
+                    <span className="text-[11px] font-mono text-[#9DA1AD] flex items-center gap-1.5">
+                      {isLoadingProfile && <Loader2 size={12} className="animate-spin text-[#D90429]" />}
+                      Bali Atelier Member Profile
+                    </span>
+                  </div>
+                  <h1 className="text-3xl sm:text-4xl font-bold font-display text-[#F5F5F7] tracking-tight">
+                    Profil Saya & Legalitas
+                  </h1>
+                  <p className="text-xs text-[#9DA1AD] mt-1 font-sans">
+                    Kelola identitas personal, tinjau dossier e-KTP resmi, dan status kelayakan lisensi berkendara (Clearance Matrix).
+                  </p>
+                </div>
+
+                {/* Back to Overview Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveNav('dashboard')
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                    showToast('Ikhtisar Dashboard')
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-mono text-[#9DA1AD] hover:text-[#F5F5F7] transition cursor-pointer self-start sm:self-auto"
+                >
+                  <ArrowRight size={14} className="rotate-180" />
+                  <span>Kembali ke Ikhtisar</span>
+                </button>
+              </div>
+
+              {/* Bento Grid: 3 Main Sections */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* ------------------------------------------------------------- */}
+                {/* KELOMPOK 1: KREDENSIAL AKUN & KONTAK (4 Cols)                */}
+                {/* ------------------------------------------------------------- */}
+                <div className="lg:col-span-4 space-y-6">
+                  <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-8 w-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#F5F5F7]">
+                            <User size={16} />
+                          </div>
+                          <div>
+                            <h2 className="text-sm font-bold text-[#F5F5F7] font-display">
+                              Kredensial Akun
+                            </h2>
+                            <span className="text-[10px] font-mono text-[#9DA1AD] block">
+                              Informasi Kontak Resmi
+                            </span>
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider uppercase bg-[#D90429]/10 text-[#D90429] border border-[#D90429]/20">
+                          {displayProfile.role || 'Customer'}
+                        </span>
+                      </div>
+
+                      {/* Detail Fields */}
+                      <div className="space-y-3 font-sans text-xs">
+                        <div>
+                          <span className="text-[10.5px] font-mono text-[#9DA1AD] block">Nama Lengkap</span>
+                          <span className="text-sm font-medium text-[#F5F5F7] block mt-0.5">
+                            {displayProfile.name || '—'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10.5px] font-mono text-[#9DA1AD] block">Alamat Email</span>
+                          <span className="text-sm font-mono text-[#F5F5F7] block mt-0.5">
+                            {displayProfile.email || '—'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10.5px] font-mono text-[#9DA1AD] block">Telepon / WhatsApp</span>
+                          <span className="text-sm font-mono text-[#F5F5F7] block mt-0.5">
+                            {displayProfile.phone || '—'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Phase 2 Hint Box */}
+                    <div className="mt-6 pt-4 border-t border-white/[0.08] bg-[#0B0C0E]/50 -mx-6 -mb-6 p-4 rounded-b-2xl">
+                      <span className="text-[10px] font-mono text-[#9DA1AD] flex items-center gap-1.5">
+                        <Lock size={12} className="text-[#D90429] shrink-0" />
+                        Formulir ganti password & edit kontak disiapkan pada Tahap 2.
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Rental Clearance Matrix Card */}
+                  <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 space-y-4">
+                    <div className="flex items-center gap-2.5 pb-3 border-b border-white/[0.08]">
+                      <div className="h-8 w-8 rounded-lg bg-[#D90429]/10 border border-[#D90429]/20 flex items-center justify-center text-[#D90429]">
+                        <ShieldCheck size={16} />
+                      </div>
+                      <div>
+                        <h2 className="text-sm font-bold text-[#F5F5F7] font-display">
+                          Status Izin Sewa (Clearance)
+                        </h2>
+                        <span className="text-[10px] font-mono text-[#9DA1AD] block">
+                          Matriks Otorisasi Atelier
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {/* Car Clearance */}
+                      <div className="p-3 rounded-xl bg-[#0B0C0E] border border-white/[0.06] flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <CarFront size={15} className="text-[#9DA1AD]" />
+                          <span className="text-xs font-mono text-[#F5F5F7]">Sewa Mobil (Self-Drive)</span>
+                        </div>
+                        {displayProfile.clearance?.can_rent_car ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            <CheckCircle2 size={11} /> Diizinkan
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/[0.04] text-[#9DA1AD] border border-white/10">
+                            <Lock size={10} /> Butuh SIM A
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Motorcycle Clearance */}
+                      <div className="p-3 rounded-xl bg-[#0B0C0E] border border-white/[0.06] flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-mono text-[#9DA1AD]">🛵</span>
+                          <span className="text-xs font-mono text-[#F5F5F7]">Sewa Motor (Self-Drive)</span>
+                        </div>
+                        {displayProfile.clearance?.can_rent_motorcycle ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            <CheckCircle2 size={11} /> Diizinkan
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/[0.04] text-[#9DA1AD] border border-white/10">
+                            <Lock size={10} /> Butuh SIM C
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Chauffeur Clearance */}
+                      <div className="p-3 rounded-xl bg-[#0B0C0E] border border-white/[0.06] flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <User size={15} className="text-[#9DA1AD]" />
+                          <span className="text-xs font-mono text-[#F5F5F7]">Layanan Chauffeur</span>
+                        </div>
+                        {displayProfile.clearance?.can_rent_with_chauffeur ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            <CheckCircle2 size={11} /> Diizinkan
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/[0.04] text-[#9DA1AD] border border-white/10">
+                            <Lock size={10} /> Butuh e-KTP
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ------------------------------------------------------------- */}
+                {/* KELOMPOK 2: DOSSIER E-KTP UTAMA (4 Cols)                      */}
+                {/* ------------------------------------------------------------- */}
+                <div className="lg:col-span-4 space-y-6">
+                  <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-8 w-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#F5F5F7]">
+                            <FileText size={16} />
+                          </div>
+                          <div>
+                            <h2 className="text-sm font-bold text-[#F5F5F7] font-display">
+                              Dossier e-KTP
+                            </h2>
+                            <span className="text-[10px] font-mono text-[#9DA1AD] block">
+                              Verifikasi Identitas Resmi
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Multi-sensory Status Badge */}
+                        {kycStatus === 'verified' ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 uppercase">
+                            <Lock size={11} /> TERVERIFIKASI
+                          </span>
+                        ) : kycStatus === 'pending' ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase">
+                            <Clock size={11} className="animate-pulse" /> MENUNGGU
+                          </span>
+                        ) : kycStatus === 'rejected' ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider bg-red-500/10 text-[#D90429] border border-red-500/30 uppercase">
+                            <AlertTriangle size={11} /> DITOLAK
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider bg-white/[0.06] text-[#9DA1AD] border border-white/10 uppercase">
+                            <ShieldAlert size={11} /> BELUM ADA
+                          </span>
+                        )}
+                      </div>
+
+                      {/* NIK Field */}
+                      <div>
+                        <span className="text-[10.5px] font-mono text-[#9DA1AD] block">Nomor Induk Kependudukan (NIK)</span>
+                        <span className="text-sm font-mono font-semibold text-[#F5F5F7] tracking-wider block mt-0.5">
+                          {displayProfile.id_card_number
+                            ? displayProfile.id_card_number
+                            : 'Belum terdaftar'}
+                        </span>
+                      </div>
+
+                      {/* Photo Preview Container (aspect ratio to prevent CLS) */}
+                      <div className="space-y-1.5">
+                        <span className="text-[10.5px] font-mono text-[#9DA1AD] block">Foto Fisik e-KTP</span>
+                        <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0C0E] relative flex items-center justify-center group/ktp">
+                          {displayProfile.ktp_photo_url ? (
+                            <>
+                              <img
+                                src={displayProfile.ktp_photo_url}
+                                alt="Berkas Fisik e-KTP"
+                                loading="lazy"
+                                className="w-full h-full object-cover filter brightness-95 transition group-hover/ktp:scale-105"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60" />
+                              <a
+                                href={displayProfile.ktp_photo_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="absolute bottom-2.5 right-2.5 p-1.5 rounded-lg bg-black/60 text-white backdrop-blur-md border border-white/20 text-[10px] font-mono flex items-center gap-1 opacity-0 group-hover/ktp:opacity-100 transition"
+                              >
+                                <ExternalLink size={12} /> Buka Berkas
+                              </a>
+                            </>
+                          ) : (
+                            <div className="text-center p-4">
+                              <FileText size={28} className="text-[#9DA1AD] mx-auto mb-2 opacity-40" />
+                              <span className="text-[11px] font-mono text-[#9DA1AD] block">
+                                Belum ada berkas e-KTP terunggah
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Rejection / Verified Notice */}
+                      {kycStatus === 'verified' && (
+                        <div className="p-3 rounded-xl bg-emerald-500/[0.06] border border-emerald-500/20 text-[11px] font-sans text-emerald-300 flex items-start gap-2">
+                          <Lock size={14} className="text-emerald-400 shrink-0 mt-0.5" />
+                          <span>Data KTP telah disetujui kurator dan dilindungi secara hukum (Immutable).</span>
+                        </div>
+                      )}
+                      {kycStatus === 'rejected' && (
+                        <div className="p-3 rounded-xl bg-red-500/[0.06] border border-red-500/20 text-[11px] font-mono text-red-300 space-y-1">
+                          <span className="font-bold uppercase tracking-wider block text-red-400 text-[10px]">
+                            Catatan Kurator:
+                          </span>
+                          <p className="leading-relaxed">
+                            {displayProfile.kyc_rejected_reason || 'Foto e-KTP tidak memenuhi standar kurasi atelier.'}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Phase 2 Hint Box */}
+                    <div className="mt-6 pt-4 border-t border-white/[0.08] bg-[#0B0C0E]/50 -mx-6 -mb-6 p-4 rounded-b-2xl">
+                      <span className="text-[10px] font-mono text-[#9DA1AD] flex items-center gap-1.5">
+                        <Upload size={12} className="text-[#D90429] shrink-0" />
+                        Formulir unggah ulang e-KTP (.jpg/.jpeg) disiapkan pada Tahap 2.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ------------------------------------------------------------- */}
+                {/* KELOMPOK 3: LISENSI DRIVER (SIM A & C) (4 Cols)               */}
+                {/* ------------------------------------------------------------- */}
+                <div className="lg:col-span-4 space-y-6">
+                  {/* SIM A Card */}
+                  <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-8 w-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#F5F5F7]">
+                          <CreditCard size={16} />
+                        </div>
+                        <div>
+                          <h2 className="text-sm font-bold text-[#F5F5F7] font-display">
+                            Lisensi SIM A (Mobil)
+                          </h2>
+                          <span className="text-[10px] font-mono text-[#9DA1AD] block">
+                            Supercar & Executive Sedan
+                          </span>
+                        </div>
+                      </div>
+                      {displayProfile.sim_a_photo_url ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                          <CheckCircle2 size={11} /> TERDAFTAR
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/[0.06] text-[#9DA1AD] border border-white/10">
+                          BELUM ADA
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <span className="text-[10.5px] font-mono text-[#9DA1AD] block">Nomor SIM A</span>
+                      <span className="text-sm font-mono font-semibold text-[#F5F5F7] block mt-0.5">
+                        {displayProfile.sim_a_number || 'Belum terdaftar'}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="text-[10.5px] font-mono text-[#9DA1AD] block">Berkas Fisik SIM A</span>
+                      <div className="h-28 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0C0E] relative flex items-center justify-center">
+                        {displayProfile.sim_a_photo_url ? (
+                          <img
+                            src={displayProfile.sim_a_photo_url}
+                            alt="Berkas SIM A"
+                            loading="lazy"
+                            className="w-full h-full object-cover filter brightness-95"
+                          />
+                        ) : (
+                          <div className="text-center p-3">
+                            <CreditCard size={22} className="text-[#9DA1AD] mx-auto mb-1 opacity-40" />
+                            <span className="text-[10.5px] font-mono text-[#9DA1AD] block">
+                              Belum melampirkan berkas SIM A
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SIM C Card */}
+                  <div className="bg-[#141416] border border-white/[0.08] rounded-2xl p-6 space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-8 w-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#F5F5F7]">
+                          <CreditCard size={16} />
+                        </div>
+                        <div>
+                          <h2 className="text-sm font-bold text-[#F5F5F7] font-display">
+                            Lisensi SIM C (Motor)
+                          </h2>
+                          <span className="text-[10px] font-mono text-[#9DA1AD] block">
+                            Maxi Scooter & Moge
+                          </span>
+                        </div>
+                      </div>
+                      {displayProfile.sim_c_photo_url ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                          <CheckCircle2 size={11} /> TERDAFTAR
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/[0.06] text-[#9DA1AD] border border-white/10">
+                          BELUM ADA
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <span className="text-[10.5px] font-mono text-[#9DA1AD] block">Nomor SIM C</span>
+                      <span className="text-sm font-mono font-semibold text-[#F5F5F7] block mt-0.5">
+                        {displayProfile.sim_c_number || 'Belum terdaftar'}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="text-[10.5px] font-mono text-[#9DA1AD] block">Berkas Fisik SIM C</span>
+                      <div className="h-28 w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0C0E] relative flex items-center justify-center">
+                        {displayProfile.sim_c_photo_url ? (
+                          <img
+                            src={displayProfile.sim_c_photo_url}
+                            alt="Berkas SIM C"
+                            loading="lazy"
+                            className="w-full h-full object-cover filter brightness-95"
+                          />
+                        ) : (
+                          <div className="text-center p-3">
+                            <CreditCard size={22} className="text-[#9DA1AD] mx-auto mb-1 opacity-40" />
+                            <span className="text-[10.5px] font-mono text-[#9DA1AD] block">
+                              Belum melampirkan berkas SIM C
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
@@ -3027,10 +3515,10 @@ export default function CustomerDashboard({ user, onLogout }) {
                     <button
                       type="button"
                       onClick={handleNavigateToProfile}
-                      title="Modul Profil & Verifikasi Dokumen sedang disiapkan (TASK-A08)"
+                      title="Buka Seksi Profil Saya & Dokumen Legalitas"
                       className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-6 rounded-xl bg-[#D90429] hover:bg-[#b00320] text-xs font-mono font-bold text-white shadow-[0_0_16px_rgba(217,4,41,0.35)] transition cursor-pointer text-center"
                     >
-                      <span>Ke Profil (Segera Hadir)</span>
+                      <span>Ke Profil</span>
                       <ArrowRight size={14} />
                     </button>
                   </>

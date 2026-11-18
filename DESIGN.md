@@ -1,41 +1,88 @@
 # DESIGN SYSTEM SPECIFICATION: KENDARAKU
 **Document:** DESIGN.md  
-**Version:** 3.0.0 (High-End Automotive Atelier, 3D Kinetic Carousel & Gated Transactional System)  
-**Target:** Frontend React (React 19 + Tailwind CSS v4 + React Router DOM + Laravel REST API)  
-**Status:** Active Production Design System Specification  
+**Version:** 4.0.0 (Living Adaptive Foundation — High-End Automotive Atelier, Enterprise Consoles & Multi-Page Transactional System)  
+**Target:** Frontend React (React 19 + Tailwind CSS v4 + React Router DOM + Lucide Icons + Laravel REST API)  
+**Status:** Active Production Design System & Foundation Guide  
+**Governance Alignment:** [AGENTS.md](./AGENTS.md) (Kluster 1: `ponytail`, `superpowers`; Kluster 4: `impeccable`, `ui-ux-pro-max`, `a11y-standards`, `i18n-locale`)
 
 ---
 
-## 1. DESIGN PHILOSOPHY & ART DIRECTION
+## 🏛️ 1. ADAPTIVE DESIGN FOUNDATION & ART DIRECTION
 
 KendaraKu dibangun dengan filosofi visual **Dark Luxury Minimalism** dipadukan dengan **Kinetic Automotive Atelier (Bali Atelier)**. Desain ini dirancang khusus untuk memproyeksikan wibawa, presisi mekanis berstandar pabrikan (OEM/APM), dan kenyamanan eksklusif di Pulau Dewata.
 
-* **Unified Deep Obsidian Continuity (Anti-Slop Dark Mode):**  
-  Seluruh kanvas utama menggunakan latar *deep obsidian* (`#0B0C0E`) dengan transisi halus ke *deepest atelier black* (`#07080A`) pada area footer. Bagian showcase armada tidak lagi menggunakan blok warna merah pekat yang menyilaukan, melainkan panggung gelap sinematik beraksen *crimson radial ambient depth* (`rgba(217, 4, 41, 0.14)`) dan watermark arsitektural masif `"KENDARAKU BESPOKE"`.
-* **Intentional Breathing Space & Anti-Card Syndrome:**  
-  Menolak keras tumpukan kotak di dalam kotak (*claustrophobic card-in-card syndrome*). Pemisahan zona konten mengandalkan proporsi *whitespace* yang lapang, sekat partisi *hairline borders* (`border-white/[0.08]` hingga `border-white/[0.12]`), serta kontras tipografi berbobot tinggi.
-* **Cockpit Telemetry & Industrial Accents:**  
-  Detail visual mengadopsi instrumen kokpit balap: indikator telemetri monospaced (`font-telemetry`), metrik HUD digital, pembatas pelat nomor resmi (`DK`), chip performa teknis (HP, 0-100 km/h, Top Speed), dan material kaca tembus pandang (*sculpted dark glassmorphism* `backdrop-blur-2xl`).
-* **Surface Mode Awareness (Impeccable UI Framework):**
-  * **Mode Persuade (Landing & Editorial Showcase):** Tipografi headline masif, panggung 3D Revolving Overslide Carousel dengan kedalaman perspektif, dan narasi editorial gaya hidup mewah.
-  * **Mode Operate (Katalog, Drawer Keranjang, Modal Inspeksi & Checkout):** Tata letak densitas tinggi, efisien, kontrol formulir tanggal native yang presisi, kalkulasi instan, dan alur konfirmasi transaksi tanpa distraksi.
-* **Gated Booking Flow with Intent Preservation:**  
-  Sistem transaksi komersial terlindungi dengan aturan ketat: pemesanan dan checkout unit hanya dapat dilakukan oleh pengguna yang telah terautentikasi (`user.isLoggedIn`). Jika pengguna belum login, sistem secara cerdas mengalihkan ke `/register` atau `/login` dengan membawa payload unit yang diinginkan (`pendingVehicle`), sehingga reservasi otomatis berlanjut begitu akun terverifikasi.
+### 1.1 Fondasi Adaptif & Kebebasan Eksplorasi Kreatif (*Living Foundation Principle*)
+Sistem desain ini dirancang sebagai **fondasi yang kokoh sekaligus adaptif (*living adaptive foundation*)**, bukan kurungan kaku yang membatasi inovasi.  
+* **Kebebasan Eksplorasi Fitur Baru:** Pengembang dan desainer memiliki kebebasan penuh untuk mengeksplorasi tata letak baru (*bespoke views*), pola interaksi mikro yang segar, dan komponen kreatif saat membangun fitur baru di masa depan.
+* **Ritme Desain yang Tetap Terjaga:** Seluruh eksplorasi kreatif wajib berakar dan selaras dengan ritme desain dasar KendaraKu:
+  1. Kontinuitas kanvas *deep obsidian* (`#0B0C0E` base, `#141416` surface, `#07080A` depth).
+  2. Aksen *brand racing crimson* (`#D90429` / `#B00320`).
+  3. Hierarki tipografi terkurasi (*Syne* + *Space Grotesk* + *Plus Jakarta Sans* + *Instrument Serif*).
+  4. Sekat partisi *hairline borders* (`border-white/[0.08]` hingga `border-white/[0.12]`) dan penolakan terhadap penumpukan kotak (*anti-card-in-card syndrome*).
+  5. Kepatuhan mutlak terhadap aturan tata kelola di [`AGENTS.md`](./AGENTS.md) (`impeccable` & `ponytail`): tanpa *AI slop*, tanpa gradien ungu generik, kontras tinggi WCAG AA, dan nol ketergantungan library UI eksternal yang membengkakkan bundle.
+
+### 1.2 Surface Mode Awareness (Impeccable UI Framework)
+Antarmuka KendaraKu secara cerdas membedakan dua mode permukaan visual:
+* **Mode Persuade (Landing Page, Editorial Showcase, Hero, Services):**  
+  Menonjolkan tipografi headline raksasa, panggung 3D Revolving Overslide Carousel dengan kedalaman perspektif, ambient radial glow sinematik, dan narasi editorial gaya hidup mewah.
+* **Mode Operate (Katalog, Dashboard Pelanggan, Konsol Admin, Formulir Auth, Drawer Keranjang, Modal Inspeksi):**  
+  Mengedepankan densitas data yang tinggi, efisiensi navigasi, kontrol formulir yang presisi, kontrol kalender native, kalkulasi harga instan, dan alur konfirmasi transaksi tanpa distraksi.
+
+### 1.3 Unified Deep Obsidian Continuity & Anti-Card Syndrome
+* **Latar Gelap Murni (Zero Muddy Grays):** Seluruh kanvas utama menggunakan latar *deep obsidian* (`#0B0C0E`), dengan transisi halus ke `#141416` pada kartu operasional dan `#07080A` pada area footer.
+* **Intentional Breathing Space:** Menolak keras sindrom tumpukan kotak di dalam kotak (*claustrophobic card-inside-card syndrome*). Pemisahan zona konten mengandalkan proporsi *whitespace* yang lapang, sekat partisi *hairline borders*, dan kontras tipografi berbobot tinggi.
+
+### 1.4 Cockpit Telemetry & Industrial Accents
+Detail visual mengadopsi instrumen kokpit balap: indikator telemetri monospaced (`font-telemetry`), metrik HUD digital, pembatas pelat nomor resmi (`DK`), chip performa teknis (HP, 0-100 km/h, Top Speed), dan material kaca tembus pandang (*sculpted dark glassmorphism* `backdrop-blur-2xl`).
+
+### 1.5 Gated Booking Flow with Intent Preservation
+Sistem transaksi komersial terlindungi dengan aturan ketat: pemesanan dan checkout unit hanya dapat dilakukan oleh pengguna yang telah terautentikasi (`user.isLoggedIn`). Jika pengguna belum login, sistem secara cerdas mengalihkan ke `/register` atau `/login` dengan membawa payload unit yang diinginkan (`pendingVehicle`), sehingga reservasi otomatis berlanjut begitu akun terverifikasi.
 
 ---
 
-## 2. COLOR PALETTE & DESIGN TOKENS
+## 💎 2. BRAND IDENTITY & UNIFIED VECTOR LOGO
 
-Semua warna dirancang dengan ketat untuk memenuhi dan melampaui rasio kontras **WCAG AA (minimum 4.5:1 untuk teks normal)** pada latar gelap.
+Identitas visual KendaraKu distandardkan menggunakan aset vektor resmi yang tersimpan di direktori publik:
+**`/KendaraKu Logo SVG.svg`** (`frontend/public/KendaraKu Logo SVG.svg`).
 
-### 2.1 Core Tokens
-| Token Name | Hex Code | Tailwind Utility | Karakter & Penggunaan |
+```
+[ EMBLEM VEKTOR RESMI ]  +  [ KENDARA<span text-[#D90429]>KU</span> ]
+(/KendaraKu Logo SVG.svg)     [ BALI ATELIER (Space Grotesk 8.5px)  ]
+```
+
+### 2.1 Spesifikasi Teknis Logo
+* **Aset Sumber:** File SVG vektor murni dengan *aspect ratio* bujur sangkar presisi (`viewBox="0 0 3061.5 3061.5"`).
+* **Rendering Rule:** Wajib menggunakan elemen native `<img>` dengan `object-contain` untuk memastikan proporsi lambang tidak terdistorsi:
+  ```jsx
+  <img
+    src="/KendaraKu Logo SVG.svg"
+    alt="KendaraKu Logo"
+    className="h-8 w-8 object-contain transition-transform duration-300 group-hover:scale-105"
+  />
+  ```
+* **Skala Ukuran Standar Antar-Halaman:**
+  * `h-7 w-auto` (28px): Sidebar Navigasi Kiri pada Portal Pelanggan (`CustomerDashboard.jsx`).
+  * `h-8 w-8` (32px): Floating Navbar (`App.jsx`), Header Konsol Admin (`AdminDashboard.jsx`), Top Atelier Header pada Halaman Masuk (`LoginPage.jsx`) dan Halaman Registrasi (`RegisterPage.jsx`).
+  * `h-9 w-9` (36px): Footer Utama Brand & Provenance (`App.jsx`).
+* **Favicon Browser Tab:** Terhubung langsung pada `<link rel="icon" type="image/svg+xml" href="/KendaraKu Logo SVG.svg" />` di `frontend/index.html`.
+* **Typographic Lockup:** Dipadukan dengan tipografi display:
+  * Teks Utama: `font-display font-black tracking-tight text-[#F5F5F7]` dengan aksen merah `"KENDARA"<span className="text-[#D90429]">"KU"</span>`.
+  * Micro-Tracking: `font-mono text-[8.5px] tracking-[0.25em] text-[#9DA1AD] uppercase` bertuliskan `"BALI ATELIER"`.
+
+---
+
+## 🎨 3. COLOR PALETTE & DESIGN TOKENS
+
+Semua warna dirancang untuk memenuhi dan melampaui rasio kontras **WCAG AA (minimum 4.5:1 untuk teks normal dan 3:1 untuk teks besar/elemen UI)** pada latar gelap.
+
+### 3.1 Core Surface Tokens
+| Token Name | Hex Code / RGBA | Tailwind Utility Class | Karakter & Penggunaan |
 | :--- | :--- | :--- | :--- |
-| `surface-canvas` | `#0B0C0E` | `bg-[#0B0C0E]` | Latar belakang global kanvas utama, hero, dan dark sections |
-| `surface-card` | `#141416` | `bg-[#141416]` | Permukaan kartu armada, modal inspeksi teknis, dan drawer keranjang |
+| `surface-canvas` | `#0B0C0E` | `bg-[#0B0C0E]` | Latar belakang global kanvas utama, hero, dashboard, dan halaman login/register |
+| `surface-card` | `#141416` | `bg-[#141416]` | Permukaan kartu armada, modal inspeksi, drawer keranjang, dan panel operasional admin |
 | `surface-footer` | `#07080A` | `bg-[#07080A]` | Latar terdalam penutup halaman pada footer atelier |
 | `surface-glass` | `rgba(11, 12, 14, 0.65)` | `bg-[#0B0C0E]/65 backdrop-blur-2xl` | Floating capsule navbar, filter dock, dan overlay status |
-| `surface-subtle` | `#1C1D21` | `bg-[#1C1D21]` | Hover states, pill badges, input borders, dan chip telemetri mini |
+| `surface-subtle` | `#1C1D21` | `bg-[#1C1D21]` | Hover states, pill badges, input borders, scrollbar thumb, dan chip telemetri mini |
 | `brand-racing-red`| `#D90429` | `bg-[#D90429]` / `text-[#D90429]` | Primary CTA, aksen brand monogram, status aktif, dan tombol aksi sewa |
 | `brand-red-hover` | `#B00320` | `hover:bg-[#b00320]` | State interaksi hover pada tombol aksi utama |
 | `brand-crimson-dark`| `#8D0801` | `bg-[#8D0801]` | Ambient glow radial backdrop, secondary gradient depth |
@@ -46,15 +93,23 @@ Semua warna dirancang dengan ketat untuk memenuhi dan melampaui rasio kontras **
 | `border-hairline`| `rgba(255, 255, 255, 0.08)` | `border-white/[0.08]` | Garis sekat tipis antar-section, divider list, dan kartu |
 | `border-subtle`  | `rgba(255, 255, 255, 0.12)` | `border-white/[0.12]` | Batas floating navbar, kartu showcase, dan input focus default |
 | `border-accent`  | `rgba(217, 4, 41, 0.40)` | `border-[#D90429]/40` | Highlight kartu terpilih, focus state input aktif, ring peringatan |
-| `status-available`| `#34D399` | `text-emerald-400 bg-emerald-500/20 border-emerald-500/30` | Indikator unit siap jalan (Tersedia) |
-| `status-reserved` | `#FBBF24` | `text-amber-400 bg-amber-500/20 border-amber-500/30` | Indikator unit sedang dipesan / dalam perjalanan (Direservasi) |
-| `status-whatsapp` | `#10B981` | `bg-emerald-500 hover:bg-emerald-400` | Floating action button direct WhatsApp VIP Concierge |
+
+### 3.2 Multi-Sensory WCAG 2.2 AA Status Badges
+Dalam mematuhi standar aksesibilitas non-diskriminasi warna (`a11y-standards`), seluruh badge status di aplikasi **WAJIB memadukan tiga elemen:** (1) Warna latar transparan dengan border senada, (2) Ikon pendamping yang representatif, dan (3) Teks label yang eksplisit.
+
+| Status Sistem | Ikon Lucide | Tailwind Utility Classes | Label Teks Standar | Penggunaan |
+| :--- | :---: | :--- | :--- | :--- |
+| **Available / Verified / Approved** | `CheckCircle2` / `Check` | `text-emerald-400 bg-emerald-500/10 border-emerald-500/20` | `TERSEDIA` / `Terverifikasi` / `Disetujui` | Unit siap disewa, identitas KYC lolos kurasi, pembayaran terverifikasi |
+| **Pending / In Review / Reserved** | `Clock3` / `AlertCircle` | `text-amber-400 bg-amber-500/10 border-amber-500/20` | `DIRESERVASI` / `Menunggu Verifikasi` | Unit dipesan pengguna lain, mutasi bank menunggu verifikasi admin |
+| **Active / In Use** | `CarFront` | `text-cyan-400 bg-cyan-500/10 border-cyan-500/20` | `Sedang Disewa` / `Aktif` | Kendaraan telah serah terima dan sedang digunakan di jalan |
+| **Returned / Inspection** | `ArrowRight` / `RotateCcw` | `text-indigo-400 bg-indigo-500/10 border-indigo-500/20` | `Dikembalikan` / `Inspeksi Selesai` | Kendaraan kembali ke pool atelier, pemeriksaan fisik & deposit |
+| **Rejected / Cancelled** | `X` / `AlertCircle` | `text-[#D90429] bg-[#D90429]/10 border-[#D90429]/20` | `Ditolak` / `Dibatalkan` | Pembayaran tidak valid, penyewaan dibatalkan pengguna/admin |
 
 ---
 
-## 3. TYPOGRAPHY SYSTEM
+## 🔤 4. TYPOGRAPHY SYSTEM
 
-Mengimplementasikan hierarki tipografi 4-tier berkarakter kuat tanpa ketergantungan pada font AI generik (*Anti-Inter Default*):
+Mengimplementasikan hierarki tipografi 4-tier berkarakter kuat tanpa ketergantungan pada font default generik:
 
 * **Display / Headline (`font-display`):**  
   **'Syne'**, sans-serif (Weights: 700, 800, 900).  
@@ -67,205 +122,225 @@ Mengimplementasikan hierarki tipografi 4-tier berkarakter kuat tanpa ketergantun
   Khusus untuk nominal rupiah (`formatRupiah`), output tenaga mesin (`1.500 HP`), akselerasi (`0-100: 2.4s`), durasi hari `[03 Hari]`, pelat kendaraan (`DK 1 CHR`), dan langkah `01 / 02 / 03`.
 * **Body / System Text (`font-sans`):**  
   **'Plus Jakarta Sans'**, ui-sans-serif, system-ui (Weights: 400, 500, 600, 700, 800).  
-  Keterbacaan optimal untuk paragraf deskripsi armada, formulir input, ringkasan transaksi, dan FAQ accordion.
+  Keterbacaan optimal untuk paragraf deskripsi armada, formulir input, ringkasan transaksi, tabel admin, dan FAQ accordion.
 
-### Typographic Hierarchy Scale
-| Level | Font Family | Size / Leading | Utility Classes | Penerapan |
+### 4.1 Typographic Hierarchy Scale Matrix
+| Level Hierarki | Font Family | Rentang Ukuran & Leading | Tailwind Utility Classes | Penerapan Utama |
 | :--- | :--- | :--- | :--- | :--- |
-| **Watermark Ghost** | Syne | `text-[13vw]` / - | `font-display font-black uppercase text-white/[0.02]` | Latar belakang panggung showcase |
+| **Watermark Ghost** | Syne | `text-[13vw]` / Leading tight | `font-display font-black uppercase text-white/[0.02]` | Latar belakang panggung showcase |
 | **Hero Title (H1)** | Syne | `text-4xl` - `text-7xl` / `1.05` | `font-display font-black tracking-tight text-[#F5F5F7]` | Headline utama beranda |
 | **Section Masthead (H2)**| Syne | `text-3xl` - `text-6xl` / `1.04` | `font-display font-black tracking-tight text-[#F5F5F7]` | Header section showcase, katalog, FAQ |
 | **Editorial Italic Accent**| Instrument Serif | `text-2xl` - `text-5xl` | `font-editorial italic font-normal text-white/45` | Sub-tajuk puitis section layanan |
-| **Card / Modal Title (H3)**| Syne | `text-lg` - `text-2xl` | `font-display font-bold text-[#F5F5F7]` | Nama unit armada dan judul modal |
-| **Price & Telemetry Hero**| Space Grotesk | `text-base` - `text-3xl` | `font-telemetry font-black text-white` | Nominal tarif harian & DP 30% |
-| **Technical Label & Meta**| Space Grotesk | `text-[9.5px]` - `text-xs` | `font-mono uppercase tracking-widest text-[#9DA1AD]` | Label spesifikasi OEM, durasi, plat |
-| **Body Paragraph** | Plus Jakarta Sans | `text-xs` - `text-sm` / `1.6` | `font-sans text-[#9DA1AD] leading-relaxed` | Penjelasan layanan, FAQ, kebijakan |
+| **Card / Modal Title (H3)**| Syne | `text-lg` - `text-2xl` | `font-display font-bold text-[#F5F5F7]` | Nama unit armada dan judul modal dialog |
+| **Price & Telemetry Hero**| Space Grotesk | `text-base` - `text-3xl` | `font-telemetry font-black text-white` | Nominal tarif harian, total invoice, dan DP 30% |
+| **Technical Label & Meta**| Space Grotesk | `text-[9.5px]` - `text-xs` | `font-mono uppercase tracking-widest text-[#9DA1AD]` | Label spesifikasi OEM, durasi, plat DK |
+| **Body Paragraph** | Plus Jakarta Sans | `text-xs` - `text-sm` / `1.6` | `font-sans text-[#9DA1AD] leading-relaxed` | Penjelasan layanan, FAQ, kebijakan sewa |
 
 ---
 
-## 4. FLEET CATEGORY & DATA ARCHITECTURE
+## 🗺️ 5. MULTI-PAGE APPLICATION ARCHITECTURE & ROUTING
 
-Sistem data mendukung *hybrid dual-mode*: memuat data dinamis dari REST API Laravel (`GET /api/categories` & `GET /api/vehicles?all=true`) dengan fallback instan ke registri statis lokal 16 unit jika backend offline.
+Aplikasi KendaraKu mengadopsi arsitektur multi-halaman berbasis React Router v7 dengan pembagian peran yang ketat:
 
-### 4.1 Filter Categories (10 Roster)
-1. **Semua Armada (`all`):** Full Roster (Menampilkan seluruh unit)
-2. **Hyper Car (`hypercar`):** 1000+ HP Apex
-3. **Sports Car (`sportscar`):** Track & Sprint
-4. **Executive Sedan (`sedan`):** Chauffeur Class
-5. **Superbike & Scooter (`bike`):** Two-Wheel Thrill
-6. **MPV (`mpv`):** Family Comfort
-7. **SUV (`suv`):** Adventure Ready
-8. **City Car (`city-car`):** Urban Explorer
-9. **SUV Premium (`suv-premium`):** Prestige Class
-10. **Minibus (`minibus`):** Group Travel
+```
+[ PENGUNJUNG PUBLIK ] ──► / (Landing Page & Fleet Atelier: App.jsx)
+        │
+        ├─► Belum Punya Akun ──► /register (RegisterPage.jsx: Multipart KYC Dropper)
+        ├─► Sudah Punya Akun ──► /login (LoginPage.jsx: Split-Canvas Auth)
+        │
+[ PENGGUNA TERAUTENTIKASI ]
+        │
+        ├─► Role: 'customer' ──► /dashboard (CustomerDashboard.jsx: Ledger, Fleet, Overview)
+        └─► Role: 'admin'    ──► /admin atau /admin/dashboard (AdminDashboard.jsx: Ops Console)
+```
 
-### 4.2 Add-ons Registry (`ADDONS_REGISTRY`)
-* **Chauffeur VVIP Service (`addon-driver`):** `Rp 350.000 / hari` (Kategori: Hypercar, Sportscar, Sedan)
-* **AGV Pista GP RR & Dainese Gear Set (`addon-gear`):** `Rp 75.000 / hari` (Kategori: Bike)
-* **Zero-Deductible Damage Waiver (`addon-waiver`):** `Rp 250.000 / hari` (Semua kategori)
+### 5.1 Route Registry
+| Path URL | Komponen Halaman | Surface Mode | Deskripsi & Hak Akses |
+| :--- | :--- | :--- | :--- |
+| `/` | `App.jsx` | Persuade & Operate | Beranda publik, panggung 3D carousel, katalog armada, trip planner, drawer keranjang, dan checkout |
+| `/login` | `LoginPage.jsx` | Split-Canvas (Persuade/Operate) | Portal masuk anggota & administrator dengan kredensial cepat demo |
+| `/register` | `RegisterPage.jsx` | Split-Canvas (Persuade/Operate) | Pendaftaran anggota baru dengan upload e-KTP validasi multipart |
+| `/dashboard` | `CustomerDashboard.jsx` | Operate | Portal privat pelanggan: manajemen reservasi, katalog mandiri, profil, dan unggah ulang bukti |
+| `/admin` | `AdminDashboard.jsx` | Operate | Konsol operasional enterprise: verifikasi pembayaran, approval mutasi, pengembalian, dan CRUD armada |
 
-### 4.3 Verified Local Fleet Registry (16 Units)
-| ID | Nama Kendaraan | Brand | Kategori | Tarif Harian | Output Tenaga | 0-100 km/h | Top Speed | Transmisi |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `hc-1` | Bugatti Chiron Sport | Bugatti | hypercar | Rp 65.000.000 | 1.500 HP | 2.4s | 420 km/h | 7-Speed Dual-Clutch |
-| `hc-2` | McLaren P1 GTR Track Edition | McLaren | hypercar | Rp 55.000.000 | 986 HP | 2.8s | 362 km/h | 7-Speed SSG |
-| `hc-3` | Porsche 918 Spyder Weissach | Porsche | hypercar | Rp 48.000.000 | 887 HP | 2.6s | 345 km/h | 7-Speed PDK |
-| `hc-4` | Koenigsegg Regera Carbon Package | Koenigsegg | hypercar | Rp 70.000.000 | 1.500+ HP | 2.8s | 410 km/h | DirectDrive (KDD) |
-| `sc-1` | Ferrari 458 Italia GT2 | Ferrari | sportscar | Rp 15.000.000 | 570 HP | 3.4s | 325 km/h | 7-Speed F1 Dual-Clutch |
-| `sc-2` | Porsche 911 GT3 RS (992) | Porsche | sportscar | Rp 17.500.000 | 525 HP | 3.2s | 296 km/h | 7-Speed PDK Sport |
-| `sc-3` | Nissan GT-R R35 Nismo Edition | Nissan | sportscar | Rp 11.000.000 | 600 HP | 2.7s | 330 km/h | 6-Speed Dual-Clutch |
-| `sc-4` | BMW M4 Competition Coupe M-xDrive | BMW | sportscar | Rp 8.500.000 | 510 HP | 3.5s | 290 km/h | 8-Speed M Steptronic |
-| `sd-1` | Mercedes-AMG S63 E-Performance Long | Mercedes-Benz | sedan | Rp 14.000.000 | 802 HP | 3.3s | 290 km/h | 9-Speed AMG SPEEDSHIFT |
-| `sd-2` | Audi RS7 Sportback Carbon Black | Audi | sedan | Rp 10.500.000 | 600 HP | 3.6s | 305 km/h | 8-Speed Tiptronic |
-| `sd-3` | BMW M5 Competition LCI | BMW | sedan | Rp 9.500.000 | 625 HP | 3.3s | 305 km/h | 8-Speed M Steptronic |
-| `sd-4` | Lexus LS 500 Executive Takumi | Lexus | sedan | Rp 7.500.000 | 415 HP | 4.6s | 250 km/h | 10-Speed Direct-Shift |
-| `bk-1` | Ducati Panigale V4 S Corse | Ducati | bike | Rp 3.500.000 | 215 HP | 3.1s | 300+ km/h | 6-Speed Quick Shift |
-| `bk-2` | BMW S1000RR M-Package | BMW Motorrad | bike | Rp 3.200.000 | 207 HP | 3.0s | 303 km/h | 6-Speed Shift Assist |
-| `bk-3` | Kawasaki Ninja H2 Supercharged Carbon | Kawasaki | bike | Rp 3.800.000 | 231 HP | 2.9s | 337 km/h | 6-Speed Dog-Ring |
-| `bk-4` | Vespa Sei Giorni 300 HPE Special Edition | Vespa | bike | Rp 950.000 | 23.8 HP | 7.8s | 125 km/h | CVT Otomatis |
+### 5.2 Role Guard & Session Discipline
+* **Customer Guard:** Jika user dengan role `admin` mencoba mengakses `/dashboard`, sistem secara otomatis mengalihkannya ke `/admin`.
+* **Admin Guard:** Jika user non-admin atau pengunjung anonim mencoba mengakses `/admin`, sistem menampilkan *Access Guard View* dengan opsi login administrator atau tombol kembali ke beranda.
+* **Storage Parity:** Sesi disimpan secara aman di `localStorage` melalui key `kendaraku_token` (Sanctum Bearer) dan `kendaraku_user` (JSON metadata profil).
 
 ---
 
-## 5. COMPONENT BLUEPRINTS & VISUAL SPECIFICATIONS
+## 🚀 6. COMPONENT BLUEPRINTS — PUBLIC LANDING (App.jsx)
 
-### 5.1 Floating Capsule Navbar (`FloatingNavbar`)
+### 6.1 Floating Capsule Navbar (`FloatingNavbar`)
 * **Layout:** Menempel di bagian atas layar (*sticky top-5 z-40*), berpusat horizontal (`max-w-6xl mx-auto px-4 sm:px-6`).
 * **Surface Styling:** `bg-[#0B0C0E]/65 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.12] rounded-full h-14 shadow-[0_16px_40px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.18)]`.
 * **Elemen Navigasi:**
-  * **Brand Monogram:** Bulatan merah `#D90429` dengan ikon `Zap` warna putih + teks *"KENDARA<span className="text-[#D90429]">KU</span>"* dengan micro-tracking *"BALI ATELIER"*.
-  * **Desktop Anchor Links:** Tautan cepat ke `#showcase`, `#katalog`, `#layanan`, `#keunggulan`, dan `#faq` dengan efek *hairline red dot indicator* saat hover.
+  * **Brand Monogram:** Elemen `<img src="/KendaraKu Logo SVG.svg" className="h-8 w-8 object-contain" />` + teks `"KENDARA"<span text-[#D90429]>"KU"</span>` dan subtitle `"BALI ATELIER"`.
+  * **Desktop Anchor Links:** Tautan halus ke `#showcase`, `#katalog`, `#layanan`, `#keunggulan`, dan `#faq` dengan efek dot indicator merah.
   * **Cart Trigger Pill:** Tombol pill transparan dengan ikon `CarFront` merah + badge counter dinamis berlatar merah `#D90429`.
-  * **User Auth States (Multipage Link):**
-    * **Jika Belum Login:** Tombol pill *"Masuk"* (`/login`) dan *"Daftar"* (`/register`) berlatar merah `#D90429`.
-    * **Jika Sudah Login:** Pill status emerald `bg-emerald-500/10 text-emerald-300 border-emerald-500/30` menampilkan nama panggilan customer + tautan ke portal `/dashboard`.
-  * **Mobile Menu:** Drawer dropdown minimalis berlatar kaca `bg-[#0B0C0E]/90 backdrop-blur-2xl` dengan transisi mulus.
+  * **Auth Multi-State:**
+    * *Unauthenticated:* Tombol pill *"Masuk"* (`/login`) dan *"Daftar"* (`/register`) berlatar merah `#D90429`.
+    * *Authenticated:* Pill status emerald `bg-emerald-500/10 text-emerald-300 border-emerald-500/30` menampilkan nama pengguna + tautan langsung ke `/dashboard`.
 
-### 5.2 Hero Section (`#hero`)
+### 6.2 Hero Section (`#hero`) & Trip Planner Console
 * **Background:** Obsidian `#0B0C0E` dengan aksen dual *radial ambient glow* (`ellipse_at_70%_20%` warna merah `#D90429` 14% opacity dan `ellipse_at_20%_80%` warna crimson `#8D0801` 10% opacity).
-* **Grid Layout:** Asymmetric Split Content (`lg:grid-cols-[1.1fr_0.9fr]`):
-  * **Sisi Kiri (Narasi Filosofis):**
-    * H1 Display: *"Jalan Nyaman, <br /><span className="text-[#D90429]">Bebas Tujuan.</span>"*
-    * Paragraf proposisi nilai sewa armada eksotis, performa tinggi, dan sedan eksekutif di Bali.
-    * Dual Action Buttons: Tombol utama *"Eksplorasi Koleksi KendaraKu"* (`bg-[#D90429]`) + Tombol sekunder *"Tentang KendaraKu"* (`bg-white/5 border-white/20`).
-  * **Sisi Kanan (Trip Planner Console):**
-    * Panel kaca melayang (`bg-[#141416]/90 border border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl`).
-    * Input tanggal native HTML5 `<input type="date">` (Tanggal Ambil Unit & Tanggal Pengembalian) dengan styling `[color-scheme:dark]`.
-    * Quick Category Selector: Grid chip mini untuk memfilter kategori instan.
-    * Duration Summary Pill: Kalkulasi otomatis estimasi hari sewa dengan aksen teks merah `#D90429`.
-    * Tombol Utama *"Cari Unit Tersedia"* yang otomatis melakukan *smooth scroll* ke katalog.
+* **Asymmetric Split Grid:**
+  * Sisi Kiri (Narasi Filosofis): H1 Display *"Jalan Nyaman, Bebas Tujuan"* + Tombol Aksi *"Eksplorasi Koleksi"* & *"Tentang KendaraKu"*.
+  * Sisi Kanan (Trip Planner Console): Panel kaca melayang (`bg-[#141416]/90 border border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl`), input tanggal native HTML5 `<input type="date">` berfitur `[color-scheme:dark]`, quick category selector chips, durasi sewa kalkulasi otomatis, dan tombol scroll langsung ke katalog.
 
-### 5.3 Editorial Showcase Poster (`#showcase`)
-* **Panggung:** Panggung interaktif gelap (`bg-[#0B0C0E] border-y border-white/[0.08]`) dengan watermark tipografi arsitektural masif `"KENDARAKU BESPOKE"` (13vw) dan radial depth.
-* **3D Revolving Overslide Multi-Card Carousel:**
-  * Menampilkan 4 unit mahakarya: Ferrari 458 Italia GT2 (`sc-1`), Bugatti Chiron Sport (`hc-1`), Porsche 911 GT3 RS (`sc-2`), dan Ducati Panigale V4 S (`bk-1`).
-  * **Logika Sirkular Offset (`getOffset`):**
-    * `diff === 0` (Active): Posisi tengah, `scale-100`, `z-30`, `opacity-100`, bayangan panggung penuh.
-    * `diff === 1` (Right): Posisi kanan, `translate-x-[48%]` hingga `translate-x-[64%]`, `scale-[0.84]`, `z-10`, `opacity-45`, `brightness-75`.
-    * `diff === -1` (Left): Posisi kiri, `-translate-x-[48%]` hingga `-translate-x-[64%]`, `scale-[0.84]`, `z-10`, `opacity-45`, `brightness-75`.
-  * **Floating Glass Stage Controls:** Tombol panah kiri dan kanan (`ChevronLeft` / `ChevronRight`) melayang dengan styling `bg-black/60 text-white backdrop-blur-xl border border-white/20 hover:bg-[#D90429]`.
-  * **Active Slide Telemetry HUD:**
-    * Lapisan vignette sinematik hitam di bagian bawah.
-    * Telemetri terintegrasi langsung pada kanvas: Output Tenaga (`car.hp`), Akselerasi 0-100 (`car.acceleration`), Top Speed (`car.topSpeed`), dan Transmisi.
-    * Action Controls Dock: Tombol *"Detail Spesifikasi"* (buka modal) dan tombol *"Sewa Unit"* (tambah ke keranjang).
+### 6.3 3D Revolving Overslide Carousel (`#showcase`)
+* **Watermark Ghost:** Huruf raksasa `"KENDARAKU BESPOKE"` (13vw) berlatar gelap pekat.
+* **3D Multi-Card Stage:** Menampilkan unit apex (Ferrari 458 Italia GT2, Bugatti Chiron Sport, Porsche 911 GT3 RS, Ducati Panigale V4 S).
+* **Logika Transformasi Sirkular:**
+  * Active (`diff === 0`): `scale-100 z-30 opacity-100` dengan vignette hitam sinematik.
+  * Right (`diff === 1`): `translate-x-[56%] scale-[0.84] z-10 opacity-45 brightness-75`.
+  * Left (`diff === -1`): `-translate-x-[56%] scale-[0.84] z-10 opacity-45 brightness-75`.
+* **Integrated Telemetry HUD:** Panel data langsung pada kanvas slide: HP, Akselerasi 0-100 km/h, Top Speed, dan Transmisi + Tombol *"Detail Spesifikasi"* & *"Sewa Unit"*.
 
-### 5.4 Fleet Catalog Grid (`#katalog`)
-* **Search & Filter Bar:**
-  * Category Tabs: Horizontal scroll bar berisikan seluruh tab kategori dengan status aktif berlatar `#D90429`.
-  * Live Search Box: Input pencarian dengan ikon `Search` untuk filter nama model atau merk secara instan.
-  * API Error Fallback Alert: Banner amber informatif yang memberitahukan transisi otomatis ke data lokal jika koneksi backend tidak tersedia.
+### 6.4 Fleet Catalog Grid (`#katalog`)
+* **Category Tabs Dock:** Scroll bar horizontal dengan status tab aktif berlatar `#D90429`.
+* **Live Instant Search:** Input pencarian dengan ikon `Search` untuk filter nama model atau merk secara instan tanpa reload.
 * **Vehicle Card Specifications:**
-  * Kontainer kartu: `bg-[#141416] border border-white/10 rounded-2xl hover:border-[#D90429]/50 hover:-translate-y-1`.
-  * Gambar rasio `16/10` dengan hover zoom ringan (`scale-105`).
-  * Floating Badges: Pill kategori di kiri atas dan status ketersediaan di kanan atas (`TERSEDIA` dalam hijau emerald / `DIRESERVASI` dalam kuning amber).
-  * Brand monogram & pelat nomor resmi di atas judul kendaraan.
+  * Kontainer: `bg-[#141416] border border-white/10 rounded-2xl hover:border-[#D90429]/50 hover:-translate-y-1 transition duration-300`.
+  * Gambar rasio 16/10 dengan efek hover zoom halus (`scale-105`).
+  * Floating Badges: Pill kategori di kiri atas dan status ketersediaan di kanan atas (`TERSEDIA` emerald / `DIRESERVASI` amber).
   * Mini Telemetry Chips: Kotak kecil monospaced berlatar `#1C1D21` (HP, Akselerasi, Jumlah Kursi).
-  * Footer Kartu: Tarif harian tebal monospaced + Tombol ganda: *"Detail"* dan *"Sewa"*.
+  * Card Footer: Tarif harian tebal monospaced + Tombol ganda: *"Detail"* dan *"Sewa"*.
 
-### 5.5 Vehicle Detail Modal (`VehicleDetailModal`)
-* **Layout:** Dialog tengah layar (`max-w-4xl bg-[#141416] border border-white/15 rounded-3xl`) dengan backdrop blur pekat `bg-black/80 backdrop-blur-md`.
-* **Komponen Rincian:**
-  * Foto kendaraan resolusi tinggi + Dual Chip Tenaga Puncak & Akselerasi 0-100.
-  * Matriks Teknis Pabrikan: Daftar sekat teknis (Mesin, Sasis, Kapasitas, Transmisi).
-  * Callout Keuntungan Sewa Berdurasi: Informasi diskon otomatis (sewa $\ge 3$ hari diskon 10%, $\ge 7$ hari diskon 20%).
-  * Modal Footer: Tarif harian + Tombol aksi *"Tambah ke Keranjang"* (`bg-[#D90429]`).
-
-### 5.6 Multi-Item Cart Drawer (`MultiItemCartDrawer`)
-* **Layout:** Slide-over panel dari sisi kanan layar (`max-w-lg w-full h-full bg-[#141416] border-l border-white/10 shadow-2xl`).
-* **Fitur & Mekanisme:**
-  * Menampilkan seluruh unit yang dipilih dalam satu keranjang terpadu.
-  * **Modifikasi Tanggal Mandiri per Unit:** Setiap kendaraan memiliki date picker ambil dan kembali masing-masing.
-  * **Add-On Checkbox List:** Opsi supir Chauffeur VVIP (`Rp 350.000/hari`), perlengkapan balap helm/gear (`Rp 75.000/hari`), dan proteksi Zero-Deductible Waiver (`Rp 250.000/hari`).
-  * **Financial Breakdown:**
-    * Subtotal tarif dasar harian.
-    * Akumulasi add-on.
-    * Diskon durasi bertingkat (otomatis terpotong berwarna hijau emerald jika $\ge 3$ hari).
-    * Grand Total Transaksi.
-    * **Highlight Uang Muka Wajib (DP 30%):** Kotak bergaris tepi merah `#D90429` yang menegaskan nominal DP yang wajib disetorkan di muka.
-  * Tombol *"Konfirmasi Pemesanan"* yang memicu alur verifikasi login/pembayaran.
-
-### 5.7 Quick Auth Modal & Gated Booking Interceptor
-* **Mekanisme Gated Booking:**
-  * Pengguna yang belum login tidak dapat menambahkan unit ke keranjang atau melanjutkan checkout.
-  * Sistem mengalihkan pengguna ke `/register` dengan state `{ pendingVehicle: vehicle }` (*Intent Preservation*).
-  * Begitu registrasi atau login berhasil, unit tersebut langsung otomatis dimasukkan ke keranjang dan drawer terbuka.
-* **QuickAuthModal (Inline Fallback Gate):**
-  * Modal dialog verifikasi ringkas jika checkout dibuka: input Nama Lengkap (KTP/SIM), Nomor WhatsApp aktif (format valid 08xx), dan Email.
-  * Tautan langsung ke portal penuh: `/login` dan `/register`.
-
-### 5.8 Payment Preview Modal (`PaymentPreviewModal`)
-* **Fitur Tagihan & Pembayaran:**
-  * Generate otomatis kode reservasi resmi berformat `KK-SP-YYYYMM-XXX`.
-  * Rekapitulasi nominal Grand Total dan nominal wajib **DP 30%**.
-  * Selector Kanal Pembayaran: BCA Virtual Account (`8271 0812 3456 7890`) atau Mandiri Escrow (`1420 0012 3456 7890`).
-  * Drag-and-drop dropzone untuk mengunggah bukti struk transfer (JPG, PNG, PDF maks 5 MB).
-  * State Sukses: Tampilan konfirmasi dengan ikon `CheckCircle2` hijau emerald, rekap data pemesan, dan instruksi koordinasi dengan VIP Concierge via WhatsApp.
-
-### 5.9 Services Section (`#layanan`)
-* **Brutalist Poster Masthead:**
-  * Display raksasa: *"Bukan Sekadar <span className="text-[#D90429]">Kunci.</span>"* dipadukan dengan tipografi serif italic *"sebuah standar pergerakan di setiap kilometer."*.
-* **3 Disiplin Layanan Utama:**
-  1. **Lepas Kunci (Self-Drive Experience):** Inspeksi 120-titik APM, unlimited coastal drive, 24/7 roadside assistance.
-  2. **Chauffeur VVIP Concierge:** Protokol diplomatik, pakta kerahasiaan non-disclosure (NDA), penjemputan khusus gerbang VIP Bandara Ngurah Rai.
-  3. **Track Day & Coastal Escapes:** Rute panorama Uluwatu Sunset dan Kintamani Caldera, mobil pendamping mekanik siaga, dokumentasi drone sinematik 4K.
-* Sekat partisi bersih antar-layanan menggunakan *hairline dividers* (`divide-white/[0.08]`) tanpa kotak bertingkat.
-
-### 5.10 Heritage Metrics & Operational Telemetry (`#keunggulan`)
-* **Interactive Telemetry Cockpit:**
-  * Sisi kiri: Kanvas foto sinematik dinamis dengan aksen HUD crosshair target (`+` dan `+`) yang berganti gambar secara dinamis sesuai pilihan.
-  * Sisi kanan: Stack protokol interaktif dengan angka telemetri masif (`100%`, `24 / 7`, `DP 30%`) berwarna merah `#D90429`.
-  * Tab interaktif untuk memeriksa toleransi mekanis: diagnosa OBD-II (0 error), ketebalan ban OEM (>85%), respon evakuasi darurat flat-bed (<18 menit), dan garansi transparansi uang muka.
-
-### 5.11 How to Rent & Interactive FAQ (`#faq`)
-* **Sisi Kiri (Tiga Langkah Menuju Kokpit):**
-  * Jalur rel arsitektural vertikal (*architectural timeline rail*) dengan node nomor `01`, `02`, dan `03`.
-  * Penjelasan tahap: Seleksi Armada & Durasi, Verifikasi Identitas & DP 30%, serta Serah Terima VVIP di Lokasi (Bandara / Villa).
-* **Sisi Kanan (Hairline Accordion FAQ):**
-  * Daftar pertanyaan seputar syarat sewa, mekanisme DP 30%, asuransi komprehensif, dan photoshoot komersial.
-  * Transisi buka-tutup halus dengan rotasi ikon `ChevronDown` dan aksen warna merah `#D90429` pada pertanyaan yang sedang aktif.
-  * Live Concierge Callout Pill: Banner ringkas dengan tombol aksi cepat langsung terhubung ke WhatsApp.
-
-### 5.12 Footer Atelier (`Footer`)
-* **Latar:** Deepest Obsidian `#07080A` dengan ambient radial glow merah lembut di bagian atas.
-* **VIP Concierge Dispatch Banner:**
-  * Kartu panjang melengkung (`bg-gradient-to-r from-[#141416] via-[#101114] to-[#141416] border border-white/[0.1]`) yang memuat callout layanan serah terima langsung di helipad, yacht marina, villa, dan Bandara DPS.
-  * Tombol CTA: *"Hubungi Concierge 24/7"* (`bg-[#D90429]`).
-* **4 Kolom Arsitektural:**
-  1. **Brand & Provenance:** Monogram KendaraKu, micro-badge *BALI ATELIER*, dan ikhtisar standar mekanik.
-  2. **Koleksi Pilihan:** Tautan filter cepat ke seri Hyper Car, Sports Car, Executive Sedan, dan Superbike.
-  3. **Protokol Layanan:** Tautan ke Lepas Kunci, Chauffeur VVIP, Inspeksi 120-titik, dan Ketentuan DP 30%.
-  4. **Atelier & Hub:** Lokasi fisik *Main Atelier* (Jl. Sunset Road No. 88, Seminyak) dan *Airport Concierge* (Kedatangan Internasional DPS).
-
-### 5.13 Global Feedback & Floating WhatsApp
-* **Floating WhatsApp Button:** Tombol aksi mengambang di pojok kanan bawah (`bottom-6 right-6 z-30`) berwarna hijau emerald cerah (`bg-emerald-500 hover:bg-emerald-400 hover:scale-110`) dengan bayangan pekat.
-* **Global Toast Pill:** Kapsul notifikasi mengambang di tengah bawah layar (`bottom-6 left-1/2 -translate-x-1/2 z-[80]`) berlatar `#141416` dengan border `white/20`, ikon centang merah, dan durasi auto-dismiss 3 detik.
+### 6.5 Multi-Item Cart Drawer & Payment Modal
+* **MultiItemCartDrawer:** Slide-over panel sisi kanan (`max-w-lg w-full bg-[#141416] border-l border-white/10 shadow-2xl`), modifikasi tanggal mandiri per unit, daftar add-on opsional (Chauffeur VVIP, Gear Balap, Zero-Deductible Damage Waiver), kalkulasi diskon otomatis $\ge 3$ hari (10%) dan $\ge 7$ hari (20%), serta highlight wajib uang muka **DP 30%**.
+* **PaymentPreviewModal:** Dialog modal pembayaran dengan generator kode reservasi `KK-SP-YYYYMM-XXX`, nomor rekening BCA Virtual Account & Bank Mandiri Escrow, dropzone upload bukti transfer, dan status konfirmasi VIP Concierge.
 
 ---
 
-## 6. TRANSACTIONAL & BUSINESS RULES ARCHITECTURE
+## 🛡️ 7. COMPONENT BLUEPRINTS — CUSTOMER PORTAL (CustomerDashboard.jsx)
 
-### 6.1 Durasi & Diskon Bertingkat (Duration Discount Tiers)
-Perhitungan durasi dihitung dari selisih hari antara tanggal mulai dan selesai:
-$$\text{Durasi} = \max\left(1, \left\lfloor\frac{\text{Tanggal Selesai} - \text{Tanggal Mulai}}{86.400.000}\right\rfloor\right)$$
+Portal pelanggan dirancang sebagai kokpit pribadi mewah (*personal atelier console*) dengan Surface Mode: **Operate**.
+
+### 7.1 Atelier Left Navigation Rail
+* **Struktur:** Menetap di sisi kiri layar pada desktop (`w-20 bg-[#0B0C0E] border-r border-white/10 py-6 flex flex-col items-center justify-between`).
+* **Logo Header:** `<Link to="/"><img src="/KendaraKu Logo SVG.svg" className="h-7 w-auto object-contain" /></Link>`.
+* **Navigasi Ikon Vertikal:**
+  * Tombol 1: *Dashboard Overview* (`LayoutDashboard`).
+  * Tombol 2: *Koleksi Armada* (`CarFront`).
+  * Tombol 3: *Riwayat Reservasi* (`Clock3`).
+  * Efek Hover: Tooltip melayang aksen hitam kaca dengan panah penunjuk halus.
+* **User Avatar Dock:** Bulatan avatar pengguna dengan popover melayang saat di-hover: menampilkan nama lengkap, alamat email, status KYC, dan tombol aksi *"Keluar / Logout"*.
+
+### 7.2 View 1: In-Dashboard Fleet Catalog
+* Memungkinkan pelanggan menyewa unit tambahan langsung dari dalam dashboard tanpa perlu kembali ke landing page publik.
+* Dilengkapi live search bar dan category selector pills.
+* Setiap kartu armada memiliki tombol *"Sewa Langsung"* yang memicu `DirectReservationModal`.
+
+### 7.3 View 2: Dedicated Reservation Ledger
+* Tabel densitas tinggi yang mencatat seluruh mutasi dan riwayat reservasi pelanggan.
+* **Kolom Informasi:**
+  * Kode Reservasi (`font-mono text-xs text-[#F5F5F7]`).
+  * Detail Kendaraan (Thumbnail foto, nama mobil/motor, pelat nomor DK).
+  * Jadwal Sewa (Rentang tanggal, durasi hari).
+  * Nilai Kontrak (Total sewa, DP 30% yang disetor, sisa pelunasan saat serah terima).
+  * Status Multi-Sensori: Badge dengan ikon dan warna sesuai standar Section 3.2.
+  * Aksi Operasional: Tombol *"Detail Dossier"* dan tombol *"Batalkan"* (jika status masih pending).
+
+### 7.4 View 3: Dashboard Overview & Hero Active Vehicle Countdown
+* **Executive Metrics Cards:** 3 kartu ringkasan di bagian atas (Total Sewa Selesai, Unit Aktif Berjalan, Estimasi Sisa Tagihan).
+* **Hero Active Vehicle Spotlight:**
+  * Menampilkan unit kendaraan yang saat ini sedang aktif disewa oleh pelanggan dalam format kartu besar sinematik.
+  * Dilengkapi countdown durasi sewa, tanggal serah terima, dan kontak langsung WhatsApp mekanik siaga 24/7.
+* **Quick Ledger Snippet:** Tabel ringkas 3 transaksi terakhir dengan tombol shortcut menuju Ledger penuh.
+
+### 7.5 Specialized Modal Blueprints
+* **Fleet Specification Modal:** Dialog detail spesifikasi mesin, galeri foto, tarif harian, dan tautan booking instan WhatsApp VIP Concierge.
+* **Official Reservation Dossier & Invoice Modal:** Dialog faktur resmi yang membedah rincian biaya dasar, add-ons, potongan diskon, catatan penolakan mutasi (jika ada), ID transaksi, dan tombol aksi pembatalan sewa.
+* **Modal Unggah Ulang Bukti Transfer:** Dropzone khusus yang muncul jika admin menolak bukti transfer sebelumnya, memungkinkan pelanggan mengunggah struk baru tanpa membuat ulang reservasi dari awal.
+
+---
+
+## ⚙️ 8. COMPONENT BLUEPRINTS — ADMIN OPERATIONS CONSOLE (AdminDashboard.jsx)
+
+Konsol operasional terpadu tingkat enterprise untuk Administrator KendaraKu.
+
+### 8.1 Sticky Operations Header & Synchronization Controller
+* **Sticky Header:** `bg-[#0B0C0E]/90 backdrop-blur-xl border-b border-white/10 px-6 py-4`.
+* **Brand Lockup:** `<img src="/KendaraKu Logo SVG.svg" className="h-8 w-8" />` + `KENDARAKU ADMIN`.
+* **Sync Button:** Tombol aksi cepat dengan ikon `RefreshCw` yang berputar (*animate-spin*) saat sinkronisasi data real-time dengan backend Laravel berjalan.
+* **Admin Profile Badge:** Indikator administrator aktif dengan opsi satu klik keluar sesi.
+
+### 8.2 Top Metric Indicator Bar (KPI Executive Cards)
+4 kartu metrik utama di bagian atas konsol:
+1. **Total Omset Diterima:** Total akumulasi pembayaran terverifikasi dalam format Rupiah ringkas (`Rp 15jt`, `Rp 850rb`).
+2. **Sewa Aktif Berjalan:** Jumlah unit kendaraan yang sedang mengaspal di jalan.
+3. **Verifikasi Pending:** Badge peringatan merah/kuning jika ada mutasi bukti transfer yang membutuhkan verifikasi admin.
+4. **Tingkat Utilisasi Armada:** Persentase armada yang sedang tersewa dibandingkan total inventaris.
+
+### 8.3 Native SVG Visual Analytics (Zero Dependency)
+Sesuai prinsip `ponytail` (nol library chart pihak ketiga):
+* **7-Day Revenue Area Chart Canvas:**
+  * Tag `<svg viewBox="0 0 700 300" className="w-full h-full">`.
+  * Gradients: `revenueAreaGrad` (Crimson `#D90429` 32% opacity ke 0% transparan) dan `revenueLineGrad` (`#EF233C` ke `#D90429`).
+  * Hover Telemetry Tooltip: Menampilkan tanggal dan angka pendapatan harian saat kursor diarahkan ke titik grafik.
+* **Fleet Utilization Radial Donut Chart Gauge:**
+  * Tag `<svg viewBox="0 0 200 200" className="-rotate-90">`.
+  * Menggambar busur lingkaran (*stroke-dasharray*) dinamis: Busur Emerald (Armada Siap Jalan), Busur Amber (Armada Direservasi/Aktif), dan Busur Abu-Abu (Armada Perawatan).
+
+### 8.4 Lima Tab Operasional Utama
+1. **Tab 1: Overview:** Ringkasan KPI, Area Chart Omset 7 Hari, dan Radial Donut Gauge Utilisasi Armada.
+2. **Tab 2: Verifikasi Pembayaran:** Antrian mutasi pembayaran pelanggan. Dilengkapi Lightbox Struk Transfer (mendukung gambar JPG/PNG dan file PDF), tombol aksi *"Setujui Pembayaran"*, dan tombol *"Tolak Pembayaran"* (dengan input alasan penolakan).
+3. **Tab 3: Monitor Sewa & Penjemputan:** Daftar seluruh transaksi sewa aktif dengan alur transisi status resmi (*Booked* $\to$ *Active* $\to$ *Returned* $\to$ *Completed*).
+4. **Tab 4: Pengembalian & Status Fisik:** Form inspeksi pengembalian unit: pencatatan kilometer odometer, kondisi bahan bakar, denda keterlambatan / kerusakan fisik, dan rilis deposit jaminan.
+5. **Tab 5: Inventaris Master Armada (Fleet CRUD):** Manajemen katalog kendaraan: tambah unit baru, edit tarif/spesifikasi, ubah status ketersediaan, dan hapus unit armada.
+
+---
+
+## 🔐 9. COMPONENT BLUEPRINTS — SPLIT-CANVAS AUTHENTICATION (LoginPage & RegisterPage)
+
+Antarmuka autentikasi berstandar editorial luxury otomotif yang mengusung tata letak *Split-Canvas*:
+
+```
+┌───────────────────────────────────────────────┬───────────────────────────────────────────────┐
+│              SISI KIRI (PERSUADE)             │              SISI KANAN (OPERATE)             │
+│  - Bugatti Chiron Sport Artwork (Vignette)    │  - Top Atelier Header (/KendaraKu Logo)       │
+│  - Ambient Crimson Radial Glow                │  - High-Density Form Console                  │
+│  - Telemetry Tags (ShieldCheck / Concierge)   │  - Float Labels & Accessible Input Fields     │
+│  - Nilai Eksklusivitas Anggota Atelier        │  - Multipart e-KTP Dropper Zone (Register)    │
+│                                               │  - Quick Demo Credentials Cards               │
+└───────────────────────────────────────────────┴───────────────────────────────────────────────┘
+```
+
+### 9.1 Sisi Kiri: Editorial Showcase Visual (Persuade Mode)
+* Kontainer panggung sinematik (`lg:col-span-6 xl:col-span-7 bg-[#141416] border border-white/[0.08] rounded-3xl p-8 xl:p-10 relative overflow-hidden`).
+* Aksen dual ambient glow: `#D90429`/15 di kiri atas dan `#8D0801`/20 di kanan bawah.
+* Background Artwork Bugatti Chiron Sport beresolusi tinggi dengan vignette gradien hitam pekat.
+* Top Tag Telemetry: Badge kapsul berlatar kaca hitam buram dengan ikon `ShieldCheck` merah bertuliskan *"ENCRYPTED TRANSACTION GUARANTEE"*.
+* Editorial Manifesto: Tajuk display Syne *"KENDARAAN EKSOTIK. PRIVILESE MUTLAK."* dipadukan dengan poin keunggulan anggota (inspeksi APM 120-titik, asuransi komprehensif, serah terima helipad/villa).
+
+### 9.2 Sisi Kanan: High-Density Form Console (Operate Mode)
+* Kontainer formulir ramping berlatar `#0B0C0E` dengan padding lapang.
+* **Top Atelier Header:**
+  * Logo SVG resmi `/KendaraKu Logo SVG.svg` (`h-8 w-8`) + Typographic lockup `KENDARAKU BALI ATELIER`.
+  * Tombol navigasi balik berlatar kapsul transparan: *"Kembali ke Beranda"*.
+* **Formulir Fields & Float Labels:**
+  * Input text, email, dan password berlatar `#0B0C0E` dengan border `white/10` dan focus ring merah `#D90429`.
+  * Tombol toggle intip kata sandi (`Eye` / `EyeOff`) yang dapat diakses dengan keyboard.
+* **Kartu Demo Cepat (Quick Demo Credentials):**
+  * Opsi satu klik untuk memasang kredensial uji coba:
+    * Akun Administrator: `admin@kendaraku.com` / `password123`.
+    * Akun Pelanggan VVIP: `customer@kendaraku.com` / `password123`.
+
+### 9.3 Multipart e-KTP Dropper Zone (`RegisterPage.jsx`)
+* Mengumpulkan berkas identitas resmi sesuai kepatuhan hukum persewaan kendaraan bermotor di Indonesia.
+* **Area Dropzone:** Kotak putus-putus (`border-dashed border-white/20 bg-white/[0.02] rounded-2xl p-6 text-center hover:border-[#D90429]/50 transition`).
+* **Validasi Berkas:** Format JPG, JPEG, PNG dengan batasan ukuran maksimal 5 MB.
+* **Live Preview Lightbox:** Begitu berkas dipilih, preview foto KTP muncul seketika lengkap dengan nama berkas, ukuran, dan tombol tong sampah (`Trash2`) merah untuk mereset/mengganti foto.
+
+---
+
+## 📐 10. TRANSACTIONAL & BUSINESS RULES ARCHITECTURE
+
+### 10.1 Durasi & Diskon Bertingkat (Duration Discount Tiers)
+Perhitungan durasi dihitung dari selisih hari kalender antara tanggal mulai dan selesai:
+$$\text{Durasi Hari} = \max\left(1, \left\lfloor\frac{\text{Tanggal Selesai} - \text{Tanggal Mulai}}{86.400.000}\right\rfloor\right)$$
 
 Diskon otomatis diterapkan pada tarif dasar sewa kendaraan (*base rental rate*):
 * **Sewa $\ge 3$ Hari:** Diskon 10% dari tarif dasar sewa.
@@ -274,45 +349,50 @@ Diskon otomatis diterapkan pada tarif dasar sewa kendaraan (*base rental rate*):
 $$\text{Addons Total} = \sum (\text{Tarif Add-on per Hari} \times \text{Durasi Hari})$$
 $$\text{Grand Total} = \max(0, (\text{Tarif Dasar} \times \text{Durasi}) - \text{Diskon} + \text{Addons Total})$$
 
-### 6.2 Skema Uang Muka DP 30% & Pelunasan 70%
+### 10.2 Skema Uang Muka DP 30% & Pelunasan 70%
 * **Uang Muka Wajib (DP):** $30\%$ dari Grand Total transaksi, dibulatkan ke kelipatan Rupiah terdekat:
 $$\text{DP 30\%} = \operatorname{round}(\text{Grand Total} \times 0.3)$$
 * **Sisa Pelunasan (70%):** Diselesaikan saat inspeksi fisik dan serah terima kendaraan di lokasi (Bandara Ngurah Rai atau Villa).
 
-### 6.3 Gated Reservation & Intent Preservation Flow
+### 10.3 State Transition Matrix (Rental Lifecycle FSM)
+Mengikuti pedoman keandalan state machine pada skill `fsm-rental`:
 ```
-User clicks "Sewa Unit" or "Tambah ke Keranjang"
-   │
-   ├─► user.isLoggedIn === true?
-   │     ├─► Yes: Masukkan unit ke state `cart`, buka MultiItemCartDrawer
-   │     └─► No:  Simpan unit ke state router `{ pendingVehicle: vehicle }`
-   │              Trigger toast notifikasi pendaftaran
-   │              Redirect pengguna ke `/register` (atau `/login`)
-   │
-Setelah registrasi/login berhasil:
-   │
-   └─► Callback `handleAuthSuccess(userData, pendingVehicle)`:
-         ├─► Set user state (`isLoggedIn: true`, nama, kontak)
-         ├─► Masukkan `pendingVehicle` otomatis ke dalam keranjang
-         └─► Buka `MultiItemCartDrawer` secara otomatis tanpa input ulang
+[ DRAFT / CHECKOUT ]
+        │
+        ▼ (Submit order + upload bukti DP 30%)
+[ PENDING ] ── (Admin tolak transfer / batas waktu habis) ──► [ CANCELLED ]
+        │
+        ▼ (Admin setujui transfer)
+[ BOOKED (Confirmed) ] ── (Pelanggan batalkan sebelum H-1) ──► [ CANCELLED ]
+        │
+        ▼ (Serah terima fisik di bandara/villa + catat Odometer & BBM)
+[ ACTIVE (In Use) ]
+        │
+        ▼ (Unit kembali ke pool + inspeksi kelayakan fisik)
+[ RETURNED ]
+        │
+        ▼ (Admin tutup invoice + rilis deposit jaminan)
+[ COMPLETED ]
 ```
 
 ---
 
-## 7. MOTION, TRANSITION & INTERACTION GUIDELINES
+## ⚡ 11. MOTION, ACCESSIBILITY & ARCHITECTURAL DISCIPLINE
 
+### 11.1 Motion, Micro-Interactions & Transitions
 * **Hover & Micro-Interactions:** Durasi `200ms - 250ms`, kurva bezier alami `cubic-bezier(0.16, 1, 0.3, 1)`.
 * **3D Carousel Rotation:** Transisi perpindahan slide menggunakan durasi `700ms` dengan kurva `cubic-bezier(0.16, 1, 0.3, 1)` untuk pergerakan halus bebas sentakan (*zero jitter*).
 * **Slide-Over Panel (Cart Drawer):** Masuk dari sisi kanan layar secara proporsional dengan latar belakang gelap kabut (*backdrop blur*).
 * **Modal Dialog:** Muncul di tengah viewport dengan transisi skala ringan (`scale-95` ke `scale-100`) dan opacity `150ms`.
-* **Interactive Protocol Selector:** Pergantian gambar pada section keunggulan mengusung fade transition dengan durasi `700ms ease-out`.
 
----
+### 11.2 WCAG 2.2 AA Accessibility Mandates
+* **Keyboard Focus Rings:** Dilarang menggunakan `outline-none` tanpa pengganti. Seluruh elemen interaktif wajib menyertakan ring fokus kontras tinggi:
+  `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D90429] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]`.
+* **Accessible Dialog Semantics:** Seluruh modal dialog wajib memiliki `role="dialog"`, `aria-modal="true"`, dan `aria-label` / `aria-labelledby`.
+* **Alternative Text:** Seluruh tag `<img>` wajib memiliki atribut `alt` deskriptif (misal: `alt="KendaraKu Logo"`, `alt="Foto e-KTP Pemohon"`).
 
-## 8. CODEBASE HARMONY & ARCHITECTURAL DISCIPLINE
-
-Sesuai dengan aturan **Ponytail** dan **Impeccable**:
-1. **Reusabilitas Maksimal:** Seluruh komponen visual memanfaatkan utility standar Tailwind CSS v4, ikon Lucide React, dan state native React 19 tanpa library UI pihak ketiga yang membengkakkan bundle.
-2. **Native Platform First:** Pemanfaatan elemen native HTML5 seperti `<input type="date">` dengan styling dark mode yang rapi menggantikan plugin datepicker eksternal yang berat.
-3. **Graceful Fallback:** Integrasi API Laravel (`/api/categories` & `/api/vehicles`) dirancang agar tidak pernah menyebabkan tampilan *crash* jika server backend sedang tidak aktif.
-4. **Accessible Semantics:** Setiap tombol interaktif memiliki `aria-label`, dialog menggunakan `role="dialog"` dan `aria-modal="true"`, serta elemen gambar memiliki atribut `alt` deskriptif.
+### 11.3 Codebase Harmony & Minimalist Discipline (Ponytail + Impeccable)
+1. **Reusabilitas Maksimal Tanpa Bloat UI:** Seluruh komponen visual memanfaatkan utility standar Tailwind CSS v4, ikon Lucide React, dan state native React 19 tanpa library UI pihak ketiga yang membengkakkan bundle.
+2. **Native Platform First:** Pemanfaatan elemen native HTML5 seperti `<input type="date">` dengan styling dark mode `[color-scheme:dark]` menggantikan plugin datepicker eksternal yang berat.
+3. **Graceful Fallback:** Integrasi API Laravel (`/api/categories`, `/api/vehicles`, `/api/rentals`) dirancang agar tidak pernah menyebabkan tampilan *crash* jika server backend sedang tidak aktif.
+4. **Clean Code Annotations:** Setiap komponen dan fungsi wajib mematuhi standar komentar Section 2.2 [`Panduan-Pengembangan-Tim.md`](./Panduan-Pengembangan-Tim.md) (Fungsi, Tujuan, Logika).

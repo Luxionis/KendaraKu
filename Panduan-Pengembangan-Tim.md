@@ -156,7 +156,7 @@ Agar kolaborasi berjalan lancar tanpa tumpang tindih berkas (*zero conflict*), p
 | :--- | :--- | :--- | :--- |
 | **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/app/Http/Controllers/AuthController.php`<br>`backend/app/Http/Controllers/CustomerProfileController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx`<br>`frontend/src/pages/RegisterPage.jsx` | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx` **[SELESAI]**.<br>- **TASK-02 (FE):** Dynamic specs & audit mock data `App.jsx` **[SELESAI]**.<br>- **TASK-06 (BE):** Direct booking API payload normalizer & anti-overlapping **[SELESAI]**.<br>- **TASK-08 (FE):** Multi-quantity fleet counter di cart drawer **[SELESAI]**.<br>- **TASK-A02 (BE):** Multipart Register with KTP Storage (`POST /api/register`) **[SELESAI]**.<br>- **TASK-A04 (BE):** Customer Profile & License APIs (`CustomerProfileController.php`) **[SELESAI]**.<br>- **TASK-A05 (FE):** Form e-KTP Dropper & Validasi `.jpg/.jpeg` di `RegisterPage.jsx` **[SELESAI]**.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
 | **Astri** | **Frontend Specialist & UX Craft** | `frontend/src/pages/CustomerDashboard.jsx`<br>`frontend/src/pages/AdminDashboard.jsx`<br>`frontend/src/components/` (Modals) | - **TASK-03:** Badge status `'BUKTI DITOLAK'` & integrasi alasan reject.<br>- **TASK-04:** Custom luxury confirmation modal pembatalan sewa.<br>- **TASK-05:** Dynamic catalog view pada customer dashboard.<br>- **TASK-06 (Frontend):** In-Dashboard direct reservation modal & form.<br>- **TASK-07:** Sinkronisasi state ledger tab navigation.<br>- **TASK-A06 (FE):** Tab 'Daftar Anggota' & Dossier Lightbox di `AdminDashboard.jsx` **[PENDING]**.<br>- **TASK-A07 (FE):** Gated Booking & Bespoke Verification Gate Modal di `CustomerDashboard.jsx` **[PENDING]**.<br>- **TASK-A08 (FE):** Modul Profil Pelanggan & Lisensi Driver (SIM A & C, KTP terkunci) di `CustomerDashboard.jsx` **[PENDING]**. |
-| **Parta (Parto)** | **Backend & Database Specialist + Admin Sync** | `backend/app/Http/Controllers/AdminController.php`<br>`backend/app/Http/Controllers/VehicleController.php`<br>`backend/database/migrations/`<br>`backend/database/seeders/` | - **TASK-02 (BE):** Standardisasi payload dinamis `/api/vehicles` (hapus mock specs).<br>- Sinkronisasi alasan reject pembayaran di `AdminController.php` ke `rentals.notes`.<br>- Seeder armada realistis & pengujian automated test (`php artisan test`).<br>- **TASK-A01 (BE):** Database Migration `users` (kolom KYC & SIM) & Model `User.php` **[PENDING]**.<br>- **TASK-A03 (BE):** Admin Member KYC Verification APIs (`/api/admin/members`, verify & reject) **[PENDING]**. |
+| **Parta (Parto)** | **Backend & Database Specialist + Admin Sync** | `backend/app/Http/Controllers/AdminController.php`<br>`backend/app/Http/Controllers/VehicleController.php`<br>`backend/database/migrations/`<br>`backend/database/seeders/` | - **TASK-02 (BE):** Standardisasi payload dinamis `/api/vehicles` (hapus mock specs) **[SELESAI]**.<br>- Sinkronisasi alasan reject pembayaran di `AdminController.php` ke `rentals.notes` **[SELESAI]**.<br>- **TASK-A01 (BE):** Database Migration `users` (kolom KYC & SIM) & Model `User.php` **[SELESAI]**.<br>- **TASK-A03 (BE):** Admin Member KYC Verification APIs (`/api/admin/members`, verify & reject) **[SELESAI]**.<br>- Automated Feature Tests (`AdminMemberKycTest.php`, 5 tests passed) **[SELESAI]**. |
 
 ### 📊 3.1 Graphical Chart Progress Tim (Sprint Tracking)
 
@@ -190,10 +190,10 @@ flowchart TD
 
     subgraph Parta["⚙️ Parta (Backend & Database Specialist)"]
         P1["TASK-02 (BE): Clean /api/vehicles Payload"]:::pending
-        P2["Admin Reject Reason Sync to rentals.notes"]:::pending
-        P3["Vehicle Seeder & Automated PHPUnit Tests"]:::pending
-        PA1["TASK-A01 (BE): Migration & User Model KYC"]:::klusterA
-        PA3["TASK-A03 (BE): Admin Member KYC APIs"]:::klusterA
+        P2["Admin Reject Reason Sync to rentals.notes"]:::done
+        P3["Vehicle Seeder & Automated PHPUnit Tests"]:::done
+        PA1["TASK-A01 (BE): Migration & User Model KYC"]:::done
+        PA3["TASK-A03 (BE): Admin Member KYC APIs"]:::done
     end
 
     G1 --> G2
@@ -519,9 +519,9 @@ flowchart TD
   3. Buat accessor/appends `$user->ktp_photo_url`, `$user->sim_a_photo_url`, dan `$user->sim_c_photo_url` yang otomatis menghasilkan URL `/storage/{path}` yang aman.
   4. Sediakan penanganan rollback pada fungsi `down()` migrasi secara bersih.
 * **Definition of Done (DoD):**
-  - [ ] Migrasi berhasil dieksekusi tanpa error (`php artisan migrate`).
-  - [ ] Model `User.php` mengizinkan mass assignment untuk seluruh field KYC & SIM baru.
-  - [ ] Seluruh data user existing memiliki `kyc_status` yang aman (dapat di-set `'verified'` via update query agar tidak memblokir data uji coba lama).
+  - [x] **[SELESAI - Parta]** Migrasi berhasil dieksekusi tanpa error (`php artisan migrate`).
+  - [x] **[SELESAI - Parta]** Model `User.php` mengizinkan mass assignment untuk seluruh field KYC & SIM baru.
+  - [x] **[SELESAI - Parta]** Seluruh data user existing memiliki `kyc_status` yang aman (dapat di-set `'verified'` via update query agar tidak memblokir data uji coba lama).
 
 ---
 
@@ -568,9 +568,10 @@ flowchart TD
        * Menyimpan catatan kurator ke `kyc_rejected_reason`.
   2. Seluruh endpoint dilindungi oleh helper otorisasi `checkAdmin()` (mengembalikan 403 Forbidden jika bukan admin).
 * **Definition of Done (DoD):**
-  - [ ] Admin dapat mengambil daftar anggota dengan penghitungan total pending KYC secara real-time.
-  - [ ] Eksekusi verifikasi berhasil mengubah status user menjadi `'verified'`.
-  - [ ] Eksekusi penolakan mewajibkan alasan penolakan dan tersimpan di database.
+  - [x] **[SELESAI - Parta]** Admin dapat mengambil daftar anggota dengan penghitungan total pending KYC secara real-time (`GET /api/admin/members`).
+  - [x] **[SELESAI - Parta]** Eksekusi verifikasi berhasil mengubah status user menjadi `'verified'` (`PUT /api/admin/members/{id}/verify`).
+  - [x] **[SELESAI - Parta]** Eksekusi penolakan mewajibkan alasan penolakan dan tersimpan di database (`PUT /api/admin/members/{id}/reject`).
+  - [x] **[SELESAI - Parta]** Test suite otomatis lolos (`AdminMemberKycTest.php`, 5 tests, 31 assertions passed).
 
 ---
 

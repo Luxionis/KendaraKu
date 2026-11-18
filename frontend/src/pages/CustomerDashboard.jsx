@@ -647,8 +647,14 @@ export default function CustomerDashboard({ user, onLogout }) {
   }, [])
 
   // Buka In-Dashboard Direct Reservation Modal untuk armada terpilih (TASK-06)
+  // KYC Guard (TASK-A07): hanya pelanggan terverifikasi yang dapat membuka modal pemesanan langsung.
   const handleOpenDirectBooking = (vehicle) => {
     if (!vehicle || !vehicle.available) return
+
+    if (kycStatus !== 'verified') {
+      showToast('Verifikasi e-KTP diperlukan sebelum menggunakan fitur penyewaan.')
+      return
+    }
 
     const dStart = new Date()
     dStart.setDate(dStart.getDate() + 1)
@@ -751,9 +757,15 @@ export default function CustomerDashboard({ user, onLogout }) {
 
   // Handler Pengiriman Formulir Reservasi Langsung In-Dashboard (TASK-06)
   // Mengirim payload multipart/form-data ke POST /api/rentals
+  // KYC Guard (TASK-A07): lapisan proteksi terakhir agar tidak ada POST /rentals dari pengguna yang belum terverifikasi.
   const handleDirectBookingSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault()
     if (!directBookingVehicle) return
+
+    if (kycStatus !== 'verified') {
+      showToast('Verifikasi e-KTP diperlukan sebelum menggunakan fitur penyewaan.')
+      return
+    }
 
     if (!directBookingMetrics.isValid) {
       setDirectBookingError(directBookingMetrics.error || 'Periksa kembali formulir tanggal sewa.')
@@ -1084,9 +1096,15 @@ export default function CustomerDashboard({ user, onLogout }) {
           </button>
 
           {/* Item 2: Toggle-able Fleet Catalog Button */}
+          {/* KYC Guard (TASK-A07): navigasi ke Fleet hanya diizinkan bagi pelanggan terverifikasi. */}
+          {/* Navigasi keluar dari Fleet (kembali ke Dashboard) tetap diizinkan tanpa pemeriksaan KYC. */}
           <button
             type="button"
             onClick={() => {
+              if (activeNav !== 'fleet' && kycStatus !== 'verified') {
+                showToast('Verifikasi e-KTP diperlukan sebelum menggunakan fitur penyewaan.')
+                return
+              }
               setActiveNav(activeNav === 'fleet' ? 'dashboard' : 'fleet')
               window.scrollTo({ top: 0, behavior: 'smooth' })
               showToast(activeNav === 'fleet' ? 'Ikhtisar Dashboard' : 'Koleksi Armada Eksklusif')

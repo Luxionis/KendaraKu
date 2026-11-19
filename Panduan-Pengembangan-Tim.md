@@ -741,6 +741,22 @@ flowchart TD
 
 ---
 
+### 📌 TASK-G03 [BACKEND QA & TESTING]: Automated Feature Tests untuk Direct Booking & Customer Profile
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `backend/tests/Feature/CustomerProfileTest.php` (10 skenario pengujian: role guard customer, matriks clearance, update kontak, ganti password, proteksi UU PDP KTP immutability 403, upload e-KTP, dan upload lisensi SIM A & SIM C)
+  * `backend/tests/Feature/RentalControllerTest.php` (10 skenario pengujian: guest restriction 401, in-dashboard direct booking, kalkulasi diskon bertingkat 10%/20%, kalkulasi add-ons, FSM anti-overlapping collision guard, cancel pending, proteksi cancel active, reupload payment proof)
+* **Latar Belakang & Kebutuhan:**
+  1. Menjamin stabilitas logika transaksi sewa armada dan kepatuhan hukum privasi UU PDP secara otomatis tanpa risiko regresi.
+  2. Mengisolasi pengujian menggunakan in-memory SQLite (`:memory:`) dan virtual storage mocking (`Storage::fake('public')`).
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** 10 automated feature tests di `CustomerProfileTest.php` lulus 100% (Green).
+  - [x] **[SELESAI - Goesde]** 10 automated feature tests di `RentalControllerTest.php` lulus 100% (Green).
+  - [x] **[SELESAI - Goesde]** Total 31 tests dan 169 assertions di seluruh test suite backend lulus sempurna (Green, exit code 0).
+
+---
+
 ## 🧪 5. Protokol Pengujian & Jaminan Mutu (CI/CD Quality Assurance)
 
 Setiap pengembang dan AI Agent wajib menjalankan verifikasi berikut sebelum melakukan komit atau membuat *Pull Request*:

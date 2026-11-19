@@ -720,6 +720,27 @@ flowchart TD
 
 ---
 
+### 📌 TASK-G02 [FRONTEND REFACTOR]: Modularisasi Monolit AdminDashboard.jsx & Arsitektur Direktori Admin
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `frontend/src/pages/AdminDashboard.jsx` (Reduksi dari 3.138 baris menjadi ~530 baris)
+  * `frontend/src/components/admin/adminUtils.js` (Shared utilities: format IDR, resolver URL, format WA, mask NIK)
+  * `frontend/src/components/admin/modals/` (5 modal: PaymentProofModal, ReturnInspectionModal, VehicleCrudModal, RejectPaymentModal, MemberDossierModal)
+  * `frontend/src/components/admin/views/` (6 view: AdminOverviewView, AdminPaymentsView, AdminRentalsView, AdminReturnsView, AdminFleetView, AdminMembersView)
+* **Latar Belakang & Kebutuhan:**
+  1. Monolit `AdminDashboard.jsx` sebelumnya berukuran 3.138 baris kode, menyulitkan pemeliharaan kode, isolasi bug, dan pengujian komponen.
+  2. Dekomposisi struktural membagi tanggung jawab menjadi 3 lapisan terpisah: Pure Utilities, Standalone Context-Free Modals, dan Tab Views.
+  3. Mengeliminasi *dead variables* linter (`apiError`, `statusFilter`, `res`, `revenue7DaysTotal`) dan mengisolasi kalkulasi metrik chart/funnel di dalam view overview.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Ekstraksi modul utilitas bersama di `adminUtils.js`.
+  - [x] **[SELESAI - Goesde]** Pemisahan 5 komponen modal ke `frontend/src/components/admin/modals/`.
+  - [x] **[SELESAI - Goesde]** Pemisahan 6 komponen view navigasi ke `frontend/src/components/admin/views/`.
+  - [x] **[SELESAI - Goesde]** Refactor orchestrator `AdminDashboard.jsx` menjadi ~530 baris dengan reaktivitas prop murni.
+  - [x] **[SELESAI - Goesde]** Validasi linting (`npm run lint` 0 error) dan kompilasi Vite (`npm run build` sukses).
+
+---
+
 ## 🧪 5. Protokol Pengujian & Jaminan Mutu (CI/CD Quality Assurance)
 
 Setiap pengembang dan AI Agent wajib menjalankan verifikasi berikut sebelum melakukan komit atau membuat *Pull Request*:

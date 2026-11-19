@@ -757,6 +757,33 @@ flowchart TD
 
 ---
 
+### 📌 TASK-G04 [FULLSTACK FEATURE]: Serah Terima Kunci (Handover Dispatch & BAST Digital) & Monitoring Sewa Aktif
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `backend/database/migrations/2026_11_19_000001_create_handovers_table.php` (Tabel BAST handovers ternormalisasi)
+  * `backend/app/Models/Handover.php` & `RentalItem.php` (Model Handover & relasi)
+  * `backend/app/Http/Controllers/AdminController.php` (Peningkatan `getRentals` dengan search & filter jatuh tempo, `handoverRental` dengan payload BAST & DB transaction, serta `getBast`)
+  * `backend/routes/api.php` (Route `/admin/rentals/{id}/handover` match POST|PUT dan `/admin/rentals/{id}/bast`)
+  * `backend/tests/Feature/AdminHandoverRentalTest.php` (Feature tests serah terima & BAST digital)
+  * `frontend/src/components/admin/modals/HandoverInspectionModal.jsx` (Modal Dark Luxury BAST digital: KM Awal, BBM Awal, Checklist STNK/Kunci/Tools, Lokasi, Petugas, Foto ODO dengan layout fixed-header scrollable-body max-h-[88vh])
+  * `frontend/src/components/admin/views/AdminRentalsView.jsx` (High-Density Ledger Table dengan expandable drawer master-detail, switcher mode Tabel/Kartu, quick search, dan interactive filter pills berpenghitung badge)
+  * `frontend/src/pages/AdminDashboard.jsx` (Wiring modal BAST & eliminasi window.confirm)
+* **Latar Belakang & Kebutuhan:**
+  1. Mengganti `window.confirm` primitif dengan formulir Berita Acara Serah Terima (BAST) digital kelas luxury (*No AI Slop*).
+  2. Mencegah sengketa kondisi armada saat pengembalian dengan mencatat angka odometer awal, level bahan bakar, checklist kelengkapan STNK asli, kunci cadangan, toolkit, dan dokumentasi foto fisik unit sebelum keluar garasi.
+  3. Memperkuat monitoring sewa aktif di jalan raya dengan indikator jadwal real-time (*Jatuh Tempo Hari Ini*, *Overdue Keterlambatan*, *Sisa Hari*) dan hotline WhatsApp langsung ke penyewa.
+  4. Optimalisasi screenview & viewport density: Menggantikan layout stacked card yang menuhin layar dengan High-Density Ledger Table (konsisten dengan AdminPaymentsView dan AdminMembersView), sehingga 8-10 transaksi sewa dapat dipantau sekaligus tanpa scrolling berlebihan.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Migrasi tabel `handovers` berhasil dieksekusi di database.
+  - [x] **[SELESAI - Goesde]** Endpoint backend `handoverRental` berhasil memvalidasi payload BAST dan mengunci status kendaraan ke `'rented'`.
+  - [x] **[SELESAI - Goesde]** Modal BAST `HandoverInspectionModal.jsx` teroptimasi dengan batas ketinggian viewport (max-h 88vh), internal scrolling, dan fixed footer actions.
+  - [x] **[SELESAI - Goesde]** Tampilan `AdminRentalsView.jsx` disesuaikan menjadi High-Density Ledger Table yang efisien ruang dan proporsional untuk status 'siap handover' dan 'sewa aktif'.
+  - [x] **[SELESAI - Goesde]** Seluruh 4 feature tests di `AdminHandoverRentalTest.php` lolos 100% green (Total 35 tests backend passed).
+  - [x] **[SELESAI - Goesde]** Linter frontend 0 error dan build Vite sukses dengan exit code 0.
+
+---
+
 ## 🧪 5. Protokol Pengujian & Jaminan Mutu (CI/CD Quality Assurance)
 
 Setiap pengembang dan AI Agent wajib menjalankan verifikasi berikut sebelum melakukan komit atau membuat *Pull Request*:

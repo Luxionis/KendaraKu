@@ -154,8 +154,8 @@ Agar kolaborasi berjalan lancar tanpa tumpang tindih berkas (*zero conflict*), p
 
 | Kontributor | Role Utama | Berkas Kerja Utama | Fokus Tanggung Jawab & Fitur |
 | :--- | :--- | :--- | :--- |
-| **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/app/Http/Controllers/AuthController.php`<br>`backend/app/Http/Controllers/CustomerProfileController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx`<br>`frontend/src/pages/RegisterPage.jsx` | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx` **[SELESAI]**.<br>- **TASK-02 (FE):** Dynamic specs & audit mock data `App.jsx` **[SELESAI]**.<br>- **TASK-06 (BE):** Direct booking API payload normalizer & anti-overlapping **[SELESAI]**.<br>- **TASK-08 (FE):** Multi-quantity fleet counter di cart drawer **[SELESAI]**.<br>- **TASK-A02 (BE):** Multipart Register with KTP Storage (`POST /api/register`) **[SELESAI]**.<br>- **TASK-A04 (BE):** Customer Profile & License APIs (`CustomerProfileController.php`) **[SELESAI]**.<br>- **TASK-A05 (FE):** Form e-KTP Dropper & Validasi `.jpg/.jpeg` di `RegisterPage.jsx` **[SELESAI]**.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
-| **Astri** | **Frontend Specialist & UX Craft** | `frontend/src/pages/CustomerDashboard.jsx`<br>`frontend/src/pages/AdminDashboard.jsx`<br>`frontend/src/components/` (Modals) | - **TASK-03:** Badge status `'BUKTI DITOLAK'` & integrasi alasan reject.<br>- **TASK-04:** Custom luxury confirmation modal pembatalan sewa.<br>- **TASK-05:** Dynamic catalog view pada customer dashboard.<br>- **TASK-06 (Frontend):** In-Dashboard direct reservation modal & form.<br>- **TASK-07:** Sinkronisasi state ledger tab navigation.<br>- **TASK-A06 (FE):** Tab 'Daftar Anggota' & Dossier Lightbox di `AdminDashboard.jsx` **[PENDING]**.<br>- **TASK-A07 (FE):** Gated Booking & Bespoke Verification Gate Modal di `CustomerDashboard.jsx` **[PENDING]**.<br>- **TASK-A08 (FE):** Modul Profil Pelanggan & Lisensi Driver (SIM A & C, KTP terkunci) di `CustomerDashboard.jsx` **[PENDING]**. |
+| **Goesde** | **Lead Fullstack & Core Transactions** | `backend/app/Http/Controllers/RentalController.php`<br>`backend/app/Http/Controllers/AuthController.php`<br>`backend/app/Http/Controllers/CustomerProfileController.php`<br>`backend/routes/api.php`<br>`frontend/src/App.jsx`<br>`frontend/src/pages/RegisterPage.jsx` | - **TASK-01:** Deep linking & filter category Chauffeur di `App.jsx` **[SELESAI]**.<br>- **TASK-02 (FE):** Dynamic specs & audit mock data `App.jsx` **[SELESAI]**.<br>- **TASK-06 (BE):** Direct booking API payload normalizer & anti-overlapping **[SELESAI]**.<br>- **TASK-08 (FE):** Multi-quantity fleet counter di cart drawer **[SELESAI]**.<br>- **TASK-A02 (BE):** Multipart Register with KTP Storage (`POST /api/register`) **[SELESAI]**.<br>- **TASK-A04 (BE):** Customer Profile & License APIs (`CustomerProfileController.php`) **[SELESAI]**.<br>- **TASK-A05 (FE):** Form e-KTP Dropper & Validasi `.jpg/.jpeg` di `RegisterPage.jsx` **[SELESAI]**.<br>- **TASK-G01:** Zero-Trust Document Vault & KTP Blur/Reveal Toggle **[SELESAI / PRD KEEP]**.<br>- Koordinasi arsitektur, security token Sanctum, dan code review PR. |
+| **Astri** | **Frontend Specialist & UX Craft** | `frontend/src/pages/CustomerDashboard.jsx`<br>`frontend/src/pages/AdminDashboard.jsx`<br>`frontend/src/components/` (Modals) | - **TASK-03:** Badge status `'BUKTI DITOLAK'` & integrasi alasan reject **[SELESAI]**.<br>- **TASK-04:** Custom luxury confirmation modal pembatalan sewa **[SELESAI]**.<br>- **TASK-05:** Dynamic catalog view pada customer dashboard **[SELESAI]**.<br>- **TASK-06 (Frontend):** In-Dashboard direct reservation modal & form **[SELESAI]**.<br>- **TASK-07:** Sinkronisasi state ledger tab navigation **[SELESAI]**.<br>- **TASK-A06 (FE):** Tab 'Daftar Anggota' & Dossier Lightbox di `AdminDashboard.jsx` **[SELESAI]**.<br>- **TASK-A07 (FE):** Gated Booking & Bespoke Verification Gate Modal di `CustomerDashboard.jsx` **[SELESAI]**.<br>- **TASK-A08 (FE):** Modul Profil Pelanggan & Lisensi Driver (SIM A & C, KTP terkunci) di `CustomerDashboard.jsx` **[SELESAI]**. |
 | **Parta (Parto)** | **Backend & Database Specialist + Admin Sync** | `backend/app/Http/Controllers/AdminController.php`<br>`backend/app/Http/Controllers/VehicleController.php`<br>`backend/database/migrations/`<br>`backend/database/seeders/` | - **TASK-02 (BE):** Standardisasi payload dinamis `/api/vehicles` (hapus mock specs) **[SELESAI]**.<br>- Sinkronisasi alasan reject pembayaran di `AdminController.php` ke `rentals.notes` **[SELESAI]**.<br>- **TASK-A01 (BE):** Database Migration `users` (kolom KYC & SIM) & Model `User.php` **[SELESAI]**.<br>- **TASK-A03 (BE):** Admin Member KYC Verification APIs (`/api/admin/members`, verify & reject) **[SELESAI]**.<br>- Automated Feature Tests (`AdminMemberKycTest.php`, 5 tests passed) **[SELESAI]**. |
 
 ### 📊 3.1 Graphical Chart Progress Tim (Sprint Tracking)
@@ -175,17 +175,18 @@ flowchart TD
         GA2["TASK-A02 (BE): Multipart Register KTP"]:::done
         GA4["TASK-A04 (BE): Profile & License APIs"]:::done
         GA5["TASK-A05 (FE): Register KTP Dropper UI"]:::done
+        G5["TASK-G01: KTP Privacy Vault & Blur"]:::done
     end
 
     subgraph Astri["💎 Astri (Frontend Specialist & UX Craft)"]
-        A1["TASK-03: Badge BUKTI DITOLAK"]:::pending
-        A2["TASK-04: Custom Cancel Confirmation Modal"]:::pending
-        A3["TASK-05: Dynamic Dashboard Fleet Catalog"]:::pending
-        A4["TASK-06 (FE): In-Dashboard Direct Rent Modal"]:::pending
-        A5["TASK-07: Ledger State Sync"]:::pending
-        AA6["TASK-A06 (FE): Admin Daftar Anggota & Lightbox"]:::klusterA
-        AA7["TASK-A07 (FE): Gated Booking Modal"]:::klusterA
-        AA8["TASK-A08 (FE): Customer Profile & SIM Modul"]:::klusterA
+        A1["TASK-03: Badge BUKTI DITOLAK"]:::done
+        A2["TASK-04: Custom Cancel Confirmation Modal"]:::done
+        A3["TASK-05: Dynamic Dashboard Fleet Catalog"]:::done
+        A4["TASK-06 (FE): In-Dashboard Direct Rent Modal"]:::done
+        A5["TASK-07: Ledger State Sync"]:::done
+        AA6["TASK-A06 (FE): Admin Daftar Anggota & Lightbox"]:::done
+        AA7["TASK-A07 (FE): Gated Booking Modal"]:::done
+        AA8["TASK-A08 (FE): Customer Profile & SIM Modul"]:::done
     end
 
     subgraph Parta["⚙️ Parta (Backend & Database Specialist)"]
@@ -649,9 +650,12 @@ flowchart TD
        * Tombol Hijau: `<Check size={14} /> Setujui Keanggotaan` $\rightarrow$ memanggil `PUT /api/admin/members/{id}/verify`.
        * Tombol Merah: `<X size={14} /> Tolak Verifikasi` $\rightarrow$ menampilkan textarea alasan penolakan sebelum mengeksekusi `PUT /api/admin/members/{id}/reject`.
 * **Definition of Done (DoD):**
-  - [ ] Tab "Daftar Anggota" muncul di navbar admin lengkap dengan counter badge dinamis.
-  - [ ] Lightbox dossier menampilkan foto KTP dengan tajam dan responsif.
-  - [ ] Aksi Setujui dan Tolak berhasil memperbarui data di tabel dan memberikan notifikasi toast sukses.
+  - [x] **[SELESAI - Astri & Goesde]** Tab "Daftar Anggota" muncul di navbar admin lengkap dengan counter badge dinamis.
+  - [x] **[SELESAI - Astri & Goesde]** Lightbox dossier menampilkan foto KTP dengan tajam dan responsif.
+  - [x] **[SELESAI - Astri & Goesde]** Aksi Setujui dan Tolak berhasil memperbarui data di tabel dan memberikan notifikasi toast sukses.
+  - [x] **[SELESAI - Goesde]** Segmented Document Switcher (e-KTP, SIM A Mobil, SIM C Motor) pada dossier lengkap dengan status ketersediaan berkas, zoom resolusi, dan fallback Obsidian empty state.
+  - [x] **[SELESAI - Goesde]** Matriks Eligibilitas Unit Kemudi (Driving Clearance) dan nomor registrasi SIM A & C pada rincian legalitas dossier.
+  - [x] **[SELESAI - Goesde]** Pill indikator mikro kelengkapan berkas KTP/SIM A/SIM C pada tabel ledger anggota.
 
 ---
 
@@ -692,10 +696,91 @@ flowchart TD
        * Kartu SIM C (Motor / Scooter): Input nomor SIM C + uploader foto SIM C (.jpg, .jpeg, .png).
        * Indikator status kelengkapan dokumen.
 * **Definition of Done (DoD):**
-  - [ ] Modul profil dapat diakses mulus dari sidebar atau dropdown user.
-  - [ ] Pelanggan dapat mengganti password dan memperbarui kontak telepon WhatsApp.
-  - [ ] KTP terverifikasi terkunci dari modifikasi manual.
-  - [ ] Berkas SIM A dan SIM C dapat diunggah dan tersimpan rapi.
+  - [x] **[SELESAI - Astri]** Modul profil dapat diakses mulus dari sidebar atau dropdown user.
+  - [x] **[SELESAI - Astri]** Pelanggan dapat mengganti password dan memperbarui kontak telepon WhatsApp.
+  - [x] **[SELESAI - Astri]** KTP terverifikasi terkunci dari modifikasi manual.
+  - [x] **[SELESAI - Astri]** Berkas SIM A dan SIM C dapat diunggah dan tersimpan rapi.
+
+---
+
+### 📌 TASK-G01 [BACKLOG PRIBADI GOESDE]: Zero-Trust Identity Document Vault & Interactive Privacy Redaction
+* **Pelaksana:** Goesde
+* **Status:** `[KEEP / PRD PENDING]`
+* **Berkas Target:** 
+  * `frontend/src/components/customer/views/CustomerProfileView.jsx`
+  * `frontend/src/components/customer/customerUtils.js`
+* **Latar Belakang & Kebutuhan:**
+  1. Pengguna memerlukan keamanan ekstra pada dokumen identitas sensitif (e-KTP, SIM A, SIM C) yang ditarik dari storage backend Laravel sesuai mandat kepatuhan UU Perlindungan Data Pribadi (UU PDP).
+  2. Implementasi `resolveStorageUrl()` terstandarisasi untuk memetakan path relatif `/storage/...` dari API backend ke URL absolut server backend (`http://localhost:8000/storage/...`).
+  3. Fitur interaktif *Privacy Redaction Toggle*: Secara *default* foto fisik identitas disamarkan (*gaussian blur-xl*) dengan overlay edukatif privasi. Pengguna memiliki kendali penuh untuk men-toggle (*reveal / hide*) visibilitas dokumen e-KTP.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Resolver URL berkas statis `resolveStorageUrl()` aktif di `customerUtils.js` dan terhubung mulus ke route stream `/storage/{path}` Laravel.
+  - [x] **[SELESAI - Goesde]** Komponen preview e-KTP di `CustomerProfileView.jsx` memiliki tombol toggle visibilitas dengan status default tersamarkan (*blurred*).
+  - [ ] **[PRD PENDING]** Penyusunan Product Requirement Document (PRD) menyeluruh untuk spesifikasi *Zero-Trust Client-Side Redaction & Watermarking Vault*.
+
+---
+
+### 📌 TASK-G02 [FRONTEND REFACTOR]: Modularisasi Monolit AdminDashboard.jsx & Arsitektur Direktori Admin
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `frontend/src/pages/AdminDashboard.jsx` (Reduksi dari 3.138 baris menjadi ~530 baris)
+  * `frontend/src/components/admin/adminUtils.js` (Shared utilities: format IDR, resolver URL, format WA, mask NIK)
+  * `frontend/src/components/admin/modals/` (5 modal: PaymentProofModal, ReturnInspectionModal, VehicleCrudModal, RejectPaymentModal, MemberDossierModal)
+  * `frontend/src/components/admin/views/` (6 view: AdminOverviewView, AdminPaymentsView, AdminRentalsView, AdminReturnsView, AdminFleetView, AdminMembersView)
+* **Latar Belakang & Kebutuhan:**
+  1. Monolit `AdminDashboard.jsx` sebelumnya berukuran 3.138 baris kode, menyulitkan pemeliharaan kode, isolasi bug, dan pengujian komponen.
+  2. Dekomposisi struktural membagi tanggung jawab menjadi 3 lapisan terpisah: Pure Utilities, Standalone Context-Free Modals, dan Tab Views.
+  3. Mengeliminasi *dead variables* linter (`apiError`, `statusFilter`, `res`, `revenue7DaysTotal`) dan mengisolasi kalkulasi metrik chart/funnel di dalam view overview.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Ekstraksi modul utilitas bersama di `adminUtils.js`.
+  - [x] **[SELESAI - Goesde]** Pemisahan 5 komponen modal ke `frontend/src/components/admin/modals/`.
+  - [x] **[SELESAI - Goesde]** Pemisahan 6 komponen view navigasi ke `frontend/src/components/admin/views/`.
+  - [x] **[SELESAI - Goesde]** Refactor orchestrator `AdminDashboard.jsx` menjadi ~530 baris dengan reaktivitas prop murni.
+  - [x] **[SELESAI - Goesde]** Validasi linting (`npm run lint` 0 error) dan kompilasi Vite (`npm run build` sukses).
+
+---
+
+### 📌 TASK-G03 [BACKEND QA & TESTING]: Automated Feature Tests untuk Direct Booking & Customer Profile
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `backend/tests/Feature/CustomerProfileTest.php` (10 skenario pengujian: role guard customer, matriks clearance, update kontak, ganti password, proteksi UU PDP KTP immutability 403, upload e-KTP, dan upload lisensi SIM A & SIM C)
+  * `backend/tests/Feature/RentalControllerTest.php` (10 skenario pengujian: guest restriction 401, in-dashboard direct booking, kalkulasi diskon bertingkat 10%/20%, kalkulasi add-ons, FSM anti-overlapping collision guard, cancel pending, proteksi cancel active, reupload payment proof)
+* **Latar Belakang & Kebutuhan:**
+  1. Menjamin stabilitas logika transaksi sewa armada dan kepatuhan hukum privasi UU PDP secara otomatis tanpa risiko regresi.
+  2. Mengisolasi pengujian menggunakan in-memory SQLite (`:memory:`) dan virtual storage mocking (`Storage::fake('public')`).
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** 10 automated feature tests di `CustomerProfileTest.php` lulus 100% (Green).
+  - [x] **[SELESAI - Goesde]** 10 automated feature tests di `RentalControllerTest.php` lulus 100% (Green).
+  - [x] **[SELESAI - Goesde]** Total 31 tests dan 169 assertions di seluruh test suite backend lulus sempurna (Green, exit code 0).
+
+---
+
+### 📌 TASK-G04 [FULLSTACK FEATURE]: Serah Terima Kunci (Handover Dispatch & BAST Digital) & Monitoring Sewa Aktif
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `backend/database/migrations/2026_11_19_000001_create_handovers_table.php` (Tabel BAST handovers ternormalisasi)
+  * `backend/app/Models/Handover.php` & `RentalItem.php` (Model Handover & relasi)
+  * `backend/app/Http/Controllers/AdminController.php` (Peningkatan `getRentals` dengan search & filter jatuh tempo, `handoverRental` dengan payload BAST & DB transaction, serta `getBast`)
+  * `backend/routes/api.php` (Route `/admin/rentals/{id}/handover` match POST|PUT dan `/admin/rentals/{id}/bast`)
+  * `backend/tests/Feature/AdminHandoverRentalTest.php` (Feature tests serah terima & BAST digital)
+  * `frontend/src/components/admin/modals/HandoverInspectionModal.jsx` (Modal Dark Luxury BAST digital: KM Awal, BBM Awal, Checklist STNK/Kunci/Tools, Lokasi, Petugas, Foto ODO dengan layout fixed-header scrollable-body max-h-[88vh])
+  * `frontend/src/components/admin/views/AdminRentalsView.jsx` (High-Density Ledger Table dengan expandable drawer master-detail, switcher mode Tabel/Kartu, quick search, dan interactive filter pills berpenghitung badge)
+  * `frontend/src/pages/AdminDashboard.jsx` (Wiring modal BAST & eliminasi window.confirm)
+* **Latar Belakang & Kebutuhan:**
+  1. Mengganti `window.confirm` primitif dengan formulir Berita Acara Serah Terima (BAST) digital kelas luxury (*No AI Slop*).
+  2. Mencegah sengketa kondisi armada saat pengembalian dengan mencatat angka odometer awal, level bahan bakar, checklist kelengkapan STNK asli, kunci cadangan, toolkit, dan dokumentasi foto fisik unit sebelum keluar garasi.
+  3. Memperkuat monitoring sewa aktif di jalan raya dengan indikator jadwal real-time (*Jatuh Tempo Hari Ini*, *Overdue Keterlambatan*, *Sisa Hari*) dan hotline WhatsApp langsung ke penyewa.
+  4. Optimalisasi screenview & viewport density: Menggantikan layout stacked card yang menuhin layar dengan High-Density Ledger Table (konsisten dengan AdminPaymentsView dan AdminMembersView), sehingga 8-10 transaksi sewa dapat dipantau sekaligus tanpa scrolling berlebihan.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Migrasi tabel `handovers` berhasil dieksekusi di database.
+  - [x] **[SELESAI - Goesde]** Endpoint backend `handoverRental` berhasil memvalidasi payload BAST dan mengunci status kendaraan ke `'rented'`.
+  - [x] **[SELESAI - Goesde]** Modal BAST `HandoverInspectionModal.jsx` teroptimasi dengan batas ketinggian viewport (max-h 88vh), internal scrolling, dan fixed footer actions.
+  - [x] **[SELESAI - Goesde]** Tampilan `AdminRentalsView.jsx` disesuaikan menjadi High-Density Ledger Table yang efisien ruang dan proporsional untuk status 'siap handover' dan 'sewa aktif'.
+  - [x] **[SELESAI - Goesde]** Seluruh 4 feature tests di `AdminHandoverRentalTest.php` lolos 100% green (Total 35 tests backend passed).
+  - [x] **[SELESAI - Goesde]** Linter frontend 0 error dan build Vite sukses dengan exit code 0.
 
 ---
 

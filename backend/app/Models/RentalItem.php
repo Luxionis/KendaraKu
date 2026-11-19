@@ -15,5 +15,6 @@ class RentalItem extends Model
     public function vehicle() {return $this -> belongsTo(Vehicle::class);}
     public function addons() {return $this -> hasMany(RentalAddon::class);}
     public function returnRecord() {return $this -> hasOne(ReturnModel::class, 'rental_item_id');}
+    public function handover() {return $this -> hasOne(Handover::class, 'rental_item_id');}
     public function review() {return $this -> hasOne(Review::class, 'rental_item_id');}
 }

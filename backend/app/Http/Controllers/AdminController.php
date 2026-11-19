@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Handover;
 use App\Models\Payment;
 use App\Models\Rental;
 use App\Models\RentalItem;
@@ -245,6 +246,7 @@ class AdminController extends Controller
 
     /* Function getRentals:
      * Mengambil seluruh data reservasi transaksi penyewaan (master-detail) untuk konsol admin.
+     * Dilengkapi filter status, quick search (booking code, user, plat), filter jatuh tempo, dan relasi BAST handovers.
      * Endpoint : GET /api/admin/rentals
      */
     public function getRentals(Request $request): JsonResponse
@@ -252,9 +254,10 @@ class AdminController extends Controller
         if ($deny = $this->checkAdmin($request)) return $deny;
 
         $query = Rental::with([
-            'user:id,name,email,phone,id_card_number',
+            'user:id,name,email,phone,id_card_number,kyc_status,sim_a_number,sim_c_number',
             'items.vehicle.category:id,name,slug',
             'items.addons',
+            'items.handover',
             'items.returnRecord',
             'payments',
         ])->latest();
@@ -263,44 +266,166 @@ class AdminController extends Controller
             $query->where('status', $request->status);
         }
 
+        if ($request->filled('search')) {
+            $term = trim($request->input('search'));
+            $query->where(function ($q) use ($term) {
+                $q->where('booking_code', 'like', "%{$term}%")
+                  ->orWhereHas('user', function ($uq) use ($term) {
+                      $uq->where('name', 'like', "%{$term}%")
+                         ->orWhere('phone', 'like', "%{$term}%")
+                         ->orWhere('id_card_number', 'like', "%{$term}%");
+                  })
+                  ->orWhereHas('items.vehicle', function ($vq) use ($term) {
+                      $vq->where('name', 'like', "%{$term}%")
+                         ->orWhere('license_plate', 'like', "%{$term}%");
+                  });
+            });
+        }
+
+        if ($request->filled('due_filter')) {
+            $today = Carbon::today()->format('Y-m-d');
+            if ($request->input('due_filter') === 'due_today') {
+                $query->where('status', 'active')
+                      ->whereHas('items', function ($iq) use ($today) {
+                          $iq->where('end_date', $today);
+                      });
+            } elseif ($request->input('due_filter') === 'overdue') {
+                $query->where('status', 'active')
+                      ->whereHas('items', function ($iq) use ($today) {
+                          $iq->where('end_date', '<', $today);
+                      });
+            }
+        }
+
         return response()->json($query->get());
     }
 
     /* Function handoverRental:
-     * Melakukan serah terima unit kendaraan kepada penyewa (Handover Dispatch).
+     * Melakukan serah terima unit kendaraan kepada penyewa (Handover Dispatch) & BAST Digital.
+     * Merekam Odometer KM awal, Level BBM, Checklist STNK/Kunci/Tools, lokasi, dan foto inspeksi.
      * Mengubah status transaksi rental menjadi 'active', mengaktifkan rental_items,
      * dan mengunci status kendaraan di database menjadi 'rented'.
-     * Endpoint : PUT /api/admin/rentals/{id}/handover
+     * Endpoint : POST|PUT /api/admin/rentals/{id}/handover
      */
     public function handoverRental(Request $request, int $id): JsonResponse
     {
         if ($deny = $this->checkAdmin($request)) return $deny;
 
-        $rental = Rental::with('items.vehicle')->findOrFail($id);
+        $admin = $request->user();
+        $rental = Rental::with(['items.vehicle', 'user'])->findOrFail($id);
 
         if (!in_array($rental->status, ['approved', 'pending'])) {
             return response()->json([
-                'message' => "Transaksi #{$rental->booking_code} tidak dapat diserahterimakan (Status saat ini: {$rental->status}).",
+                'message' => "Transaksi #{$rental->booking_code} tidak dapat diserahterimakan karena berstatus '{$rental->status}'.",
             ], 422);
         }
 
-        return DB::transaction(function () use ($rental) {
-            // Update transaksi induk menjadi active
-            $rental->update(['status' => 'active']);
+        $request->validate([
+            'handover_location'  => 'nullable|string|max:255',
+            'officer_name'       => 'nullable|string|max:255',
+            'recipient_name'     => 'nullable|string|max:255',
+            'recipient_phone'    => 'nullable|string|max:30',
+            'handover_photo'     => 'nullable|file|mimes:jpg,jpeg,png|max:5120',
+        ], [
+            'handover_photo.file'  => 'Berkas foto BAST harus berupa dokumen digital yang sah.',
+            'handover_photo.mimes' => 'Format foto BAST harus berupa foto .jpg, .jpeg, atau .png.',
+            'handover_photo.max'   => 'Ukuran foto BAST maksimal 5 MB.',
+        ]);
 
-            // Update setiap item armada menjadi active & status mobil menjadi rented
+        // Parsing data item inspeksi jika dikirim sebagai JSON string (FormData)
+        $itemsInspection = $request->input('items', []);
+        if (is_string($itemsInspection)) {
+            $decoded = json_decode($itemsInspection, true);
+            if (is_array($decoded)) {
+                $itemsInspection = $decoded;
+            }
+        }
+
+        $inspectionMap = [];
+        if (is_array($itemsInspection)) {
+            foreach ($itemsInspection as $insp) {
+                if (isset($insp['rental_item_id'])) {
+                    $inspectionMap[$insp['rental_item_id']] = $insp;
+                }
+            }
+        }
+
+        $officerName = $request->input('officer_name') ?: ($admin ? $admin->name : 'Staff Dispatch Atelier');
+        $location = $request->input('handover_location') ?: 'Garasi Utama KendaraKu Bali Atelier';
+        $recipientName = $request->input('recipient_name') ?: ($rental->user ? $rental->user->name : 'Penyewa');
+        $recipientPhone = $request->input('recipient_phone') ?: ($rental->user ? $rental->user->phone : '-');
+
+        return DB::transaction(function () use ($request, $rental, $admin, $inspectionMap, $officerName, $location, $recipientName, $recipientPhone) {
+            $photoPath = null;
+            if ($request->hasFile('handover_photo')) {
+                $photoPath = $request->file('handover_photo')->store('handovers', 'public');
+            }
+
             foreach ($rental->items as $item) {
+                $itemInsp = $inspectionMap[$item->id] ?? [];
+
+                $initialMileage = isset($itemInsp['initial_mileage']) ? (int) $itemInsp['initial_mileage'] : 0;
+                $fuelLevel = in_array($itemInsp['initial_fuel_level'] ?? '', ['25%', '50%', '75%', '100%'])
+                    ? $itemInsp['initial_fuel_level']
+                    : '100%';
+                $stnkVerified = isset($itemInsp['stnk_verified']) ? (bool) $itemInsp['stnk_verified'] : true;
+                $spareKey = isset($itemInsp['spare_key_included']) ? (bool) $itemInsp['spare_key_included'] : false;
+                $toolsIncluded = isset($itemInsp['tools_included']) ? (bool) $itemInsp['tools_included'] : true;
+                $conditionNotes = $itemInsp['condition_notes'] ?? ($request->input('condition_notes') ?: null);
+
+                Handover::updateOrCreate(
+                    ['rental_item_id' => $item->id],
+                    [
+                        'officer_id'         => $admin ? $admin->id : null,
+                        'officer_name'       => $officerName,
+                        'handover_date'      => now(),
+                        'handover_location'  => $location,
+                        'initial_mileage'    => $initialMileage,
+                        'initial_fuel_level' => $fuelLevel,
+                        'stnk_verified'      => $stnkVerified,
+                        'spare_key_included' => $spareKey,
+                        'tools_included'     => $toolsIncluded,
+                        'condition_notes'    => $conditionNotes,
+                        'handover_photo_path'=> $photoPath,
+                        'recipient_name'     => $recipientName,
+                        'recipient_phone'    => $recipientPhone,
+                    ]
+                );
+
                 $item->update(['status' => 'active']);
                 if ($item->vehicle) {
                     $item->vehicle->update(['status' => 'rented']);
                 }
             }
 
+            $rental->update(['status' => 'active']);
+
             return response()->json([
-                'message' => "Serah terima kunci untuk reservasi #{$rental->booking_code} sukses. Armada resmi aktif beroperasi.",
-                'rental'  => $rental->fresh(['items.vehicle', 'user']),
+                'message' => "BAST Serah Terima armada #{$rental->booking_code} resmi disahkan. Unit kini beroperasi aktif di lapangan.",
+                'rental'  => $rental->fresh(['items.vehicle.category', 'items.handover', 'items.returnRecord', 'user', 'payments']),
             ]);
         });
+    }
+
+    /* Function getBast:
+     * Mengambil Berita Acara Serah Terima (BAST) digital lengkap dari suatu reservasi.
+     * Endpoint : GET /api/admin/rentals/{id}/bast
+     */
+    public function getBast(Request $request, int $id): JsonResponse
+    {
+        if ($deny = $this->checkAdmin($request)) return $deny;
+
+        $rental = Rental::with([
+            'user',
+            'items.vehicle.category',
+            'items.handover.officer',
+            'items.returnRecord',
+            'payments',
+        ])->findOrFail($id);
+
+        return response()->json([
+            'rental' => $rental,
+        ]);
     }
 
     /* Function processReturn:

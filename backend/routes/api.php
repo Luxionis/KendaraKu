@@ -61,7 +61,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/payments/{id}/verify', [AdminController::class, 'verifyPayment']);
         Route::put('/payments/{id}/reject', [AdminController::class, 'rejectPayment']);
         Route::get('/rentals', [AdminController::class, 'getRentals']);
-        Route::put('/rentals/{id}/handover', [AdminController::class, 'handoverRental']);
+        Route::match(['put', 'post'], '/rentals/{id}/handover', [AdminController::class, 'handoverRental']);
+        Route::get('/rentals/{id}/bast', [AdminController::class, 'getBast']);
         Route::post('/returns', [AdminController::class, 'processReturn']);
         Route::get('/returns', [AdminController::class, 'getReturns']);
         Route::post('/vehicles', [AdminController::class, 'storeVehicle']);

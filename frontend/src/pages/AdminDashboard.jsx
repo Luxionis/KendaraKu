@@ -46,6 +46,7 @@ import ReturnInspectionModal from '../components/admin/modals/ReturnInspectionMo
 import VehicleCrudModal from '../components/admin/modals/VehicleCrudModal'
 import RejectPaymentModal from '../components/admin/modals/RejectPaymentModal'
 import MemberDossierModal from '../components/admin/modals/MemberDossierModal'
+import HandoverInspectionModal from '../components/admin/modals/HandoverInspectionModal'
 
 export default function AdminDashboard({ user, onLogout }) {
   const navigate = useNavigate()
@@ -129,6 +130,8 @@ export default function AdminDashboard({ user, onLogout }) {
   const [activeVehicleModal, setActiveVehicleModal] = useState(null) // null | { mode: 'create'|'edit', data?: vehicle }
   const [activeRejectModalPayment, setActiveRejectModalPayment] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
+  const [activeHandoverRental, setActiveHandoverRental] = useState(null)
+  const [isSubmittingHandover, setIsSubmittingHandover] = useState(false)
 
   /* State Form Tambah/Edit Armada */
   const [vehicleForm, setVehicleForm] = useState({
@@ -289,16 +292,20 @@ export default function AdminDashboard({ user, onLogout }) {
     }
   }
 
-  /* Function handleHandover */
-  const handleHandover = async (rentalId, bookingCode) => {
-    if (!window.confirm(`Konfirmasi serah terima kunci armada untuk invoice #${bookingCode}? Transaksi akan resmi aktif.`)) return
-
+  /* Function handleHandoverSubmit: Merekam BAST digital dan mengaktifkan sewa armada */
+  const handleHandoverSubmit = async (rentalId, formData) => {
+    setIsSubmittingHandover(true)
     try {
-      const res = await api.put(`/admin/rentals/${rentalId}/handover`)
-      showToast(res.data.message || 'Serah terima armada sukses! Transaksi berstatus aktif.')
+      const res = await api.post(`/admin/rentals/${rentalId}/handover`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      showToast(res.data.message || 'BAST Serah terima armada sukses! Transaksi berstatus aktif.')
+      setActiveHandoverRental(null)
       fetchAdminData()
     } catch (err) {
       showToast(err.response?.data?.message || 'Gagal memproses serah terima armada.')
+    } finally {
+      setIsSubmittingHandover(false)
     }
   }
 
@@ -840,7 +847,7 @@ export default function AdminDashboard({ user, onLogout }) {
           {activeTab === 'rentals' && (
             <AdminRentalsView
               rentals={rentals}
-              onHandover={handleHandover}
+              onOpenHandoverModal={(rental) => setActiveHandoverRental(rental)}
               onOpenReturnModal={(item) => {
                 setActiveReturnModalItem(item)
                 setReturnForm({
@@ -945,6 +952,14 @@ export default function AdminDashboard({ user, onLogout }) {
         onReject={handleRejectMember}
         isVerifying={isVerifyingMember}
         isRejecting={isRejectingMember}
+      />
+
+      <HandoverInspectionModal
+        rental={activeHandoverRental}
+        adminUser={adminUser}
+        onClose={() => setActiveHandoverRental(null)}
+        onSubmit={handleHandoverSubmit}
+        isSubmitting={isSubmittingHandover}
       />
     </div>
   )

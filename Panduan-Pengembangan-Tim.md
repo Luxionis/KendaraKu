@@ -650,9 +650,12 @@ flowchart TD
        * Tombol Hijau: `<Check size={14} /> Setujui Keanggotaan` $\rightarrow$ memanggil `PUT /api/admin/members/{id}/verify`.
        * Tombol Merah: `<X size={14} /> Tolak Verifikasi` $\rightarrow$ menampilkan textarea alasan penolakan sebelum mengeksekusi `PUT /api/admin/members/{id}/reject`.
 * **Definition of Done (DoD):**
-  - [ ] Tab "Daftar Anggota" muncul di navbar admin lengkap dengan counter badge dinamis.
-  - [ ] Lightbox dossier menampilkan foto KTP dengan tajam dan responsif.
-  - [ ] Aksi Setujui dan Tolak berhasil memperbarui data di tabel dan memberikan notifikasi toast sukses.
+  - [x] **[SELESAI - Astri & Goesde]** Tab "Daftar Anggota" muncul di navbar admin lengkap dengan counter badge dinamis.
+  - [x] **[SELESAI - Astri & Goesde]** Lightbox dossier menampilkan foto KTP dengan tajam dan responsif.
+  - [x] **[SELESAI - Astri & Goesde]** Aksi Setujui dan Tolak berhasil memperbarui data di tabel dan memberikan notifikasi toast sukses.
+  - [x] **[SELESAI - Goesde]** Segmented Document Switcher (e-KTP, SIM A Mobil, SIM C Motor) pada dossier lengkap dengan status ketersediaan berkas, zoom resolusi, dan fallback Obsidian empty state.
+  - [x] **[SELESAI - Goesde]** Matriks Eligibilitas Unit Kemudi (Driving Clearance) dan nomor registrasi SIM A & C pada rincian legalitas dossier.
+  - [x] **[SELESAI - Goesde]** Pill indikator mikro kelengkapan berkas KTP/SIM A/SIM C pada tabel ledger anggota.
 
 ---
 

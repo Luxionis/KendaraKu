@@ -52,6 +52,7 @@ import {
   Eye,
   Loader2,
   FileText,
+  Bike,
 } from 'lucide-react'
 import api from '../api/axios'
 
@@ -214,12 +215,68 @@ export default function AdminDashboard({ user, onLogout }) {
   const [memberRejectReason, setMemberRejectReason] = useState('')
   const [showRejectForm, setShowRejectForm] = useState(false)
   const [isKtpZoomed, setIsKtpZoomed] = useState(false)
+  const [activeDocTab, setActiveDocTab] = useState('ktp') // 'ktp' | 'sim_a' | 'sim_c'
   const memberDossierDialogRef = useRef(null)
   const memberDossierCloseButtonRef = useRef(null)
   const memberDossierTriggerRef = useRef(null)
   const memberSearchInputRef = useRef(null)
-  const memberDossierKtpPhoto =
-    activeMemberDossier?.ktp_photo_url || activeMemberDossier?.ktp_photo_path
+
+  /* Computed Document Info dinamis sesuai tab aktif pada dossier */
+  const currentMemberDoc = useMemo(() => {
+    if (!activeMemberDossier) return null
+    if (activeDocTab === 'sim_a') {
+      const photo = activeMemberDossier.sim_a_photo_url || activeMemberDossier.sim_a_photo_path
+      return {
+        id: 'sim_a',
+        label: 'SIM A (Mobil)',
+        category: 'Armada Roda 4',
+        number: activeMemberDossier.sim_a_number,
+        photo,
+        hasDoc: Boolean(photo || activeMemberDossier.sim_a_number),
+        emptyTitle: 'Berkas SIM A Belum Diunggah',
+        emptyDesc: 'Pelanggan belum melampirkan berkas fisik SIM A untuk otorisasi sewa armada roda 4.',
+        tagColor: 'text-sky-400 border-sky-500/30 bg-sky-500/10',
+      }
+    }
+    if (activeDocTab === 'sim_c') {
+      const photo = activeMemberDossier.sim_c_photo_url || activeMemberDossier.sim_c_photo_path
+      return {
+        id: 'sim_c',
+        label: 'SIM C (Motor)',
+        category: 'Armada Roda 2',
+        number: activeMemberDossier.sim_c_number,
+        photo,
+        hasDoc: Boolean(photo || activeMemberDossier.sim_c_number),
+        emptyTitle: 'Berkas SIM C Belum Diunggah',
+        emptyDesc: 'Pelanggan belum melampirkan berkas fisik SIM C untuk otorisasi sewa armada motor roda 2.',
+        tagColor: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
+      }
+    }
+    const photo = activeMemberDossier.ktp_photo_url || activeMemberDossier.ktp_photo_path
+    return {
+      id: 'ktp',
+      label: 'e-KTP (Wajib)',
+      category: 'Kependudukan',
+      number: activeMemberDossier.id_card_number,
+      photo,
+      hasDoc: Boolean(photo || activeMemberDossier.id_card_number),
+      emptyTitle: 'Berkas e-KTP Belum Diunggah',
+      emptyDesc: 'Anggota belum mengunggah foto fisik e-KTP resmi ke profil akun.',
+      tagColor: 'text-[#D90429] border-[#D90429]/30 bg-[#D90429]/10',
+    }
+  }, [activeDocTab, activeMemberDossier])
+
+  /* Switcher Tab Dokumen pada Dossier */
+  const handleSwitchDocTab = (tabId) => {
+    setActiveDocTab(tabId)
+    setIsKtpZoomed(false)
+    setIsKtpImageError(false)
+    let photo = null
+    if (tabId === 'sim_a') photo = activeMemberDossier?.sim_a_photo_url || activeMemberDossier?.sim_a_photo_path
+    else if (tabId === 'sim_c') photo = activeMemberDossier?.sim_c_photo_url || activeMemberDossier?.sim_c_photo_path
+    else photo = activeMemberDossier?.ktp_photo_url || activeMemberDossier?.ktp_photo_path
+    setIsKtpImageLoading(Boolean(photo))
+  }
   /* State Data Analitik & Grafik Telemetri (GET /api/admin/analytics) */
   const [analytics, setAnalytics] = useState({
     revenue_trend: [],
@@ -2180,7 +2237,7 @@ export default function AdminDashboard({ user, onLogout }) {
                   <tr>
                     <th className="p-4">Anggota / Profil</th>
                     <th className="p-4">Kontak (WhatsApp &amp; Email)</th>
-                    <th className="p-4">Nomor NIK</th>
+                    <th className="p-4">Nomor NIK &amp; Dokumen SIM</th>
                     <th className="p-4">Status Verifikasi</th>
                     <th className="p-4">Bergabung</th>
                     <th className="p-4 text-right">Aksi Dossier</th>
@@ -2256,9 +2313,43 @@ export default function AdminDashboard({ user, onLogout }) {
                             </div>
                           </td>
 
-                          {/* Col 3: NIK (Masked) */}
-                          <td className="p-4 font-mono text-[11px] tracking-wider text-[#CBD0DC]">
-                            {maskNik(member.id_card_number)}
+                          {/* Col 3: NIK (Masked) & Dokumen Lisensi Driver */}
+                          <td className="p-4">
+                            <div className="font-mono text-[11px] tracking-wider text-[#CBD0DC]">
+                              {maskNik(member.id_card_number)}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-1.5">
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
+                                  member.ktp_photo_url || member.ktp_photo_path
+                                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25'
+                                    : 'bg-white/[0.04] text-[#636773] border border-white/5'
+                                }`}
+                                title={member.ktp_photo_url || member.ktp_photo_path ? 'Berkas e-KTP terunggah' : 'Berkas e-KTP belum diunggah'}
+                              >
+                                KTP
+                              </span>
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
+                                  member.sim_a_photo_url || member.sim_a_photo_path || member.sim_a_number
+                                    ? 'bg-sky-500/10 text-sky-400 border border-sky-500/25'
+                                    : 'bg-white/[0.04] text-[#636773] border border-white/5'
+                                }`}
+                                title={member.sim_a_photo_url || member.sim_a_photo_path ? 'SIM A (Mobil) terunggah' : 'SIM A belum diunggah'}
+                              >
+                                SIM A
+                              </span>
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
+                                  member.sim_c_photo_url || member.sim_c_photo_path || member.sim_c_number
+                                    ? 'bg-amber-500/10 text-amber-400 border border-amber-500/25'
+                                    : 'bg-white/[0.04] text-[#636773] border border-white/5'
+                                }`}
+                                title={member.sim_c_photo_url || member.sim_c_photo_path ? 'SIM C (Motor) terunggah' : 'SIM C belum diunggah'}
+                              >
+                                SIM C
+                              </span>
+                            </div>
                           </td>
 
                           {/* Col 4: Status KYC (Multi-sensory Badge) */}
@@ -2295,6 +2386,7 @@ export default function AdminDashboard({ user, onLogout }) {
                             <button
                               onClick={(e) => {
                                 memberDossierTriggerRef.current = e.currentTarget
+                                setActiveDocTab('ktp')
                                 setIsKtpImageLoading(
                                   Boolean(member.ktp_photo_url || member.ktp_photo_path),
                                 )
@@ -2774,15 +2866,103 @@ export default function AdminDashboard({ user, onLogout }) {
 
             {/* Modal Body: Two-Panel Grid */}
             <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
-              {/* Panel Kiri: Foto e-KTP (md:col-span-7) */}
+              {/* Panel Kiri: Dokumen Identitas & Lisensi Driver (md:col-span-7) */}
               <div className="md:col-span-7 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-[#9DA1AD] uppercase tracking-wider block">
-                    Foto Fisik e-KTP
-                  </span>
-                  {memberDossierKtpPhoto && (
+                {/* Segmented Document Switcher Tabs */}
+                <div
+                  role="tablist"
+                  aria-label="Pilih dokumen legalitas untuk diinspeksi"
+                  className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#0B0C0E] border border-white/10"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    id="doc-tab-ktp"
+                    aria-selected={activeDocTab === 'ktp'}
+                    aria-controls="doc-tabpanel"
+                    onClick={() => handleSwitchDocTab('ktp')}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-mono font-bold transition ${
+                      activeDocTab === 'ktp'
+                        ? 'bg-white/10 text-white shadow-sm border border-white/10'
+                        : 'text-[#9DA1AD] hover:text-white hover:bg-white/5 border border-transparent'
+                    }`}
+                  >
+                    <FileText size={13} className={activeDocTab === 'ktp' ? 'text-[#D90429]' : 'text-[#636773]'} />
+                    <span>e-KTP</span>
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        activeMemberDossier.ktp_photo_url || activeMemberDossier.ktp_photo_path
+                          ? 'bg-emerald-400'
+                          : 'bg-rose-500'
+                      }`}
+                      title={activeMemberDossier.ktp_photo_url || activeMemberDossier.ktp_photo_path ? 'Berkas e-KTP Ada' : 'Berkas e-KTP Belum Ada'}
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    id="doc-tab-sim-a"
+                    aria-selected={activeDocTab === 'sim_a'}
+                    aria-controls="doc-tabpanel"
+                    onClick={() => handleSwitchDocTab('sim_a')}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-mono font-bold transition ${
+                      activeDocTab === 'sim_a'
+                        ? 'bg-white/10 text-white shadow-sm border border-white/10'
+                        : 'text-[#9DA1AD] hover:text-white hover:bg-white/5 border border-transparent'
+                    }`}
+                  >
+                    <CarFront size={13} className={activeDocTab === 'sim_a' ? 'text-sky-400' : 'text-[#636773]'} />
+                    <span>SIM A (Mobil)</span>
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        activeMemberDossier.sim_a_photo_url || activeMemberDossier.sim_a_photo_path
+                          ? 'bg-sky-400'
+                          : 'bg-[#636773]'
+                      }`}
+                      title={activeMemberDossier.sim_a_photo_url || activeMemberDossier.sim_a_photo_path ? 'Berkas SIM A Ada' : 'Berkas SIM A Belum Ada'}
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    id="doc-tab-sim-c"
+                    aria-selected={activeDocTab === 'sim_c'}
+                    aria-controls="doc-tabpanel"
+                    onClick={() => handleSwitchDocTab('sim_c')}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-mono font-bold transition ${
+                      activeDocTab === 'sim_c'
+                        ? 'bg-white/10 text-white shadow-sm border border-white/10'
+                        : 'text-[#9DA1AD] hover:text-white hover:bg-white/5 border border-transparent'
+                    }`}
+                  >
+                    <Bike size={13} className={activeDocTab === 'sim_c' ? 'text-amber-400' : 'text-[#636773]'} />
+                    <span>SIM C (Motor)</span>
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        activeMemberDossier.sim_c_photo_url || activeMemberDossier.sim_c_photo_path
+                          ? 'bg-amber-400'
+                          : 'bg-[#636773]'
+                      }`}
+                      title={activeMemberDossier.sim_c_photo_url || activeMemberDossier.sim_c_photo_path ? 'Berkas SIM C Ada' : 'Berkas SIM C Belum Ada'}
+                    />
+                  </button>
+                </div>
+
+                {/* Sub-header Foto: Label & External Link */}
+                <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-mono text-[#9DA1AD] uppercase tracking-wider block">
+                      {currentMemberDoc?.label || 'Berkas Dokumen'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-mono font-bold uppercase border ${currentMemberDoc?.tagColor}`}>
+                      {currentMemberDoc?.category}
+                    </span>
+                  </div>
+                  {currentMemberDoc?.photo && (
                     <a
-                      href={resolveStorageUrl(memberDossierKtpPhoto)}
+                      href={resolveStorageUrl(currentMemberDoc.photo)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-[10.5px] font-mono text-[#CBD0DC] hover:text-white transition"
@@ -2792,17 +2972,20 @@ export default function AdminDashboard({ user, onLogout }) {
                   )}
                 </div>
 
-                {/* Container Gambar KTP */}
+                {/* Container Gambar Dokumen */}
                 <div
+                  id="doc-tabpanel"
+                  role="tabpanel"
+                  aria-labelledby={`doc-tab-${activeDocTab}`}
                   className={`aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/10 bg-[#0B0C0E] flex items-center justify-center relative transition group ${
                     isKtpZoomed ? 'ring-2 ring-[#D90429]' : ''
                   }`}
                 >
-                  {memberDossierKtpPhoto ? (
+                  {currentMemberDoc?.photo ? (
                     <>
                       <img
-                        src={resolveStorageUrl(memberDossierKtpPhoto)}
-                        alt={`Foto e-KTP ${activeMemberDossier.name}`}
+                        src={resolveStorageUrl(currentMemberDoc.photo)}
+                        alt={`Berkas ${currentMemberDoc.label} - ${activeMemberDossier.name}`}
                         className={`w-full h-full object-contain transition duration-200 ${
                           isKtpImageError ? 'hidden' : isKtpImageLoading ? 'opacity-0' : 'opacity-100'
                         } ${isKtpZoomed ? 'scale-125' : 'group-hover:scale-105'}`}
@@ -2817,7 +3000,7 @@ export default function AdminDashboard({ user, onLogout }) {
                           type="button"
                           disabled={isKtpImageLoading}
                           onClick={() => setIsKtpZoomed((zoomed) => !zoomed)}
-                          aria-label={isKtpZoomed ? 'Perkecil foto e-KTP' : 'Perbesar foto e-KTP'}
+                          aria-label={isKtpZoomed ? `Perkecil berkas ${currentMemberDoc.label}` : `Perbesar berkas ${currentMemberDoc.label}`}
                           aria-pressed={isKtpZoomed}
                           className="absolute inset-0 z-10 cursor-zoom-in rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D90429] disabled:cursor-wait"
                         />
@@ -2829,7 +3012,7 @@ export default function AdminDashboard({ user, onLogout }) {
                           className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-[#0B0C0E]/90 text-xs text-[#CBD0DC]"
                         >
                           <Loader2 size={22} className="animate-spin text-[#D90429]" aria-hidden="true" />
-                          <span>Memuat foto e-KTP...</span>
+                          <span>Memuat berkas {currentMemberDoc.label}...</span>
                         </div>
                       )}
                       {isKtpImageError && (
@@ -2839,7 +3022,7 @@ export default function AdminDashboard({ user, onLogout }) {
                           className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-[#0B0C0E]"
                         >
                           <AlertTriangle size={24} className="text-amber-400 mb-2" aria-hidden="true" />
-                          <span className="font-mono text-xs text-amber-300 font-bold">Gagal Memuat Berkas e-KTP</span>
+                          <span className="font-mono text-xs text-amber-300 font-bold">Gagal Memuat Berkas {currentMemberDoc.label}</span>
                           <p className="text-[11px] text-[#9DA1AD] mt-1 max-w-xs">
                             Berkas foto tidak dapat ditampilkan secara langsung. Silakan gunakan tombol buka tab baru.
                           </p>
@@ -2847,19 +3030,30 @@ export default function AdminDashboard({ user, onLogout }) {
                       )}
                     </>
                   ) : (
-                    <div className="flex flex-col items-center justify-center p-8 text-center">
-                      <FileText size={32} className="text-[#636773] mb-2 opacity-50" />
-                      <span className="font-mono text-xs text-[#9DA1AD] font-semibold">
-                        Belum Ada Berkas e-KTP
+                    <div className="flex flex-col items-center justify-center p-8 text-center space-y-2">
+                      {activeDocTab === 'sim_a' ? (
+                        <CarFront size={36} className="text-[#636773] opacity-40" />
+                      ) : activeDocTab === 'sim_c' ? (
+                        <Bike size={36} className="text-[#636773] opacity-40" />
+                      ) : (
+                        <FileText size={36} className="text-[#636773] opacity-40" />
+                      )}
+                      <span className="font-mono text-xs text-[#9DA1AD] font-semibold block">
+                        {currentMemberDoc?.emptyTitle}
                       </span>
-                      <p className="text-[10.5px] text-[#636773] mt-1 max-w-xs">
-                        Anggota belum mengunggah foto fisik e-KTP resmi ke profil akun.
+                      <p className="text-[10.5px] text-[#636773] max-w-xs leading-relaxed">
+                        {currentMemberDoc?.emptyDesc}
                       </p>
+                      {activeDocTab !== 'ktp' && (
+                        <span className="inline-block px-2.5 py-1 rounded-full text-[9.5px] font-mono text-[#9DA1AD] bg-white/[0.03] border border-white/5 mt-2">
+                          *Pelanggan tetap dapat menyewa unit kategori lain sesuai SIM yang valid.
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
                 <span className="text-[10px] font-mono text-[#636773] block text-center">
-                  *Klik gambar untuk memperbesar resolusi inspeksi fisik NIK.
+                  *Klik gambar untuk memperbesar resolusi inspeksi fisik.
                 </span>
               </div>
 
@@ -2879,10 +3073,93 @@ export default function AdminDashboard({ user, onLogout }) {
 
                     {/* NIK Inputan untuk dicocokkan dengan foto KTP */}
                     <div>
-                      <span className="text-[10px] text-[#9DA1AD] block">Nomor Induk Kependudukan (NIK)</span>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] text-[#9DA1AD] block">Nomor Induk Kependudukan (NIK)</span>
+                        <span className={`text-[9.5px] font-mono px-2 py-0.5 rounded-full ${
+                          activeMemberDossier.ktp_photo_url || activeMemberDossier.ktp_photo_path
+                            ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'
+                            : 'text-[#9DA1AD] bg-white/5 border border-white/5'
+                        }`}>
+                          {activeMemberDossier.ktp_photo_url || activeMemberDossier.ktp_photo_path ? 'Berkas Ada' : 'Belum Ada'}
+                        </span>
+                      </div>
                       <span className="text-emerald-400 font-bold text-sm tracking-widest block mt-0.5">
                         {activeMemberDossier.id_card_number || 'Belum diisi'}
                       </span>
+                    </div>
+
+                    {/* Nomor SIM A & SIM C */}
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-white/5">
+                      {/* SIM A */}
+                      <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9.5px] text-[#9DA1AD] flex items-center gap-1">
+                            <CarFront size={11} className="text-sky-400" /> No. SIM A
+                          </span>
+                          <span className={`text-[8.5px] px-1.5 py-0.5 rounded font-mono font-bold ${
+                            activeMemberDossier.sim_a_photo_url || activeMemberDossier.sim_a_photo_path
+                              ? 'text-sky-400 bg-sky-500/10'
+                              : 'text-[#636773] bg-white/5'
+                          }`}>
+                            {activeMemberDossier.sim_a_photo_url || activeMemberDossier.sim_a_photo_path ? 'Ada' : 'Kosong'}
+                          </span>
+                        </div>
+                        <span className="text-[#F5F5F7] font-bold text-xs tracking-wider block mt-1 truncate">
+                          {activeMemberDossier.sim_a_number || 'Belum diisi'}
+                        </span>
+                      </div>
+
+                      {/* SIM C */}
+                      <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9.5px] text-[#9DA1AD] flex items-center gap-1">
+                            <Bike size={11} className="text-amber-400" /> No. SIM C
+                          </span>
+                          <span className={`text-[8.5px] px-1.5 py-0.5 rounded font-mono font-bold ${
+                            activeMemberDossier.sim_c_photo_url || activeMemberDossier.sim_c_photo_path
+                              ? 'text-amber-400 bg-amber-500/10'
+                              : 'text-[#636773] bg-white/5'
+                          }`}>
+                            {activeMemberDossier.sim_c_photo_url || activeMemberDossier.sim_c_photo_path ? 'Ada' : 'Kosong'}
+                          </span>
+                        </div>
+                        <span className="text-[#F5F5F7] font-bold text-xs tracking-wider block mt-1 truncate">
+                          {activeMemberDossier.sim_c_number || 'Belum diisi'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Matriks Otorisasi Pengemudian */}
+                    <div className="p-3 rounded-xl bg-[#141416] border border-white/10 space-y-2">
+                      <span className="text-[9.5px] font-mono text-[#9DA1AD] uppercase tracking-wider block font-bold">
+                        Matriks Otorisasi Pengemudian
+                      </span>
+                      <div className="grid grid-cols-2 gap-2 text-[10.5px]">
+                        <div className="flex items-center justify-between p-2 rounded-lg bg-black/40 border border-white/5">
+                          <span className="text-[#9DA1AD] flex items-center gap-1.5">
+                            <CarFront size={12} className="text-sky-400" /> Sewa Mobil
+                          </span>
+                          <span className={`font-bold ${
+                            activeMemberDossier.sim_a_photo_url || activeMemberDossier.sim_a_number
+                              ? 'text-emerald-400'
+                              : 'text-[#636773]'
+                          }`}>
+                            {activeMemberDossier.sim_a_photo_url || activeMemberDossier.sim_a_number ? 'READY' : 'BUTUH SIM A'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between p-2 rounded-lg bg-black/40 border border-white/5">
+                          <span className="text-[#9DA1AD] flex items-center gap-1.5">
+                            <Bike size={12} className="text-amber-400" /> Sewa Motor
+                          </span>
+                          <span className={`font-bold ${
+                            activeMemberDossier.sim_c_photo_url || activeMemberDossier.sim_c_number
+                              ? 'text-emerald-400'
+                              : 'text-[#636773]'
+                          }`}>
+                            {activeMemberDossier.sim_c_photo_url || activeMemberDossier.sim_c_number ? 'READY' : 'BUTUH SIM C'}
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Kontak WhatsApp & Direct Call Link */}
@@ -2950,7 +3227,7 @@ export default function AdminDashboard({ user, onLogout }) {
                   {showRejectForm && (
                     <form onSubmit={handleRejectMember} className="space-y-3 p-4 rounded-2xl border border-rose-500/30 bg-rose-500/[0.05] animate-fade-in">
                       <label htmlFor="member-reject-reason-input" className="block text-[11px] font-mono uppercase text-rose-300 font-bold">
-                        Alasan Penolakan Berkas e-KTP <span className="text-[#D90429]">*</span>
+                        Catatan Evaluasi / Alasan Penolakan Dokumen <span className="text-[#D90429]">*</span>
                       </label>
                       <textarea
                         id="member-reject-reason-input"
@@ -2960,7 +3237,7 @@ export default function AdminDashboard({ user, onLogout }) {
                         value={memberRejectReason}
                         onChange={(e) => setMemberRejectReason(e.target.value)}
                         aria-describedby="member-reject-reason-count"
-                        placeholder="Contoh: Foto fisik e-KTP buram, NIK tidak terbaca jelas, atau nama akun berbeda dengan kartu identitas..."
+                        placeholder="Contoh: Foto fisik e-KTP/SIM buram, data identitas tidak terbaca jelas, atau masa berlaku berkas tidak valid..."
                         className="w-full rounded-xl border border-rose-500/30 bg-[#0B0C0E] p-3 text-xs text-[#F5F5F7] placeholder:text-[#636773] focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500"
                       />
                       <p

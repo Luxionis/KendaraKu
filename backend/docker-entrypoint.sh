@@ -19,5 +19,11 @@ if ! grep -q "APP_KEY=base64:" /var/www/html/.env 2>/dev/null; then
     php artisan key:generate --force || true
 fi
 
+# Buat symbolic link storage jika belum ada
+if [ ! -L /var/www/html/public/storage ]; then
+    echo "Creating storage symlink..."
+    php artisan storage:link || true
+fi
+
 # Jalankan command utama
 exec "$@"

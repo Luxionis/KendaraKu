@@ -807,7 +807,32 @@ php backend/artisan route:list --path=api
 php backend/artisan test
 ```
 
-### 5.3 Skenario Uji Manual Terintegrasi (End-to-End Smoke Test)
+### 5.3 Pengujian End-to-End Otomatis (E2E Playwright Testing)
+Untuk menguji seluruh perjalanan pengguna (User Journey) secara otomatis tanpa klik manual di browser:
+```powershell
+# Jalankan seluruh E2E spec (Headless)
+npm --prefix frontend run test:e2e
+
+# Jalankan E2E dengan antarmuka visual interaktif (UI Mode)
+npm --prefix frontend run test:e2e:ui
+
+# Tampilkan laporan hasil pengujian HTML Playwright
+npm --prefix frontend run test:e2e:report
+```
+
+### 5.4 Otomasi CI/CD di GitHub Actions Cloud
+Setiap kali pengembang melakukan `git push` ke cabang masing-masing (`goesde`, `astri`, `parta`, atau `main`), GitHub Actions di cloud otomatis menjalankan:
+1. **Pull Request & Contributor CI (`.github/workflows/ci.yml`):**
+   - Menjalankan seluruh **35 Feature & Unit Tests** backend Laravel via SQLite.
+   - Mempublikasikan laporan visual test case langsung ke tab **Checks** GitHub via `dorny/test-reporter`.
+   - Menjalankan linter `oxlint` dan verifikasi `npm run build` Vite.
+2. **End-to-End Playwright Tests (`.github/workflows/e2e.yml`):**
+   - Menjalankan browser Chromium headless untuk menguji alur onboarding pelanggan, katalog & keranjang sewa, serta konsol serah terima admin BAST.
+   - Mengunggah rekaman video dan tangkapan layar saat ada kegagalan ke tab **Artifacts** GitHub Actions.
+3. **Manual Trigger (`workflow_dispatch`):**
+   - Pengembang dapat memicu pengujian kapan saja langsung dari browser melalui menu **Actions** di repositori GitHub tanpa harus membuat commit baru.
+
+### 5.5 Skenario Uji Manual Terintegrasi (End-to-End Smoke Test)
 1. **Skenario Deep-Link Chauffeur:** Buka `http://localhost:5173/`, klik *"Reservasi Chauffeur"* di seksi Layanan $\rightarrow$ Pastikan halaman bergeser ke `#katalog` dan filter terkunci pada *Executive Sedan*.
 2. **Skenario Direct Booking Dashboard:** Login sebagai customer, buka tab armada di dashboard, klik *"Detail"* pada salah satu unit, klik *"Reservasi Sekarang"*, isi tanggal & upload bukti DP $\rightarrow$ Pastikan berpindah ke ledger dengan status `'MENUNGGU VERIFIKASI DP'`.
 3. **Skenario Penolakan Admin & Tampilan Customer:** Login sebagai admin di tab browser lain, tolak pembayaran dengan alasan *"Bukti buram"*, kembali ke customer dashboard $\rightarrow$ Pastikan status berubah menjadi `'BUKTI DITOLAK'` berwarna merah, alasan terlihat, dan tombol upload ulang aktif.

@@ -4,6 +4,9 @@
 **Semester / Bobot:** Ganjil / 3 SKS  
 **Fase Kickoff:** Minggu ke-7 (Pertemuan 7)  
 
+[![Contributor CI](https://github.com/gusde-ux/kendaraku/actions/workflows/ci.yml/badge.svg)](https://github.com/gusde-ux/kendaraku/actions/workflows/ci.yml)
+[![Playwright E2E Tests](https://github.com/gusde-ux/kendaraku/actions/workflows/e2e.yml/badge.svg)](https://github.com/gusde-ux/kendaraku/actions/workflows/e2e.yml)  
+
 ---
 
 ## 📌 1. Deskripsi Umum Proyek

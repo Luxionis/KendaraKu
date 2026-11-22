@@ -176,7 +176,14 @@ class SettlementPaymentTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonPath('payment.payment_type', 'fine')
-            ->assertJsonPath('payment.amount', 5000000);
+            ->assertJsonPath('payment.status', 'pending');
+
+        $this->assertDatabaseHas('payments', [
+            'rental_id'    => $this->rental->id,
+            'payment_type' => 'fine',
+            'amount'       => 5000000,
+            'status'       => 'pending',
+        ]);
     }
 
     public function test_admin_verifies_settlement_and_rental_completes_when_unit_returned(): void

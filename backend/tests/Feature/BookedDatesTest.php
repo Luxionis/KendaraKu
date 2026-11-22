@@ -76,7 +76,7 @@ class BookedDatesTest extends TestCase
             'end_date'   => now()->addDays(12)->toDateString(),
             'total_days' => 2,
             'subtotal'   => 2400000,
-            'status'     => 'cancelled',
+            'status'     => 'pending',
         ]);
     }
 

@@ -51,6 +51,8 @@ import ReservationDossierModal from '../components/customer/modals/ReservationDo
 import CancelConfirmationModal from '../components/customer/modals/CancelConfirmationModal'
 import ReuploadPaymentModal from '../components/customer/modals/ReuploadPaymentModal'
 import KycVerificationGateModal from '../components/customer/modals/KycVerificationGateModal'
+import ReviewModal from '../components/customer/modals/ReviewModal'
+import SettlementPaymentModal from '../components/customer/modals/SettlementPaymentModal'
 
 export default function CustomerDashboard({ user, onLogout }) {
   // Sesi Pengguna Aktif & Role Guard
@@ -102,6 +104,8 @@ export default function CustomerDashboard({ user, onLogout }) {
   const [confirmCancelModalReservation, setConfirmCancelModalReservation] = useState(null)
   const [activeReuploadModalReservation, setActiveReuploadModalReservation] = useState(null)
   const [isKycGateModalOpen, setIsKycGateModalOpen] = useState(false)
+  const [activeReviewItem, setActiveReviewItem] = useState(null)
+  const [activeSettlementModal, setActiveSettlementModal] = useState(null)
 
   // Cancel Action State & Accessibility Refs
   const [isCancelling, setIsCancelling] = useState(false)
@@ -605,6 +609,11 @@ export default function CustomerDashboard({ user, onLogout }) {
                   dpPaymentStatus,
                   dpPaid: verifiedDp,
                   balanceDue: balanceDue,
+                  rentalItem: item,
+                  rawRental: rental,
+                  review: item.review || null,
+                  returnRecord: item.returnRecord || item.return_record || null,
+                  fineAmount: Number(item.returnRecord?.fine_amount || item.return_record?.fine_amount || 0),
                 })
               })
             }
@@ -1268,6 +1277,21 @@ export default function CustomerDashboard({ user, onLogout }) {
           setActiveReuploadModalReservation(row)
         }}
         onRequestCancel={requestCancelReservation}
+        onOpenReview={(item) => setActiveReviewItem(item)}
+        onOpenSettlement={(row, amount) => {
+          setActiveSettlementModal({
+            rental: row.rawRental || { id: row.rentalId, booking_code: row.code },
+            paymentType: 'settlement',
+            amountDue: amount,
+          })
+        }}
+        onOpenFine={(row, amount) => {
+          setActiveSettlementModal({
+            rental: row.rawRental || { id: row.rentalId, booking_code: row.code },
+            paymentType: 'fine',
+            amountDue: amount,
+          })
+        }}
         isCancelling={isCancelling}
         confirmCancelModalReservation={confirmCancelModalReservation}
       />
@@ -1297,6 +1321,30 @@ export default function CustomerDashboard({ user, onLogout }) {
         kycRejectedReason={kycRejectedReason}
         onClose={() => setIsKycGateModalOpen(false)}
         onNavigateToProfile={handleNavigateToProfile}
+      />
+
+      {/* Modal 7: Ulasan & Testimoni Pelanggan (README.md Section 8) */}
+      <ReviewModal
+        isOpen={Boolean(activeReviewItem)}
+        rentalItem={activeReviewItem}
+        onClose={() => setActiveReviewItem(null)}
+        onSuccess={() => {
+          showToast('Terima kasih! Ulasan dan rating bintang berhasil diterbitkan.', 'success')
+          fetchAllDashboardData()
+        }}
+      />
+
+      {/* Modal 8: Pelunasan Sisa 70% & Pembayaran Denda (README.md Section 8) */}
+      <SettlementPaymentModal
+        isOpen={Boolean(activeSettlementModal)}
+        rental={activeSettlementModal?.rental}
+        paymentType={activeSettlementModal?.paymentType}
+        amountDue={activeSettlementModal?.amountDue}
+        onClose={() => setActiveSettlementModal(null)}
+        onSuccess={() => {
+          showToast('Bukti transfer berhasil dikirim. Menunggu verifikasi admin.', 'success')
+          fetchAllDashboardData()
+        }}
       />
 
       {/* Toast Notification */}

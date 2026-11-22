@@ -66,11 +66,30 @@ export default function DirectReservationModal({
   const [filePreview, setFilePreview] = useState(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [bookedDates, setBookedDates] = useState([])
 
   const startDateRef = useRef(null)
   const dialogRef = useRef(null)
   const proofInputRef = useRef(null)
   const submitLockRef = useRef(false)
+
+  // Fetch booked dates for collision avoidance
+  useEffect(() => {
+    if (!vehicle?.id) return
+    let isMounted = true
+    api.get(`/vehicles/${vehicle.id}/booked-dates`)
+      .then((res) => {
+        if (isMounted) {
+          setBookedDates(res.data?.booked_dates || [])
+        }
+      })
+      .catch(() => {
+        // Fallback gracefully on network issue
+      })
+    return () => {
+      isMounted = false
+    }
+  }, [vehicle?.id])
 
   // Focus start date when modal opens
   useEffect(() => {
@@ -149,6 +168,22 @@ export default function DirectReservationModal({
       return { days: 0, basePrice: 0, discount: 0, totalPrice: 0, dpAmount: 0, isValid: false, error: 'Tanggal selesai sewa harus sama atau setelah tanggal mulai.' }
     }
 
+    // Anti-overlapping datepicker collision guard
+    const collision = bookedDates.find((b) => {
+      return startDate <= b.end_date && endDate >= b.start_date
+    })
+    if (collision) {
+      return {
+        days: 0,
+        basePrice: 0,
+        discount: 0,
+        totalPrice: 0,
+        dpAmount: 0,
+        isValid: false,
+        error: `Armada telah terbooking pada rentang ${collision.start_date} s/d ${collision.end_date}. Silakan pilih rentang tanggal lain.`,
+      }
+    }
+
     const startD = new Date(`${startDate}T00:00:00`)
     const endD = new Date(`${endDate}T00:00:00`)
     const diffDays = Math.max(1, Math.round((endD - startD) / 86400000))
@@ -175,7 +210,7 @@ export default function DirectReservationModal({
       isValid: true,
       error: '',
     }
-  }, [vehicle, form.startDate, form.endDate, tomorrowStr])
+  }, [vehicle, form.startDate, form.endDate, tomorrowStr, bookedDates])
 
   const handleProofChange = (e) => {
     const file = e.target.files?.[0]
@@ -419,6 +454,26 @@ export default function DirectReservationModal({
               </div>
             </div>
           </div>
+
+          {/* Indikator Jadwal Terbooking Aktif Unit Ini */}
+          {bookedDates.length > 0 && (
+            <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 space-y-1 text-xs font-mono text-amber-300">
+              <span className="font-bold flex items-center gap-1.5 text-[11px] text-amber-400">
+                <AlertTriangle size={13} />
+                Jadwal Terbooking Unit Ini:
+              </span>
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {bookedDates.map((b, idx) => (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center px-2 py-0.5 rounded bg-black/40 border border-amber-500/30 text-[10.5px] text-amber-200"
+                  >
+                    {b.start_date} s/d {b.end_date}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Kalkulasi Otomatis (Reaktif & Transparan) */}
           <div className="rounded-xl border border-white/[0.08] bg-[#0B0C0E] p-3.5 space-y-2 text-xs font-mono">

@@ -8,6 +8,7 @@ use App\Models\Vehicle;
 use App\Models\Rental;
 use App\Models\RentalItem;
 use App\Models\Payment;
+use App\Models\Review;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -527,7 +528,7 @@ class DatabaseSeeder extends Seeder
                 ]
             );
 
-            RentalItem::firstOrCreate(
+            $completedItem = RentalItem::firstOrCreate(
                 ['rental_id' => $rentalCompleted->id, 'vehicle_id' => $v3->id],
                 [
                     'start_date' => now()->subDays(12)->toDateString(),
@@ -547,6 +548,59 @@ class DatabaseSeeder extends Seeder
                     'verified_by' => $admin->id,
                 ]
             );
+
+            /* Seed Ulasan & Rating Bintang Awal Pelanggan (README.md Deliverables) */
+            Review::firstOrCreate(
+                ['rental_item_id' => $completedItem->id],
+                [
+                    'user_id'    => $customer->id,
+                    'vehicle_id' => $v3->id,
+                    'rating'     => 5,
+                    'comment'    => 'Armada luar biasa terawat, kabin sangat wangi dan bersih, AC dingin merata. Pengalaman berkendara keliling Bali sangat menyenangkan. Layanan VVIP dari KendaraKu Atelier bintang lima!',
+                ]
+            );
+
+            // Tambahkan testimoni ulasan realistis untuk beberapa armada unggulan lainnya
+            $seedTestimonials = [
+                ['rating' => 5, 'comment' => 'Unit performa tinggi yang sangat responsif! Chauffeur ramah dan tepat waktu saat penjemputan di bandara.'],
+                ['rating' => 5, 'comment' => 'Kondisi fisik 100% mulus seperti mobil baru keluar showroom. BAST digital serah terima sangat transparan dan profesional.'],
+                ['rating' => 4, 'comment' => 'Sangat nyaman untuk perjalanan keluarga lintas Denpasar - Ubud. Suspensi empuk dan audio jernih.'],
+            ];
+
+            $otherVehicles = Vehicle::where('id', '!=', $v3->id)->take(3)->get();
+            foreach ($otherVehicles as $idx => $ov) {
+                // Buat dummy completed rental item terdahulu agar relasi integritas terpenuhi
+                $pastRental = Rental::firstOrCreate(
+                    ['booking_code' => 'KK-REV-202609-00' . ($idx + 1)],
+                    [
+                        'user_id' => $customer->id,
+                        'grand_total' => $ov->daily_rate * 3,
+                        'status' => 'completed',
+                        'notes' => 'Reservasi wisata Uluwatu & Kuta Selatan',
+                    ]
+                );
+
+                $pastItem = RentalItem::firstOrCreate(
+                    ['rental_id' => $pastRental->id, 'vehicle_id' => $ov->id],
+                    [
+                        'start_date' => now()->subDays(25 + $idx * 3)->toDateString(),
+                        'end_date' => now()->subDays(22 + $idx * 3)->toDateString(),
+                        'total_days' => 3,
+                        'subtotal' => $ov->daily_rate * 3,
+                        'status' => 'returned',
+                    ]
+                );
+
+                Review::firstOrCreate(
+                    ['rental_item_id' => $pastItem->id],
+                    [
+                        'user_id'    => $customer->id,
+                        'vehicle_id' => $ov->id,
+                        'rating'     => $seedTestimonials[$idx]['rating'],
+                        'comment'    => $seedTestimonials[$idx]['comment'],
+                    ]
+                );
+            }
         }
 
     }

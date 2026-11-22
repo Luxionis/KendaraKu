@@ -36,6 +36,8 @@ class RentalController extends Controller
             ->with([
                 'items.vehicle.category',
                 'items.addons',
+                'items.review',
+                'items.returnRecord',
                 'payments',
             ])
             ->latest()
@@ -58,6 +60,8 @@ class RentalController extends Controller
             ->with([
                 'items.vehicle.category',
                 'items.addons',
+                'items.review',
+                'items.returnRecord',
                 'payments',
             ])
             ->first();
@@ -372,5 +376,109 @@ class RentalController extends Controller
             'message' => 'Reservasi #' . $rental->booking_code . ' berhasil dibatalkan.',
             'rental' => $rental,
         ]);
+    }
+
+    /**
+     * Mengunggah bukti pembayaran pelunasan sisa tagihan (70%) atau pembayaran denda fisik.
+     * 
+     * Fungsi: Memvalidasi dan menyimpan mutasi pembayaran tipe 'settlement' (pelunasan) atau 'fine' (denda).
+     * Tujuan: Memenuhi kontrak API Section 8 README.md: POST /api/payments.
+     * Logika:
+     *   1. Validasi input: rental_id, payment_type ('settlement' atau 'fine'), payment_method, amount, dan berkas payment_proof.
+     *   2. Memastikan reservasi rental milik customer yang sedang login.
+     *   3. Aturan Pelunasan (settlement): WAJIB diunggah saat atau sebelum armada diserahterimakan (status 'approved' atau 'active').
+     *   4. Aturan Denda (fine): Memverifikasi bahwa transaksi memiliki catatan denda keterlambatan/kerusakan di tabel returns.
+     *   5. Simpan file bukti transfer ke storage/app/public/payments.
+     *   6. Buat record di tabel payments dengan status 'pending' untuk diverifikasi administrator.
+     * 
+     * Endpoint : POST /api/payments
+     * Akses    : Auth (Sanctum) - Customer
+     */
+    public function storePayment(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'rental_id'      => 'required|exists:rentals,id',
+            'payment_type'   => 'required|in:settlement,fine',
+            'payment_method' => 'required|string',
+            'amount'         => 'required|numeric|min:1000',
+            'payment_proof'  => 'required|file|mimes:jpeg,png,jpg,pdf|max:5120',
+        ], [
+            'rental_id.required'      => 'Nomor transaksi rental wajib ditentukan.',
+            'payment_type.required'   => 'Tipe mutasi pembayaran (pelunasan atau denda) wajib dipilih.',
+            'payment_type.in'         => 'Tipe pembayaran harus bernilai settlement atau fine.',
+            'payment_method.required' => 'Metode transfer perbankan/QRIS wajib dipilih.',
+            'amount.required'         => 'Nominal pembayaran wajib disertakan.',
+            'amount.min'              => 'Nominal pembayaran minimal Rp 1.000.',
+            'payment_proof.required'  => 'Berkas fisik bukti struk transfer wajib diunggah.',
+            'payment_proof.file'      => 'Berkas bukti bayar harus berupa dokumen atau gambar yang sah.',
+            'payment_proof.mimes'     => 'Format bukti bayar harus berupa JPG, PNG, atau PDF.',
+            'payment_proof.max'       => 'Ukuran bukti transfer maksimal 5 MB.',
+        ]);
+
+        $rental = Rental::where('user_id', $user->id)
+            ->with(['payments', 'items.returnRecord'])
+            ->findOrFail($request->rental_id);
+
+        // Guard Status Transaksi untuk Pelunasan (Settlement)
+        if ($request->payment_type === 'settlement') {
+            if ($rental->status === 'pending') {
+                return response()->json([
+                    'message' => 'Pelunasan sisa sewa hanya dapat dilakukan setelah bukti DP 30% diverifikasi resmi oleh admin (Status Approved).',
+                ], 422);
+            }
+            if ($rental->status === 'cancelled') {
+                return response()->json([
+                    'message' => 'Transaksi telah dibatalkan, pembayaran pelunasan tidak dapat diproses.',
+                ], 422);
+            }
+        }
+
+        // Guard Status Transaksi untuk Denda (Fine)
+        if ($request->payment_type === 'fine') {
+            $hasFine = $rental->items->contains(function ($item) {
+                return $item->returnRecord && (float) $item->returnRecord->fine_amount > 0;
+            });
+
+            if (!$hasFine) {
+                return response()->json([
+                    'message' => 'Transaksi ini tidak memiliki catatan denda keterlambatan atau kerusakan armada.',
+                ], 422);
+            }
+        }
+
+        $proofPath = $request->file('payment_proof')->store('payments', 'public');
+        $proofUrl = '/storage/' . $proofPath;
+
+        $rawMethod = strtolower($request->payment_method);
+        $dbMethod = in_array($rawMethod, ['bca', 'bni', 'mandiri', 'transfer']) ? 'transfer' : ($rawMethod === 'qris' ? 'qris' : 'transfer');
+        $typeLabel = $request->payment_type === 'settlement' ? 'Pelunasan 70%' : 'Denda Pengembalian';
+
+        $payment = DB::transaction(function () use ($rental, $request, $proofUrl, $dbMethod, $typeLabel) {
+            $createdPayment = Payment::create([
+                'rental_id'      => $rental->id,
+                'payment_type'   => $request->payment_type,
+                'payment_method' => $dbMethod,
+                'amount'         => (float) $request->amount,
+                'payment_proof'  => $proofUrl,
+                'status'         => 'pending',
+                'verified_by'    => null,
+            ]);
+
+            $timestamp = Carbon::now()->format('d/m/Y H:i');
+            $existingNotes = $rental->notes ? $rental->notes . ' | ' : '';
+            $rental->update([
+                'notes' => $existingNotes . "[Bukti {$typeLabel} disubmit pada {$timestamp}]",
+            ]);
+
+            return $createdPayment;
+        });
+
+        return response()->json([
+            'message' => "Bukti transfer {$typeLabel} berhasil diunggah. Menunggu verifikasi admin.",
+            'payment' => $payment,
+            'rental'  => $rental->fresh(['items.vehicle.category', 'items.addons', 'items.review', 'items.returnRecord', 'payments']),
+        ], 201);
     }
 }

@@ -7,7 +7,7 @@
  * =============================================================================
  */
 
-import { X, ArrowRight, MessageCircle } from 'lucide-react'
+import { X, ArrowRight, MessageCircle, Star } from 'lucide-react'
 import FleetVehicleImage from '../FleetVehicleImage'
 import { formatIDR, getFleetAvailabilityLabel } from '../customerUtils'
 
@@ -98,6 +98,50 @@ export default function FleetSpecificationModal({
                 : 'Tarif belum tersedia'}
             </span>
           </div>
+        </div>
+
+        {/* Rating & Ulasan Pelanggan Faktual (README.md Section 8) */}
+        <div className="p-3.5 rounded-xl bg-[#0B0C0E] border border-amber-500/20 space-y-2 font-mono text-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1.5">
+              <Star size={13} className="fill-amber-400 text-amber-400" />
+              Rating &amp; Ulasan Komunitas Pelanggan
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-amber-300 font-bold text-sm">
+                ⭐ {vehicle.reviews_avg_rating ? Number(vehicle.reviews_avg_rating).toFixed(1) : '5.0'}
+              </span>
+              <span className="text-[10px] text-[#636773]">
+                ({vehicle.reviews_count || (vehicle.reviews ? vehicle.reviews.length : 0)} ulasan)
+              </span>
+            </div>
+          </div>
+
+          {vehicle.reviews && vehicle.reviews.length > 0 ? (
+            <div className="space-y-2 pt-1 max-h-32 overflow-y-auto pr-1">
+              {vehicle.reviews.slice(0, 3).map((rev) => (
+                <div key={rev.id} className="p-2.5 rounded-lg bg-black/40 border border-white/[0.06] text-xs space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10.5px] font-bold text-white">
+                      {rev.user?.name || 'Pelanggan Terverifikasi'}
+                    </span>
+                    <span className="text-[10px] text-amber-400">
+                      {'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}
+                    </span>
+                  </div>
+                  {rev.comment && (
+                    <p className="text-[11px] text-[#9DA1AD] italic leading-relaxed">
+                      "{rev.comment}"
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[11px] text-[#636773] pt-1">
+              Armada siap jalan. Belum ada ulasan negatif dari penyewa sebelumnya.
+            </p>
+          )}
         </div>
 
         <div className="flex items-center justify-between pt-4 border-t border-white/[0.08]">

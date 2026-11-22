@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\RentalController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,7 @@ Route::post('/login', [AuthController::class, 'login']); // Mendapatkan token au
 Route::get('/categories', [CategoryController::class, 'index']); // Mendapatkan daftar kategori kendaraan
 Route::get('/vehicles', [VehicleController::class, 'index']); // Mendapatkan daftar kendaraan
 Route::get('/vehicles/{id}', [VehicleController::class, 'show']); // Mendapatkan detail kendaraan tertentu
+Route::get('/vehicles/{id}/booked-dates', [VehicleController::class, 'bookedDates']); // Rentang tanggal unit terbooking untuk kalender/datepicker
 
 /* 3. Endpoint Terproteksi (Laravel Sanctum) */
 Route::middleware('auth:sanctum')->group(function () {
@@ -39,6 +41,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/rentals/{id}', [RentalController::class, 'show']); // Mendapatkan detail reservasi rental tertentu milik pengguna
     Route::post('/rentals/{id}/reupload-payment', [RentalController::class, 'reuploadPayment']); // Mengunggah ulang bukti pembayaran untuk reservasi rental tertentu milik pengguna
     Route::put('/rentals/{id}/cancel', [RentalController::class, 'cancel']); // Membatalkan reservasi rental tertentu milik pengguna
+    Route::post('/payments', [RentalController::class, 'storePayment']); // Submit bukti transfer pelunasan 70% atau denda sewa
+    Route::post('/reviews', [ReviewController::class, 'store']); // Kirim rating 1–5 & testimoni per rental_item_id yang selesai sewa
 
     /* 4. Modul Profil Pelanggan & Lisensi Driver (Zero-Trust KYC & One-Time Setup) */
     Route::prefix('profile')->group(function () {

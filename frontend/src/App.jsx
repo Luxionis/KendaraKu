@@ -1267,7 +1267,7 @@ function FleetCatalog({
                           {car.name}
                         </h3>
 
-                        {/* Authentic DB Metadata Chips (Plat & Kategori) */}
+                        {/* Authentic DB Metadata Chips (Plat, Kategori, & Rating Bintang) */}
                         <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] font-mono text-[#9DA1AD]">
                           <span className="rounded-md border border-white/5 bg-[#1C1D21] px-2.5 py-1 text-[#F5F5F7]">
                             {car.plate}
@@ -1275,6 +1275,11 @@ function FleetCatalog({
                           <span className="rounded-md border border-white/5 bg-[#1C1D21] px-2.5 py-1 text-[#9DA1AD]">
                             {car.categoryName || car.category}
                           </span>
+                          {car.rating && (
+                            <span className="rounded-md border border-amber-500/20 bg-amber-500/10 px-2 py-1 text-amber-300 font-bold flex items-center gap-1">
+                              ⭐ {car.rating}
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -3054,6 +3059,9 @@ export default function App() {
       dailyRate: parseFloat(v.daily_rate),
       plate: v.license_plate,
       image: v.image_url || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=85',
+      rating: v.reviews_avg_rating ? parseFloat(v.reviews_avg_rating).toFixed(1) : '5.0',
+      reviewCount: v.reviews_count || 0,
+      reviews: v.reviews || [],
     }))
   }
 

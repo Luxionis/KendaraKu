@@ -321,6 +321,20 @@ export default function ReservationLedgerView({
                         {row.statusLabel}
                       </span>
                     )}
+                    {row.review && (
+                      <div className="mt-1">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded">
+                          ⭐ Diulas {row.review.rating}/5
+                        </span>
+                      </div>
+                    )}
+                    {!row.review && (row.rawStatus === 'completed' || row.rentalItem?.status === 'returned') && (
+                      <div className="mt-1">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-300/80 bg-white/[0.04] border border-amber-500/20 px-2 py-0.5 rounded">
+                          ⭐ Siap Diulas
+                        </span>
+                      </div>
+                    )}
                     {row.dpPaymentStatus === 'rejected' && (
                       <div className="mt-1.5 space-y-1">
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D90429]/30 bg-[#D90429]/10 px-2.5 py-1 text-[10.5px] font-mono font-bold text-[#FF647C]">

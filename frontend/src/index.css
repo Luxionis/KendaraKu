@@ -88,3 +88,41 @@ button:disabled {
   background: #D90429;
 }
 
+/* =============================================================================
+ * PRINT STYLING — OFFICIAL ATELIER INVOICE & BAST (Poin Bonus README.md)
+ * =============================================================================
+ */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  /* Hide navigation, buttons, and backdrop shadows during print */
+  nav, footer, aside, button, .no-print {
+    display: none !important;
+  }
+
+  .printable-invoice {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    border: 1px solid #E5E7EB !important;
+    box-shadow: none !important;
+    padding: 24px !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    page-break-inside: avoid;
+  }
+
+  .printable-invoice * {
+    color: #111111 !important;
+    border-color: #D1D5DB !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+}
+

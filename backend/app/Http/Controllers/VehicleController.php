@@ -30,7 +30,9 @@ class VehicleController extends Controller
      */
     public function index(Request $request): JsonResponse // Fungsi untuk mengambil daftar kendaraan dengan filter opsional dan validasi ketersediaan
     {
-        $query = Vehicle::with('category:id,name,slug,description');
+        $query = Vehicle::with('category:id,name,slug,description')
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews');
 
         /* Filter berdasarkan slug kategori */
         if ($request->filled('category') && $request->category !== 'all') {
@@ -97,14 +99,50 @@ class VehicleController extends Controller
 
     /*
      * show()
-     * Mengambil detail satu unit kendaraan berdasarkan ID.
+     * Mengambil detail satu unit kendaraan berdasarkan ID beserta ulasan bintang pelanggan.
      * Endpoint : GET /api/vehicles/{id}
      * Akses: Publik (tidak memerlukan autentikasi)
      */
     public function show(int $id): JsonResponse
     {
-        $vehicle = Vehicle::with('category:id,name,slug,description')->findOrFail($id);
+        $vehicle = Vehicle::with([
+            'category:id,name,slug,description',
+            'reviews' => fn ($q) => $q->with('user:id,name')->latest()->limit(15),
+        ])
+        ->withAvg('reviews', 'rating')
+        ->withCount('reviews')
+        ->findOrFail($id);
+
         return response()->json($vehicle);
+    }
+
+    /*
+     * bookedDates()
+     * Mengambil daftar rentang tanggal sewa aktif/terjadwal untuk unit kendaraan tertentu.
+     * Digunakan oleh antarmuka frontend (kalender/datepicker) untuk memblokir tanggal bentrok.
+     * Endpoint : GET /api/vehicles/{id}/booked-dates
+     * Akses: Publik (tidak memerlukan autentikasi)
+     */
+    public function bookedDates(int $id): JsonResponse
+    {
+        $vehicle = Vehicle::findOrFail($id);
+
+        $bookedRanges = $vehicle->rentalItems()
+            ->whereNotIn('status', ['cancelled', 'returned'])
+            ->whereHas('rental', fn ($rq) => $rq->whereNotIn('status', ['cancelled']))
+            ->select('start_date', 'end_date')
+            ->orderBy('start_date')
+            ->get()
+            ->map(fn ($item) => [
+                'start_date' => Carbon::parse($item->start_date)->format('Y-m-d'),
+                'end_date'   => Carbon::parse($item->end_date)->format('Y-m-d'),
+            ]);
+
+        return response()->json([
+            'vehicle_id'   => $vehicle->id,
+            'vehicle_name' => $vehicle->name,
+            'booked_dates' => $bookedRanges,
+        ]);
     }
 }
 

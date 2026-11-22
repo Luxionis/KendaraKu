@@ -784,6 +784,91 @@ flowchart TD
 
 ---
 
+### 📌 TASK-G05 [FULLSTACK FEATURE]: Modul Ulasan & Rating Bintang (POST /api/reviews & ReviewModal)
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `backend/app/Http/Controllers/ReviewController.php` (baru)
+  * `backend/routes/api.php` (`POST /api/reviews`)
+  * `backend/app/Http/Controllers/VehicleController.php` (`withAvg('reviews', 'rating')` & `withCount('reviews')`)
+  * `backend/app/Http/Controllers/RentalController.php` (eager load `items.review` dan `items.returnRecord`)
+  * `backend/database/seeders/DatabaseSeeder.php` (seeder ulasan awal armada)
+  * `backend/tests/Feature/ReviewTest.php` (feature tests lengkap)
+  * `frontend/src/components/customer/modals/ReviewModal.jsx` (modal ulasan bintang 1-5 & komentar)
+  * `frontend/src/components/customer/modals/ReservationDossierModal.jsx` (trigger review & badge ulasan terbit)
+  * `frontend/src/components/customer/views/ReservationLedgerView.jsx` (indikator status review di baris ledger)
+  * `frontend/src/components/customer/modals/FleetSpecificationModal.jsx` (display rating bintang riil & ulasan komunitas)
+  * `frontend/src/App.jsx` (chip rating riil armada di katalog beranda)
+* **Latar Belakang & Kebutuhan:**
+  1. Memenuhi mandat Section 8 dan Rubrik Penilaian README.md (Modul Ulasan & Rating Bintang).
+  2. Membatasi ulasan hanya bagi penyewa sah yang telah menyelesaikan sewa (unit berstatus `returned` atau rental `completed`).
+  3. Mencegah duplikasi ulasan per unit armada sewa.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Endpoint `POST /api/reviews` berhasil memvalidasi payload dan menyimpan ke database.
+  - [x] **[SELESAI - Goesde]** Controller armada menyajikan agregat rating bintang dan ulasan pelanggan nyata dari MySQL.
+  - [x] **[SELESAI - Goesde]** DatabaseSeeder menyuntikkan data ulasan awal.
+  - [x] **[SELESAI - Goesde]** Modal interaktif `ReviewModal.jsx` terpasang mulus di customer dashboard.
+  - [x] **[SELESAI - Goesde]** Seluruh automated tests di `ReviewTest.php` lolos 100%.
+
+---
+
+### 📌 TASK-G06 [FULLSTACK FEATURE]: Endpoint Kalender Ketersediaan Tanggal (GET /api/vehicles/{id}/booked-dates)
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `backend/app/Http/Controllers/VehicleController.php` (`bookedDates()`)
+  * `backend/routes/api.php` (`GET /api/vehicles/{id}/booked-dates`)
+  * `backend/tests/Feature/BookedDatesTest.php` (feature test interval tanggal sewa)
+  * `frontend/src/components/customer/modals/DirectReservationModal.jsx` (datepicker collision detection & visual badge)
+* **Latar Belakang & Kebutuhan:**
+  1. Memenuhi matriks kontrak Section 8 README.md: `GET /api/vehicles/{id}/booked-dates`.
+  2. Menyajikan informasi rentang tanggal pemesanan aktif kepada antarmuka pemesanan agar pelanggan tidak memilih jadwal yang telah dipesan orang lain.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Endpoint `GET /api/vehicles/{id}/booked-dates` mengembalikan rentang tanggal sewa terkonfirmasi.
+  - [x] **[SELESAI - Goesde]** Form direct reservation mendeteksi bentrok jadwal secara real-time dan menonaktifkan tombol submit.
+  - [x] **[SELESAI - Goesde]** Automated test suite `BookedDatesTest.php` lolos 100%.
+
+---
+
+### 📌 TASK-G07 [FULLSTACK FEATURE]: Alur Pelunasan Sisa 70% & Pembayaran Denda (POST /api/payments)
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `backend/app/Http/Controllers/RentalController.php` (`storePayment()`)
+  * `backend/app/Http/Controllers/AdminController.php` (`verifyPayment()` & `processReturn()`)
+  * `backend/routes/api.php` (`POST /api/payments`)
+  * `backend/tests/Feature/SettlementPaymentTest.php` (feature test pelunasan & denda)
+  * `frontend/src/components/customer/modals/SettlementPaymentModal.jsx` (modal bayar pelunasan & denda)
+  * `frontend/src/components/customer/modals/ReservationDossierModal.jsx` (tombol bayar pelunasan 70% & denda)
+  * `frontend/src/pages/CustomerDashboard.jsx` (wiring state modal pelunasan)
+* **Latar Belakang & Kebutuhan:**
+  1. Memenuhi kontrak Section 8 README.md: `POST /api/payments` untuk penyerahan bukti pelunasan dan denda.
+  2. Mewajibkan pelunasan sisa tagihan 70% diunggah sebelum atau saat unit armada diambil (status `approved`/`active`).
+  3. Menjamin status transaksi hanya tuntas ke `'completed'` apabila seluruh armada dikembalikan dan seluruh tagihan denda fisik/keterlambatan telah diverifikasi lunas.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Endpoint `POST /api/payments` mendukung mutasi `settlement` dan `fine`.
+  - [x] **[SELESAI - Goesde]** Logika verifikasi pembayaran admin memperbarui status transaksi secara akurat.
+  - [x] **[SELESAI - Goesde]** Antarmuka pelanggan menyediakan akses cepat pelunasan dan penyelesaian denda.
+  - [x] **[SELESAI - Goesde]** Automated test suite `SettlementPaymentTest.php` lolos 100%.
+
+---
+
+### 📌 TASK-G08 [FRONTEND FEATURE]: Poin Bonus — Cetak Nota / Invoice Resmi PDF
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `frontend/src/components/customer/modals/ReservationDossierModal.jsx` (tombol cetak & header faktur resmi)
+  * `frontend/src/index.css` (aturan stylesheet `@media print` terisolasi)
+* **Latar Belakang & Kebutuhan:**
+  1. Memenuhi rubrik poin bonus Section 10 README.md: *"Ekspor Invoice PDF: Tombol cetak nota/invoice sewa multi-item ke format PDF"*.
+  2. Menerapkan arsitektur zero-dependency tanpa menambah library eksternal (`ponytail` compliance) dengan memanfaatkan kemampuan print-to-PDF browser.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Tombol `Cetak Nota (PDF)` terpasang di modal rincian kontrak.
+  - [x] **[SELESAI - Goesde]** Tampilan cetak menyajikan kop surat resmi PT KendaraKu Bali Atelier, rincian biaya, status DP & pelunasan, serta stempel keabsahan.
+  - [x] **[SELESAI - Goesde]** Lolos uji kompilasi build Vite dan linter.
+
+---
+
 ## 🧪 5. Protokol Pengujian & Jaminan Mutu (CI/CD Quality Assurance)
 
 Setiap pengembang dan AI Agent wajib menjalankan verifikasi berikut sebelum melakukan komit atau membuat *Pull Request*:

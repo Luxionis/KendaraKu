@@ -198,9 +198,36 @@ class AdminController extends Controller
                 'verified_by' => $request->user()->id,
             ]);
 
-            // Jika status rental masih pending dan pembayaran DP diverifikasi, naikkan ke approved
-            if ($payment->rental && $payment->rental->status === 'pending') {
-                $payment->rental->update(['status' => 'approved']);
+            if ($payment->rental) {
+                $rental = $payment->rental;
+
+                // 1. Jika pembayaran DP diverifikasi saat rental masih pending, naikkan status ke approved
+                if ($payment->payment_type === 'dp' && $rental->status === 'pending') {
+                    $rental->update(['status' => 'approved']);
+                }
+
+                // 2. Jika pembayaran settlement atau fine diverifikasi, periksa apakah seluruh unit sudah returned dan denda lunas
+                if (in_array($payment->payment_type, ['settlement', 'fine'])) {
+                    $unreturnedCount = RentalItem::where('rental_id', $rental->id)
+                        ->where('status', '!=', 'returned')
+                        ->count();
+
+                    // Cek total denda dari tabel returns
+                    $totalFineAmount = ReturnModel::whereHas('rentalItem', fn ($q) => $q->where('rental_id', $rental->id))
+                        ->sum('fine_amount');
+
+                    // Cek pembayaran denda yang sudah diverifikasi
+                    $verifiedFinePaid = Payment::where('rental_id', $rental->id)
+                        ->where('payment_type', 'fine')
+                        ->where('status', 'verified')
+                        ->sum('amount');
+
+                    $isFineSettled = ($totalFineAmount <= 0) || ($verifiedFinePaid >= $totalFineAmount);
+
+                    if ($unreturnedCount === 0 && $isFineSettled && in_array($rental->status, ['active', 'approved'])) {
+                        $rental->update(['status' => 'completed']);
+                    }
+                }
             }
 
             return response()->json([
@@ -492,8 +519,21 @@ class AdminController extends Controller
                 ->where('status', '!=', 'returned')
                 ->count();
 
+            // Hitung akumulasi denda seluruh unit di transaksi ini
+            $totalRentalFines = ReturnModel::whereHas('rentalItem', fn ($q) => $q->where('rental_id', $item->rental_id))
+                ->sum('fine_amount');
+
+            // Cek apakah ada pembayaran denda yang sudah terverifikasi
+            $verifiedFinePaid = Payment::where('rental_id', $item->rental_id)
+                ->where('payment_type', 'fine')
+                ->where('status', 'verified')
+                ->sum('amount');
+
+            $isFineSettled = ($totalRentalFines <= 0) || ($verifiedFinePaid >= $totalRentalFines);
+
             $isCompleted = false;
-            if ($remainingActiveItems === 0 && $item->rental) {
+            // Transaksi hanya diselesaikan jika seluruh unit kembali DAN tidak ada tunggakan denda
+            if ($remainingActiveItems === 0 && $isFineSettled && $item->rental) {
                 $item->rental->update(['status' => 'completed']);
                 $isCompleted = true;
             }

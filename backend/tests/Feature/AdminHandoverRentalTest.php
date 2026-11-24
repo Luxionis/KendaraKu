@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Handover;
+use App\Models\Payment;
 use App\Models\Rental;
 use App\Models\RentalItem;
 use App\Models\User;
@@ -77,6 +78,25 @@ class AdminHandoverRentalTest extends TestCase
             'total_days' => 1,
             'subtotal'   => 15000000,
             'status'     => 'pending',
+        ]);
+
+        // Pembayaran terverifikasi (Lunas 100% memenuhi invariant BAST Handover)
+        Payment::create([
+            'rental_id'      => $this->rental->id,
+            'payment_type'   => 'dp',
+            'payment_method' => 'transfer',
+            'amount'         => 4500000,
+            'status'         => 'verified',
+            'verified_by'    => $this->admin->id,
+        ]);
+
+        Payment::create([
+            'rental_id'      => $this->rental->id,
+            'payment_type'   => 'settlement',
+            'payment_method' => 'transfer',
+            'amount'         => 10500000,
+            'status'         => 'verified',
+            'verified_by'    => $this->admin->id,
         ]);
     }
 
@@ -196,5 +216,65 @@ class AdminHandoverRentalTest extends TestCase
             ]);
 
         $this->assertEquals(8500, $response->json('rental.items.0.handover.initial_mileage'));
+    }
+
+    public function test_admin_cannot_handover_unsettled_rental(): void
+    {
+        // Transaksi baru bayar DP 30%, belum ada settlement (sisa 70%)
+        $unsettledRental = Rental::create([
+            'booking_code' => 'KK-UNSETTLED-001',
+            'user_id'      => $this->customer->id,
+            'grand_total'  => 10000000,
+            'status'       => 'approved',
+        ]);
+
+        Payment::create([
+            'rental_id'      => $unsettledRental->id,
+            'payment_type'   => 'dp',
+            'payment_method' => 'transfer',
+            'amount'         => 3000000,
+            'status'         => 'verified',
+            'verified_by'    => $this->admin->id,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson("/api/admin/rentals/{$unsettledRental->id}/handover");
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', "Armada #{$unsettledRental->booking_code} belum dapat diserahterimakan karena transaksi belum lunas (sisa tagihan Rp 7.000.000). Serah terima kunci (BAST) hanya dapat dilakukan setelah pelunasan 100% terverifikasi.");
+    }
+
+    public function test_admin_cannot_handover_when_settlement_is_pending(): void
+    {
+        // Transaksi dengan DP verified, namun bukti settlement masih pending verifikasi admin
+        $pendingSettlementRental = Rental::create([
+            'booking_code' => 'KK-PENDING-SETTLE-002',
+            'user_id'      => $this->customer->id,
+            'grand_total'  => 10000000,
+            'status'       => 'approved',
+        ]);
+
+        Payment::create([
+            'rental_id'      => $pendingSettlementRental->id,
+            'payment_type'   => 'dp',
+            'payment_method' => 'transfer',
+            'amount'         => 3000000,
+            'status'         => 'verified',
+            'verified_by'    => $this->admin->id,
+        ]);
+
+        Payment::create([
+            'rental_id'      => $pendingSettlementRental->id,
+            'payment_type'   => 'settlement',
+            'payment_method' => 'transfer',
+            'amount'         => 7000000,
+            'status'         => 'pending',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->postJson("/api/admin/rentals/{$pendingSettlementRental->id}/handover");
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', "Armada #{$pendingSettlementRental->booking_code} belum dapat diserahterimakan karena bukti pelunasan masih berstatus 'PENDING'. Harap verifikasi bukti pelunasan di menu Pembayaran terlebih dahulu.");
     }
 }

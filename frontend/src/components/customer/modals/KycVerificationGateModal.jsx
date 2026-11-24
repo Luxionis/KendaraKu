@@ -163,7 +163,7 @@ export default function KycVerificationGateModal({
                   Persyaratan Legalitas KendaraKu Atelier
                 </span>
                 <p className="text-[11px] font-sans text-[#9DA1AD] leading-relaxed">
-                  Lengkapi unggahan foto fisik e-KTP Anda melalui profil. Begitu disetujui kurator, seluruh fitur katalog armada dan reservasi instan akan aktif otomatis.
+                  Lengkapi unggahan foto fisik e-KTP Anda melalui profil. Begitu disetujui Admin, seluruh fitur katalog armada dan reservasi instan akan aktif otomatis.
                 </p>
               </div>
             </div>
@@ -186,7 +186,7 @@ export default function KycVerificationGateModal({
                   onClick={onClose}
                   className="w-full sm:w-auto py-2.5 px-5 rounded-xl border border-white/10 hover:border-white/20 text-xs font-mono text-[#9DA1AD] hover:text-[#F5F5F7] transition cursor-pointer text-center"
                 >
-                  Kembali ke Ikhtisar
+                  Kembali
                 </button>
                 <button
                   type="button"

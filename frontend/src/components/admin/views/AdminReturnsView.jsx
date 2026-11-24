@@ -1,7 +1,24 @@
-import React from 'react'
+import React, { useState, useMemo } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { formatIDR } from '../adminUtils'
 
-export default function AdminReturnsView({ returnsList }) {
+export default function AdminReturnsView({ returnsList = [] }) {
+  const [visibleCount, setVisibleCount] = useState(10)
+
+  // Pengurutan data pengembalian: Timestamp / Tanggal pengembalian descending (terbaru ke terlama)
+  const sortedReturns = useMemo(() => {
+    return [...(returnsList || [])].sort((a, b) => {
+      const dateA = a.return_date ? new Date(a.return_date).getTime() : 0
+      const dateB = b.return_date ? new Date(b.return_date).getTime() : 0
+      if (dateB !== dateA) return dateB - dateA
+      return (b.id || 0) - (a.id || 0)
+    })
+  }, [returnsList])
+
+  const visibleReturns = useMemo(() => {
+    return sortedReturns.slice(0, visibleCount)
+  }, [sortedReturns, visibleCount])
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
@@ -31,7 +48,7 @@ export default function AdminReturnsView({ returnsList }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5 text-[#F5F5F7]">
-            {returnsList.map((ret) => (
+            {visibleReturns.map((ret) => (
               <tr key={ret.id} className="hover:bg-white/[0.02] transition">
                 <td className="p-4">
                   <span className="block font-bold text-[#F5F5F7]">
@@ -71,7 +88,7 @@ export default function AdminReturnsView({ returnsList }) {
                 </td>
               </tr>
             ))}
-            {returnsList.length === 0 && (
+            {sortedReturns.length === 0 && (
               <tr>
                 <td colSpan="6" className="p-8 text-center text-xs text-[#9DA1AD]">
                   Belum ada unit yang dicatat dalam log pengembalian fisik.
@@ -81,6 +98,35 @@ export default function AdminReturnsView({ returnsList }) {
           </tbody>
         </table>
       </div>
+
+      {/* Strip Kontrol Paginasi 10-Item Progressive Load More */}
+      {sortedReturns.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 text-xs font-mono text-[#9DA1AD]">
+          <span>
+            Menampilkan <strong className="text-[#F5F5F7]">{Math.min(visibleCount, sortedReturns.length)}</strong> dari <strong className="text-[#F5F5F7]">{sortedReturns.length}</strong> catatan pengembalian
+          </span>
+
+          {visibleCount < sortedReturns.length && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + 10)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold transition shadow-sm hover:border-[#D90429]/40 cursor-pointer"
+              >
+                <ChevronDown size={14} className="text-[#D90429]" />
+                <span>Muat 10 Data Selanjutnya</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleCount(sortedReturns.length)}
+                className="px-3 py-2 rounded-xl bg-white/[0.02] hover:bg-white/5 border border-white/5 text-[#9DA1AD] hover:text-white transition cursor-pointer"
+              >
+                Tampilkan Semua ({sortedReturns.length})
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -58,17 +58,13 @@ export default function FleetCatalogView({
       {/* Section Title */}
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end border-b border-white/[0.08] pb-6">
         <div>
-          <span className="text-[10px] font-mono tracking-widest uppercase text-[#D90429] font-bold">
-            KATALOG RESMI ATELIER
-          </span>
           <h2 className="mt-1 text-3xl font-black tracking-tight text-[#F5F5F7] font-display sm:text-5xl">
             Koleksi Eksklusif KendaraKu
           </h2>
         </div>
 
         <p className="max-w-md text-xs leading-6 text-[#9DA1AD] font-sans">
-          Jelajahi armada yang terdaftar. Status unit dan tarif mengikuti data terbaru dari
-          sistem KendaraKu.
+          Pilihan kendaraan yang beragam untuk kebutuhan Anda, hanya di KendaraKu.
         </p>
       </div>
 
@@ -206,12 +202,12 @@ export default function FleetCatalogView({
                 <span
                   className={`absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-mono font-bold ${
                     car.status === 'available'
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                      ? 'bg-black/80 text-emerald-400 border border-emerald-500/30'
                       : car.status === 'rented'
-                        ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                        ? 'bg-black/80 text-amber-400 border border-amber-500/30'
                         : car.status === 'maintenance'
-                          ? 'bg-white/10 text-[#D0D2D8] border border-white/15'
-                          : 'bg-white/10 text-[#D0D2D8] border border-white/15'
+                          ? 'bg-black/80 text-[#D0D2D8] border border-white/15'
+                          : 'bg-black/80 text-[#D0D2D8] border border-white/15'
                   }`}
                 >
                   {getFleetAvailabilityLabel(car.status)}
@@ -221,9 +217,6 @@ export default function FleetCatalogView({
               <div className="flex flex-1 flex-col justify-between p-5">
                 <div>
                   <div className="flex items-center justify-between text-[10px] font-mono text-[#636773]">
-                    <span className="uppercase tracking-wider">
-                      {car.brand || 'Brand tidak tersedia'}
-                    </span>
                     <span>{car.license_plate || 'Pelat tidak tersedia'}</span>
                   </div>
 

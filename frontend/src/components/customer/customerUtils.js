@@ -90,13 +90,14 @@ export const PAYMENT_CHANNELS = [
  * ke URL backend Laravel yang valid (http://localhost:8000/storage/kyc/ktp/xxx).
  */
 export const resolveStorageUrl = (path) => {
-  if (!path) return ''
-  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
-    return path
+  if (!path || typeof path !== 'string') return ''
+  const cleanPath = path.trim().replace(/\\/g, '/')
+  if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://') || cleanPath.startsWith('data:')) {
+    return cleanPath
   }
   const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
   const backendBase = apiBase.replace(/\/api\/?$/, '')
-  let normalizedPath = path.startsWith('/') ? path : `/${path}`
+  let normalizedPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`
   if (!normalizedPath.startsWith('/storage/')) {
     normalizedPath = `/storage${normalizedPath}`
   }

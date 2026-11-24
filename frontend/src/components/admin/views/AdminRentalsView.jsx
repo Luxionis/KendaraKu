@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import {
   KeyRound,
   RotateCcw,
@@ -9,8 +9,37 @@ import {
   ExternalLink,
   CarFront,
   AlertTriangle,
+  Lock,
+  CheckCircle2,
+  Clock3,
+  AlertCircle,
+  ChevronDown,
 } from 'lucide-react'
 import { formatIDR, formatWaUrl, resolveStorageUrl } from '../adminUtils'
+
+export const getRentalFinancialMetrics = (rental) => {
+  const payments = Array.isArray(rental?.payments) ? rental.payments : []
+  const verifiedPaid = payments
+    .filter((p) => p?.status === 'verified' && (p?.payment_type === 'dp' || p?.payment_type === 'settlement'))
+    .reduce((sum, p) => sum + (Number(p?.amount) || 0), 0)
+
+  const grandTotal = Number(rental?.grand_total) || 0
+  const balanceDue = Math.max(0, grandTotal - verifiedPaid)
+
+  const settlementPayment = payments.find((p) => p?.payment_type === 'settlement')
+  const hasPendingSettlement = settlementPayment?.status === 'pending'
+  const isSettlementRejected = settlementPayment?.status === 'rejected'
+  const isFullySettled = (balanceDue <= 0 && verifiedPaid > 0) || settlementPayment?.status === 'verified'
+
+  return {
+    verifiedPaid,
+    balanceDue,
+    isFullySettled,
+    hasPendingSettlement,
+    isSettlementRejected,
+    settlementPayment,
+  }
+}
 
 export default function AdminRentalsView({
   rentals = [],
@@ -19,6 +48,12 @@ export default function AdminRentalsView({
 }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [filterTab, setFilterTab] = useState('all')
+  const [visibleCount, setVisibleCount] = useState(10)
+
+  // Reset kuota tampil ke 10 setiap kali filter atau pencarian berubah
+  useEffect(() => {
+    setVisibleCount(10)
+  }, [filterTab, searchQuery])
 
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], [])
 
@@ -37,7 +72,10 @@ export default function AdminRentalsView({
         if (hasDueToday) dueToday++
         if (hasOverdue) overdue++
       } else if (r.status === 'approved') {
-        ready++
+        const { isFullySettled } = getRentalFinancialMetrics(r)
+        if (isFullySettled) {
+          ready++
+        }
       }
     })
 
@@ -81,6 +119,19 @@ export default function AdminRentalsView({
       return true
     })
   }, [rentals, filterTab, searchQuery, todayStr])
+
+  // Pengurutan data rental: Timestamp descending (terbaru ke terlama)
+  const sortedRentals = useMemo(() => {
+    return [...filteredRentals].sort((a, b) => {
+      const timeA = a.created_at ? new Date(a.created_at).getTime() : a.id || 0
+      const timeB = b.created_at ? new Date(b.created_at).getTime() : b.id || 0
+      return timeB - timeA
+    })
+  }, [filteredRentals])
+
+  const visibleRentals = useMemo(() => {
+    return sortedRentals.slice(0, visibleCount)
+  }, [sortedRentals, visibleCount])
 
   // Helper kalkulasi sisa hari sewa
   const getScheduleBadge = (endDateStr, itemStatus, rentalStatus) => {
@@ -239,79 +290,162 @@ export default function AdminRentalsView({
 
       {/* Daftar Kontrak Transaksi */}
       <div className="space-y-3">
-        {filteredRentals.map((rental) => (
-          <div
-            key={rental.id}
-            className={`rounded-2xl border bg-[#141416] p-4 sm:p-5 shadow-lg transition ${
-              rental.status === 'approved'
-                ? 'border-cyan-500/30 hover:border-cyan-500/50 bg-gradient-to-b from-[#141416] to-[#0e161a]'
-                : 'border-white/10 hover:border-white/20'
-            }`}
-          >
-            {/* Header Kontrak */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-white/10 pb-3">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm sm:text-base font-black font-display text-[#F5F5F7]">
-                    #{rental.booking_code}
-                  </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold ${
-                      rental.status === 'active'
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : rental.status === 'approved'
-                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-950'
-                        : rental.status === 'completed'
-                        ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
-                        : rental.status === 'pending'
-                        ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                        : 'bg-neutral-800 text-neutral-400'
-                    }`}
-                  >
-                    {rental.status === 'approved' ? 'SIAP HANDOVER' : rental.status}
-                  </span>
+        {visibleRentals.map((rental) => {
+          const { verifiedPaid, balanceDue, isFullySettled, hasPendingSettlement, isSettlementRejected } =
+            getRentalFinancialMetrics(rental)
+
+          const cardBorderClass =
+            rental.status === 'approved'
+              ? isFullySettled
+                ? 'border-cyan-500/40 hover:border-cyan-500/60 bg-gradient-to-b from-[#141416] to-[#0a181c]'
+                : hasPendingSettlement
+                ? 'border-amber-500/35 hover:border-amber-500/50 bg-gradient-to-b from-[#141416] to-[#1a140a]'
+                : isSettlementRejected
+                ? 'border-rose-500/30 hover:border-rose-500/50 bg-[#141416]'
+                : 'border-sky-500/30 hover:border-sky-500/50 bg-gradient-to-b from-[#141416] to-[#0a141c]'
+              : 'border-white/10 hover:border-white/20'
+
+          return (
+            <div
+              key={rental.id}
+              className={`rounded-2xl border bg-[#141416] p-4 sm:p-5 shadow-lg transition ${cardBorderClass}`}
+            >
+              {/* Header Kontrak */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-white/10 pb-3">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm sm:text-base font-black font-display text-[#F5F5F7]">
+                      #{rental.booking_code}
+                    </span>
+
+                    {/* Operational & Financial Clearance Status Badges */}
+                    {rental.status === 'active' && (
+                      <span className="rounded-full px-2.5 py-0.5 text-[9.5px] font-mono uppercase font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 inline-flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        SEDANG AKTIF
+                      </span>
+                    )}
+
+                    {rental.status === 'approved' && isFullySettled && (
+                      <span className="rounded-full px-2.5 py-0.5 text-[9.5px] font-mono uppercase font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-950 inline-flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                        LUNAS — SIAP HANDOVER
+                      </span>
+                    )}
+
+                    {rental.status === 'approved' && !isFullySettled && hasPendingSettlement && (
+                      <span className="rounded-full px-2.5 py-0.5 text-[9.5px] font-mono uppercase font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-1.5">
+                        <Clock3 size={11} className="text-amber-400 animate-spin" />
+                        PELUNASAN MENUNGGU VERIFIKASI
+                      </span>
+                    )}
+
+                    {rental.status === 'approved' && !isFullySettled && isSettlementRejected && (
+                      <span className="rounded-full px-2.5 py-0.5 text-[9.5px] font-mono uppercase font-bold bg-rose-500/20 text-[#FF647C] border border-rose-500/30 inline-flex items-center gap-1.5">
+                        <AlertCircle size={11} />
+                        PELUNASAN DITOLAK
+                      </span>
+                    )}
+
+                    {rental.status === 'approved' && !isFullySettled && !hasPendingSettlement && !isSettlementRejected && (
+                      <span className="rounded-full px-2.5 py-0.5 text-[9.5px] font-mono uppercase font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 inline-flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                        TERKUNCI DP 30% (SISA 70%)
+                      </span>
+                    )}
+
+                    {rental.status === 'completed' && (
+                      <span className="rounded-full px-2.5 py-0.5 text-[9.5px] font-mono uppercase font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                        SELESAI
+                      </span>
+                    )}
+
+                    {rental.status === 'pending' && (
+                      <span className="rounded-full px-2.5 py-0.5 text-[9.5px] font-mono uppercase font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                        MENUNGGU DP
+                      </span>
+                    )}
+
+                    {!['active', 'approved', 'completed', 'pending'].includes(rental.status) && (
+                      <span className="rounded-full px-2 py-0.5 text-[9.5px] font-mono uppercase font-bold bg-neutral-800 text-neutral-400">
+                        {rental.status}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Info Penyewa & Hotline */}
+                  <div className="mt-0.5 flex items-center gap-2.5 text-xs text-[#9DA1AD] flex-wrap">
+                    <span>
+                      Penyewa: <strong className="text-[#F5F5F7]">{rental.user?.name}</strong> • NIK: {rental.user?.id_card_number || '-'}
+                    </span>
+                    {rental.user?.phone && (
+                      <a
+                        href={formatWaUrl(
+                          rental.user.phone,
+                          `Halo Kak ${rental.user.name}, ini dari tim dispatch KendaraKu Bali Atelier mengenai reservasi #${rental.booking_code}.`
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400 hover:text-emerald-300 transition"
+                      >
+                        <Phone size={11} /> WhatsApp
+                      </a>
+                    )}
+                  </div>
                 </div>
 
-                {/* Info Penyewa & Hotline */}
-                <div className="mt-0.5 flex items-center gap-2.5 text-xs text-[#9DA1AD] flex-wrap">
-                  <span>
-                    Penyewa: <strong className="text-[#F5F5F7]">{rental.user?.name}</strong> • NIK: {rental.user?.id_card_number || '-'}
-                  </span>
-                  {rental.user?.phone && (
-                    <a
-                      href={formatWaUrl(
-                        rental.user.phone,
-                        `Halo Kak ${rental.user.name}, ini dari tim dispatch KendaraKu Bali Atelier mengenai reservasi #${rental.booking_code}.`
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400 hover:text-emerald-300 transition"
-                    >
-                      <Phone size={11} /> WhatsApp
-                    </a>
+                <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <span className="block text-[9.5px] font-mono uppercase text-[#9DA1AD]">Nilai Kontrak</span>
+                    <span className="font-telemetry text-sm sm:text-base font-black text-[#F5F5F7]">
+                      {formatIDR(rental.grand_total)}
+                    </span>
+                    {rental.status !== 'cancelled' && (
+                      <span className="block text-[10px] font-mono mt-0.5">
+                        {isFullySettled ? (
+                          <span className="text-emerald-400 font-semibold inline-flex items-center gap-1">
+                            <CheckCircle2 size={10} /> Lunas 100%
+                          </span>
+                        ) : balanceDue > 0 ? (
+                          <span className="text-sky-300 font-medium">Sisa: {formatIDR(balanceDue)}</span>
+                        ) : null}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Tombol Serah Terima Kunci (BAST) dengan Strict Settlement Guard */}
+                  {rental.status === 'approved' && (
+                    isFullySettled ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenHandoverModal(rental)}
+                        className="flex items-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-md shadow-cyan-950 transition cursor-pointer"
+                        title="Armada lunas 100%. Klik untuk mengisi BAST dan serah terima kunci."
+                      >
+                        <KeyRound size={13} /> Serah Terima Kunci (BAST)
+                      </button>
+                    ) : (
+                      <div className="flex flex-col items-end gap-1">
+                        <button
+                          type="button"
+                          disabled
+                          aria-disabled="true"
+                          className="flex items-center gap-1.5 rounded-xl bg-neutral-800/80 border border-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400 cursor-not-allowed select-none opacity-80"
+                          title={`Serah terima terkunci. Sisa tagihan belum lunas: ${formatIDR(balanceDue)}`}
+                        >
+                          <Lock size={12} className="text-amber-400" />
+                          <span>BAST Terkunci</span>
+                        </button>
+                        <span className="text-[9.5px] font-mono text-amber-300/90 text-right">
+                          {hasPendingSettlement
+                            ? 'Verifikasi pelunasan di menu Pembayaran'
+                            : `Wajib pelunasan ${formatIDR(balanceDue)}`}
+                        </span>
+                      </div>
+                    )
                   )}
                 </div>
               </div>
-
-              <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <span className="block text-[9.5px] font-mono uppercase text-[#9DA1AD]">Nilai Kontrak</span>
-                  <span className="font-telemetry text-sm sm:text-base font-black text-[#F5F5F7]">
-                    {formatIDR(rental.grand_total)}
-                  </span>
-                </div>
-
-                {/* Tombol Serah Terima Kunci (Memicu Modal BAST) */}
-                {rental.status === 'approved' && (
-                  <button
-                    onClick={() => onOpenHandoverModal(rental)}
-                    className="flex items-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-md shadow-cyan-950 transition"
-                  >
-                    <KeyRound size={13} /> Serah Terima Kunci (BAST)
-                  </button>
-                )}
-              </div>
-            </div>
 
             {/* Rincian Unit Master-Detail */}
             <div className="mt-3">
@@ -396,7 +530,8 @@ export default function AdminRentalsView({
               </div>
             </div>
           </div>
-        ))}
+          )
+        })}
 
         {filteredRentals.length === 0 && (
           <div className="rounded-2xl border border-dashed border-white/10 p-10 text-center text-xs text-[#9DA1AD]">
@@ -404,6 +539,35 @@ export default function AdminRentalsView({
           </div>
         )}
       </div>
+
+      {/* Strip Kontrol Paginasi 10-Item Progressive Load More */}
+      {sortedRentals.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs font-mono text-[#9DA1AD]">
+          <span>
+            Menampilkan <strong className="text-[#F5F5F7]">{Math.min(visibleCount, sortedRentals.length)}</strong> dari <strong className="text-[#F5F5F7]">{sortedRentals.length}</strong> kontrak sewa
+          </span>
+
+          {visibleCount < sortedRentals.length && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + 10)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold transition shadow-sm hover:border-cyan-500/40 cursor-pointer"
+              >
+                <ChevronDown size={14} className="text-cyan-400" />
+                <span>Muat 10 Kontrak Selanjutnya</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleCount(sortedRentals.length)}
+                className="px-3 py-2 rounded-xl bg-white/[0.02] hover:bg-white/5 border border-white/5 text-[#9DA1AD] hover:text-white transition cursor-pointer"
+              >
+                Tampilkan Semua ({sortedRentals.length})
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

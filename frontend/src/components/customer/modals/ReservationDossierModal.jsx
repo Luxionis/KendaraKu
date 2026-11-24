@@ -84,9 +84,6 @@ export default function ReservationDossierModal({
         {/* Header Modal */}
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4 relative z-10 print:border-none print:p-0">
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-[#D90429] font-bold block mb-1 print:text-black">
-              OFFICIAL RESERVATION CONTRACT &amp; INVOICE
-            </span>
             <h3 className="text-xl sm:text-2xl font-bold font-display text-[#F5F5F7] tracking-tight print:text-black">
               {reservation.unitTitle}
             </h3>
@@ -97,7 +94,7 @@ export default function ReservationDossierModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Dossier Reservasi"
+            aria-label="Tutup"
             className="no-print p-1.5 rounded-lg border border-white/10 text-[#9DA1AD] hover:text-[#F5F5F7] hover:bg-white/[0.04] transition cursor-pointer"
           >
             <X size={18} />
@@ -357,7 +354,7 @@ export default function ReservationDossierModal({
             onClick={onClose}
             className="px-5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-mono text-[#F5F5F7] transition cursor-pointer"
           >
-            Tutup Dossier
+            Tutup
           </button>
         </div>
       </div>

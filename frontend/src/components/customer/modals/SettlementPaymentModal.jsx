@@ -168,9 +168,6 @@ export default function SettlementPaymentModal({
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4 relative z-10">
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-[#D90429] font-bold block mb-1">
-              OFFICIAL PAYMENT PORTAL
-            </span>
             <h3 className="text-xl font-bold font-display text-[#F5F5F7] tracking-tight">
               {title}
             </h3>

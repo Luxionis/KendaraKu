@@ -29,6 +29,20 @@ Route::get('/vehicles', [VehicleController::class, 'index']); // Mendapatkan daf
 Route::get('/vehicles/{id}', [VehicleController::class, 'show']); // Mendapatkan detail kendaraan tertentu
 Route::get('/vehicles/{id}/booked-dates', [VehicleController::class, 'bookedDates']); // Rentang tanggal unit terbooking untuk kalender/datepicker
 
+/* 2.1 Endpoint Publik Penyajian Berkas Storage via Prefix /api/storage/ */
+Route::get('/storage/{path}', function (string $path) {
+    $filePath = storage_path('app/public/' . ltrim($path, '/'));
+    if (!file_exists($filePath)) {
+        abort(404, 'Berkas penyimpanan tidak ditemukan di server.');
+    }
+
+    return response()->file($filePath, [
+        'Access-Control-Allow-Origin' => '*',
+        'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->where('path', '.*');
+
 /* 3. Endpoint Terproteksi (Laravel Sanctum) */
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']); // Mendapatkan informasi pengguna yang sedang login

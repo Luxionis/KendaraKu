@@ -90,6 +90,10 @@ class AuthController extends Controller
                 'role' => $user->role,
                 'kyc_status' => $user->kyc_status,
                 'ktp_photo_url' => $user->ktp_photo_url ?? ('/storage/' . $ktpPath),
+                'sim_a_number' => $user->sim_a_number,
+                'sim_a_photo_url' => $user->sim_a_photo_url,
+                'sim_c_number' => $user->sim_c_number,
+                'sim_c_photo_url' => $user->sim_c_photo_url,
                 'isLoggedIn' => true,
             ],
         ], 201);
@@ -135,6 +139,10 @@ class AuthController extends Controller
                 'role' => $user->role,
                 'kyc_status' => $user->kyc_status ?? 'unverified',
                 'ktp_photo_url' => $user->ktp_photo_url,
+                'sim_a_number' => $user->sim_a_number,
+                'sim_a_photo_url' => $user->sim_a_photo_url,
+                'sim_c_number' => $user->sim_c_number,
+                'sim_c_photo_url' => $user->sim_c_photo_url,
                 'isLoggedIn' => true,
             ],
         ]);
@@ -160,6 +168,10 @@ class AuthController extends Controller
                 'role' => $user->role,
                 'kyc_status' => $user->kyc_status ?? 'unverified',
                 'ktp_photo_url' => $user->ktp_photo_url,
+                'sim_a_number' => $user->sim_a_number,
+                'sim_a_photo_url' => $user->sim_a_photo_url,
+                'sim_c_number' => $user->sim_c_number,
+                'sim_c_photo_url' => $user->sim_c_photo_url,
                 'isLoggedIn' => true,
             ],
         ]);

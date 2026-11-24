@@ -869,6 +869,44 @@ flowchart TD
 
 ---
 
+### 📌 TASK-G09 [BACKEND BONUS]: Notifikasi Email Persetujuan Sewa via Laravel Queue
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `backend/app/Mail/RentalApprovedMail.php` (Mailable asynchronous dengan kontrak ShouldQueue)
+  * `backend/resources/views/emails/rental_approved.blade.php` (Template surel responsif Dark Luxury Atelier)
+  * `backend/app/Http/Controllers/AdminController.php` (Integrasi dispatch antrean email saat verifikasi pembayaran DP)
+  * `backend/tests/Feature/RentalApprovalEmailTest.php` (Automated feature test suite antrean email)
+* **Latar Belakang & Kebutuhan:**
+  1. Memenuhi rubrik poin bonus Section 10 README.md: *"Notifikasi Email: Pengiriman notifikasi persetujuan sewa ke email penyewa via Laravel Queue"*.
+  2. Menjamin performa responsivitas admin API tetap cepat (non-blocking) dengan mendelegasikan pengiriman email ke queue worker melalui antrean tabel `jobs`.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Mailable `RentalApprovedMail` mengimplementasikan `ShouldQueue`.
+  - [x] **[SELESAI - Goesde]** Template Blade email menyajikan kode booking, daftar armada, durasi sewa, rincian pembayaran DP & sisa tagihan 70%, serta panduan serah terima BAST.
+  - [x] **[SELESAI - Goesde]** Email otomatis di-queue ke alamat email pemesan saat admin menyetujui DP.
+  - [x] **[SELESAI - Goesde]** Automated test suite `RentalApprovalEmailTest` memverifikasi antrean mailable dan rendering template lulus 100%.
+
+---
+
+### 📌 TASK-G10 [DOCUMENTATION & POSTMAN]: Penyusunan Berkas Dokumentasi Resmi docs/
+* **Pelaksana:** Goesde
+* **Status:** `[SELESAI]`
+* **Berkas Target:** 
+  * `docs/ERD.md` (Diagram visual Mermaid 9 tabel relasional + kamus data lengkap)
+  * `docs/api-contracts.md` (Spesifikasi kontrak lengkap 28 endpoint REST API)
+  * `docs/KendaraKu.postman_collection.json` (Koleksi Postman v2.1.0 dengan otomatisasi Bearer token)
+  * `docs/README.md` (Panduan pengujian dan impor koleksi bagi dosen/asisten lab)
+* **Latar Belakang & Kebutuhan:**
+  1. Memenuhi struktur folder monorepo Section 2 dan rubrik penilaian 10% Kolaborasi Git & Docs pada Section 10 README.md.
+  2. Memfasilitasi dosen dan asisten lab dalam menguji 28 endpoint API backend secara mandiri melalui Postman tanpa hambatan otentikasi.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Diagram visual Mermaid ERD mencakup seluruh 9 tabel relasional normal dan tabel pendukung handovers.
+  - [x] **[SELESAI - Goesde]** Spesifikasi kontrak memetakan 28 endpoint REST API secara komprehensif (header, request body, 200/201 response, dan 401/403/422 error cases).
+  - [x] **[SELESAI - Goesde]** Koleksi Postman JSON v2.1.0 teruji valid dan otomatis menyimpan Bearer token setelah login.
+  - [x] **[SELESAI - Goesde]** Berkas `docs/README.md` menyajikan panduan pengujian alur bisnis *End-to-End User Journey*.
+
+---
+
 ## 🧪 5. Protokol Pengujian & Jaminan Mutu (CI/CD Quality Assurance)
 
 Setiap pengembang dan AI Agent wajib menjalankan verifikasi berikut sebelum melakukan komit atau membuat *Pull Request*:

@@ -18,7 +18,9 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
+  CheckCircle2,
 } from 'lucide-react'
+import { formatIDR } from '../customerUtils'
 
 export default function DashboardOverviewView({
   user,
@@ -35,9 +37,27 @@ export default function DashboardOverviewView({
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().getMonth())
   const [calendarYear, setCalendarYear] = useState(() => new Date().getFullYear())
 
-  // Koleksi armada yang statusnya sedang 'berlangsung' disewa (Active Rented Fleet)
+  // Helper konversi tanggal aman zona waktu lokal (menghindari offset UTC pada string YYYY-MM-DD)
+  const toLocalDate = (dateVal) => {
+    if (!dateVal) return null
+    if (typeof dateVal === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dateVal)) {
+      const [y, m, d] = dateVal.slice(0, 10).split('-').map(Number)
+      return new Date(y, m - 1, d, 0, 0, 0, 0)
+    }
+    const dt = new Date(dateVal)
+    if (isNaN(dt.getTime())) return null
+    return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 0, 0, 0, 0)
+  }
+
+  // Koleksi armada yang statusnya sedang 'berlangsung' disewa atau disetujui (Active / Approved Rented Fleet)
   const activeVehicles = useMemo(() => {
-    return reservations.filter((item) => item.status === 'berlangsung')
+    return reservations.filter(
+      (item) =>
+        item.status === 'berlangsung' ||
+        item.rawStatus === 'active' ||
+        item.rawStatus === 'approved' ||
+        item.rawStatus === 'booked',
+    )
   }, [reservations])
 
   // Set default selected vehicle saat data reservations dimuat
@@ -70,8 +90,8 @@ export default function DashboardOverviewView({
     const nextVeh = activeVehicles[nextIdx]
     setSelectedVehicle(nextVeh)
     if (nextVeh.startDate) {
-      const d = new Date(nextVeh.startDate)
-      if (!isNaN(d.getTime())) {
+      const d = toLocalDate(nextVeh.startDate)
+      if (d) {
         setCalendarMonth(d.getMonth())
         setCalendarYear(d.getFullYear())
       }
@@ -85,8 +105,8 @@ export default function DashboardOverviewView({
     const prevVeh = activeVehicles[prevIdx]
     setSelectedVehicle(prevVeh)
     if (prevVeh.startDate) {
-      const d = new Date(prevVeh.startDate)
-      if (!isNaN(d.getTime())) {
+      const d = toLocalDate(prevVeh.startDate)
+      if (d) {
         setCalendarMonth(d.getMonth())
         setCalendarYear(d.getFullYear())
       }
@@ -108,25 +128,43 @@ export default function DashboardOverviewView({
     const dayBookingsMap = {}
     const selectedDays = []
 
-    reservations
-      .filter((r) => r.status === 'berlangsung' || r.status === 'pending')
-      .forEach((r) => {
-        if (!r.startDate || !r.endDate) return
-        const start = new Date(r.startDate)
-        const end = new Date(r.endDate)
+    // Seluruh reservasi valid yang tidak dibatalkan
+    const validBookings = reservations.filter((r) => r.rawStatus !== 'cancelled')
 
-        for (let day = 1; day <= totalDays; day++) {
-          const checkDay = new Date(calendarYear, calendarMonth, day)
-          if (checkDay >= start && checkDay <= end) {
-            if (!dayBookingsMap[day]) dayBookingsMap[day] = []
-            dayBookingsMap[day].push(r)
+    validBookings.forEach((r) => {
+      const start = toLocalDate(r.startDate)
+      const end = toLocalDate(r.endDate)
+      if (!start || !end) return
 
-            if (selectedVehicle && r.id === selectedVehicle.id) {
-              selectedDays.push(day)
-            }
+      for (let day = 1; day <= totalDays; day++) {
+        const checkDay = new Date(calendarYear, calendarMonth, day, 0, 0, 0, 0)
+        const checkTime = checkDay.getTime()
+
+        if (checkTime >= start.getTime() && checkTime <= end.getTime()) {
+          if (!dayBookingsMap[day]) dayBookingsMap[day] = []
+          dayBookingsMap[day].push(r)
+
+          if (selectedVehicle && r.id === selectedVehicle.id) {
+            selectedDays.push(day)
           }
         }
-      })
+      }
+    })
+
+    // Fallback: pastikan tanggal armada terpilih selalu tersorot jika berada di bulan ini
+    if (selectedVehicle && selectedDays.length === 0) {
+      const selStart = toLocalDate(selectedVehicle.startDate)
+      const selEnd = toLocalDate(selectedVehicle.endDate)
+      if (selStart && selEnd) {
+        for (let day = 1; day <= totalDays; day++) {
+          const checkDay = new Date(calendarYear, calendarMonth, day, 0, 0, 0, 0)
+          const checkTime = checkDay.getTime()
+          if (checkTime >= selStart.getTime() && checkTime <= selEnd.getTime()) {
+            selectedDays.push(day)
+          }
+        }
+      }
+    }
 
     return {
       name: monthName.charAt(0).toUpperCase() + monthName.slice(1),
@@ -134,6 +172,7 @@ export default function DashboardOverviewView({
       totalDays,
       dayBookingsMap,
       selectedDays,
+      validBookingsCount: validBookings.length,
     }
   }, [calendarYear, calendarMonth, reservations, selectedVehicle])
 
@@ -234,12 +273,37 @@ export default function DashboardOverviewView({
                     />
                     {selectedVehicle.statusLabel}
                   </span>
-                  {selectedVehicle.dpPaymentStatus === 'rejected' && (
+
+                  {/* Dual Badge Kejelasan Finansial: DP vs Settlement */}
+                  {selectedVehicle.isFullyPaid ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[9.5px] font-mono font-bold text-emerald-400">
+                      <CheckCircle2 size={11} className="text-emerald-400" />
+                      LUNAS (SETTLEMENT 100%)
+                    </span>
+                  ) : selectedVehicle.paymentClearance === 'settlement_pending' ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[9.5px] font-mono font-bold text-amber-300 animate-pulse">
+                      <Clock3 size={11} />
+                      PELUNASAN MENUNGGU VERIFIKASI
+                    </span>
+                  ) : selectedVehicle.paymentClearance === 'settlement_rejected' ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#D90429]/30 bg-[#D90429]/10 px-2.5 py-0.5 text-[9.5px] font-mono font-bold text-[#FF647C]">
+                      <AlertCircle size={11} />
+                      PELUNASAN DITOLAK
+                    </span>
+                  ) : selectedVehicle.paymentClearance === 'dp_verified' ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[9.5px] font-mono font-bold text-sky-400">
+                      TERKUNCI DP 30% {selectedVehicle.balanceDue > 0 ? `(Sisa: ${formatIDR(selectedVehicle.balanceDue)})` : ''}
+                    </span>
+                  ) : selectedVehicle.dpPaymentStatus === 'rejected' ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D90429]/30 bg-[#D90429]/10 px-2.5 py-1 text-[10px] font-mono font-bold text-[#FF647C]">
                       <AlertCircle size={12} />
                       BUKTI DP DITOLAK
                     </span>
-                  )}
+                  ) : selectedVehicle.dpPaymentStatus === 'pending' ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[9.5px] font-mono text-amber-300">
+                      DP MENUNGGU VERIFIKASI
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -296,9 +360,9 @@ export default function DashboardOverviewView({
                 onClick={() => onSelectReservation(selectedVehicle)}
                 className="text-[#D90429] hover:underline flex items-center gap-1 font-mono text-[11px] cursor-pointer"
               >
-                <span>Dossier Kontrak &amp; Tagihan</span>
+                <span>Lihat Lebih Lengkap</span>
                 <ExternalLink size={12} />
-              </button>
+              </button> 
             </div>
           </div>
         ) : (
@@ -422,17 +486,19 @@ export default function DashboardOverviewView({
                 <span className="h-2 w-2 rounded-full bg-[#D90429] shadow-[0_0_6px_rgba(217,4,41,0.6)]" />
                 Armada Terpilih
               </span>
-              <span className="text-[#F5F5F7] font-semibold truncate max-w-[170px]">
-                {selectedVehicle?.rentalPeriod || 'Tidak Ada Jadwal'}
+              <span className="text-[#F5F5F7] font-semibold truncate max-w-[170px]" title={selectedVehicle?.unitTitle}>
+                {selectedVehicle?.unitTitle
+                  ? `${selectedVehicle.unitTitle} (${selectedVehicle.rentalPeriod})`
+                  : 'Tidak Ada Jadwal'}
               </span>
             </div>
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="text-[#9DA1AD] flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-white/40" />
-                Booking Lain
+                Total Jadwal Terdaftar
               </span>
               <span className="text-[#9DA1AD]">
-                {reservations.filter((r) => r.status === 'berlangsung' || r.status === 'pending').length} Jadwal Terdaftar
+                {currentMonthData.validBookingsCount} Jadwal Terdaftar
               </span>
             </div>
           </div>
@@ -500,12 +566,13 @@ export default function DashboardOverviewView({
                       onClick={() => {
                         setSelectedVehicle(row)
                         if (row.startDate) {
-                          const d = new Date(row.startDate)
-                          if (!isNaN(d.getTime())) {
+                          const d = toLocalDate(row.startDate)
+                          if (d) {
                             setCalendarMonth(d.getMonth())
                             setCalendarYear(d.getFullYear())
                           }
                         }
+                        showToast?.(`Menampilkan jadwal armada: ${row.unitTitle}`)
                       }}
                       className={`cursor-pointer transition-colors ${
                         isSelected ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'
@@ -554,7 +621,35 @@ export default function DashboardOverviewView({
                               {row.statusLabel}
                             </span>
                           )}
-                          {row.dpPaymentStatus === 'rejected' && (
+
+                          {/* Sub-Badge Kejelasan Finansial: DP vs Settlement */}
+                          {row.isFullyPaid ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25">
+                              <CheckCircle2 size={10} className="text-emerald-400" />
+                              LUNAS (SETTLEMENT 100%)
+                            </span>
+                          ) : row.paymentClearance === 'settlement_pending' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/25 animate-pulse">
+                              <Clock3 size={10} />
+                              PELUNASAN MENUNGGU VERIFIKASI
+                            </span>
+                          ) : row.paymentClearance === 'settlement_rejected' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-mono font-bold text-[#FF647C] bg-[#D90429]/10 border border-[#D90429]/25">
+                              <AlertCircle size={10} />
+                              PELUNASAN DITOLAK
+                            </span>
+                          ) : row.paymentClearance === 'dp_verified' ? (
+                            <div className="flex flex-col gap-0.5">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-mono font-bold text-sky-400 bg-sky-500/10 border border-sky-500/25">
+                                TERKUNCI DP 30%
+                              </span>
+                              {row.balanceDue > 0 && (
+                                <span className="text-[10px] font-mono text-[#9DA1AD]">
+                                  Sisa 70%: {formatIDR(row.balanceDue)}
+                                </span>
+                              )}
+                            </div>
+                          ) : row.dpPaymentStatus === 'rejected' ? (
                             <>
                               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D90429]/30 bg-[#D90429]/10 px-2.5 py-1 text-[10.5px] font-mono font-bold text-[#FF647C]">
                                 <AlertCircle size={12} />
@@ -564,7 +659,11 @@ export default function DashboardOverviewView({
                                 Alasan: {row.rejectionReason || 'Alasan penolakan tidak tersedia.'}
                               </p>
                             </>
-                          )}
+                          ) : row.dpPaymentStatus === 'pending' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/20">
+                              DP MENUNGGU VERIFIKASI
+                            </span>
+                          ) : null}
                         </div>
                       </td>
 

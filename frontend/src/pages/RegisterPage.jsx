@@ -19,15 +19,52 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  FileText,
   IdCard,
   Lock,
   Mail,
   Phone,
+  ShieldCheck,
   Trash2,
   Upload,
   User,
+  X,
 } from 'lucide-react'
 import api from '../api/axios'
+
+/* 6 Butir Klausul Pokok Syarat & Ketentuan Sewa KendaraKu Bali */
+const TERMS_AND_CONDITIONS = [
+  {
+    num: '01',
+    title: 'Identitas & Validasi KYC (UU PDP Compliance)',
+    desc: 'Penyewa wajib berusia minimal 18 tahun dan melampirkan foto fisik e-KTP asli (atau Paspor untuk WNA) dengan 16 digit NIK yang valid. Saat serah terima fisik unit, penyewa wajib menunjukkan SIM aktif yang sah: SIM A untuk kendaraan roda empat (mobil) atau SIM C / International Driving Permit (IDP) untuk kendaraan roda dua (motor). Seluruh data identitas dienkripsi dan dilindungi sesuai regulasi privasi UU PDP.',
+  },
+  {
+    num: '02',
+    title: 'Skema Pembayaran, Down Payment (DP 30%), & Pelunasan',
+    desc: 'Slot reservasi jadwal kendaraan dikonfirmasi setelah penyewa melakukan pembayaran Down Payment (DP) sebesar 30% dari total nilai transaksi ke rekening resmi KendaraKu Bali. Pelunasan sisa 70% wajib diselesaikan di muka pada saat serah terima fisik unit di lokasi penjemputan (Handover).',
+  },
+  {
+    num: '03',
+    title: 'Kondisi Pengembalian Kendaraan',
+    desc: 'Kendaraan wajib dikembalikan sesuai dengan kondisi saat disewakan sebelumnya, mencakup kebersihan interior & eksterior, volume bahan bakar, kelengkapan surat fisik STNK asli, kunci cadangan, toolkit darurat, serta integritas bodi kendaraan.',
+  },
+  {
+    num: '04',
+    title: 'Batas Wilayah Operasional (Khusus Daratan Provinsi Bali)',
+    desc: 'Seluruh armada KendaraKu hanya diizinkan beroperasi di daratan wilayah hukum Provinsi Bali. Kendaraan dilarang keras diseberangkan keluar pulau Bali (melalui Pelabuhan Gilimanuk menuju Jawa maupun Pelabuhan Padangbai menuju Lombok/Nusa Tenggara) tanpa izin operasional tertulis dari manajemen KendaraKu.',
+  },
+  {
+    num: '05',
+    title: 'Ketentuan Denda Keterlambatan (Overtime Penalty)',
+    desc: 'Keterlambatan pengembalian unit melebihi jadwal sewa yang telah disepakati akan dikenakan denda keterlambatan (overtime). Nominal dan rincian denda keterlambatan akan dihitung dan dikonfirmasikan oleh pihak manajemen KendaraKu saat proses serah terima kembali unit.',
+  },
+  {
+    num: '06',
+    title: 'Larangan Penyalahgunaan & Perlindungan Aset',
+    desc: 'Kendaraan dilarang keras untuk dijual, digadaikan, dipindahtangankan, disewakan kembali ke pihak ketiga (sub-renting), dirusak, dilibatkan dalam sengketa jual-beli, balap liar, tindak pidana, atau tindakan lain yang dapat merugikan pihak KendaraKu secara materiel maupun hukum.',
+  },
+]
 
 export default function RegisterPage({ onRegisterSuccess }) {
   const navigate = useNavigate()
@@ -50,6 +87,7 @@ export default function RegisterPage({ onRegisterSuccess }) {
   const [ktpPreview, setKtpPreview] = useState(null)
   const [ktpError, setKtpError] = useState('')
   const [isDragging, setIsDragging] = useState(false)
+  const [isTermsOpen, setIsTermsOpen] = useState(false)
 
   /* Cleanup Memory Object URL saat Komponen Unmount atau Berkas Diganti */
   useEffect(() => {
@@ -59,6 +97,25 @@ export default function RegisterPage({ onRegisterSuccess }) {
       }
     }
   }, [ktpPreview])
+
+  /* Modal S&K Accessibility: Escape Key Listener & Body Scroll Lock */
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsTermsOpen(false)
+      }
+    }
+
+    if (isTermsOpen) {
+      window.addEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = 'hidden'
+    }
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = 'unset'
+    }
+  }, [isTermsOpen])
 
   /* Function validateAndSetKtpFile:
    * Memvalidasi format ketat (.jpg/.jpeg) dan ukuran (maks 5MB) untuk foto fisik e-KTP.
@@ -704,8 +761,17 @@ export default function RegisterPage({ onRegisterSuccess }) {
                   />
                   <span className="text-xs text-[#9DA1AD] leading-relaxed">
                     Saya menyetujui{' '}
-                    <span className="text-[#F5F5F7] font-semibold">Syarat & Ketentuan Sewa</span> serta
-                    protokol kepatuhan berkendara di wilayah hukum Provinsi Bali.
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        setIsTermsOpen(true)
+                      }}
+                      className="font-semibold text-[#F5F5F7] underline underline-offset-4 decoration-white/30 hover:text-[#D90429] hover:decoration-[#D90429] transition duration-200 cursor-pointer inline"
+                    >
+                      Syarat & Ketentuan Sewa
+                    </button>{' '}
+                    serta protokol kepatuhan berkendara di wilayah hukum Provinsi Bali.
                   </span>
                 </label>
               </div>
@@ -750,6 +816,111 @@ export default function RegisterPage({ onRegisterSuccess }) {
           <span>&copy; {new Date().getFullYear()} KENDARAKU BALI ATELIER. HAK CIPTA DILINDUNGI.</span>
         </div>
       </footer>
+
+      {/* ===================================================================== */}
+      {/* MODAL SYARAT & KETENTUAN SEWA (DARK LUXURY OBSIDIAN)                  */}
+      {/* ===================================================================== */}
+      {isTermsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="terms-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+          onClick={() => setIsTermsOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-2xl max-h-[85vh] flex flex-col rounded-3xl border border-white/10 bg-[#141416] text-[#F5F5F7] shadow-2xl shadow-black/90 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header Modal */}
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-5 bg-[#0e0f12]">
+              <div className="flex items-center gap-3">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#D90429]/15 text-[#D90429] border border-[#D90429]/30">
+                  <ShieldCheck size={18} />
+                </span>
+                <div>
+                  <h2
+                    id="terms-modal-title"
+                    className="text-base sm:text-lg font-bold font-display tracking-tight text-[#F5F5F7]"
+                  >
+                    Syarat & Ketentuan Sewa KendaraKu
+                  </h2>
+                  <p className="text-[11px] font-mono text-[#9DA1AD]">
+                    Protokol Legalitas & Tata Tertib Berlalu Lintas di Provinsi Bali
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsTermsOpen(false)}
+                className="grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-white/5 text-[#9DA1AD] hover:bg-white/10 hover:text-white transition"
+                aria-label="Tutup dialog Syarat & Ketentuan"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Body Scrollable */}
+            <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5 text-xs text-[#CBD0DC] leading-relaxed">
+              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 text-[11.5px] text-[#9DA1AD] leading-relaxed">
+                Seluruh penyewa diwajibkan membaca dan mematuhi protokol operasional di bawah ini demi kenyamanan, keselamatan, dan kepatuhan hukum selama mengendarai armada KendaraKu di wilayah hukum Bali.
+              </div>
+
+              <div className="space-y-3.5">
+                {TERMS_AND_CONDITIONS.map((term) => (
+                  <div
+                    key={term.num}
+                    className="rounded-2xl border border-white/[0.06] bg-[#0B0C0E]/70 p-4 transition hover:border-white/15"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="font-mono text-xs font-bold text-[#D90429] px-2 py-0.5 rounded bg-[#D90429]/10 border border-[#D90429]/20 shrink-0 mt-0.5">
+                        {term.num}
+                      </span>
+                      <div>
+                        <h3 className="text-xs font-bold text-[#F5F5F7] tracking-tight">
+                          {term.title}
+                        </h3>
+                        <p className="mt-1.5 text-[11.5px] text-[#9DA1AD] leading-relaxed">
+                          {term.desc}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Footer Modal Actions */}
+            <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-4 bg-[#0e0f12]">
+              <span className="text-[11px] font-mono text-[#636773]">
+                Dokumen Resmi • KendaraKu Bali Atelier
+              </span>
+
+              <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsTermsOpen(false)}
+                  className="w-full sm:w-auto rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-[#9DA1AD] hover:bg-white/5 hover:text-white transition"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormData((prev) => ({ ...prev, agreeTerms: true }))
+                    setIsTermsOpen(false)
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#D90429] px-5 py-2 text-xs font-bold text-white shadow-lg shadow-[#D90429]/30 hover:bg-[#b00320] transition active:scale-95"
+                >
+                  <Check size={14} />
+                  <span>Saya Mengerti & Setujui</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

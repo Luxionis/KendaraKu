@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import {
   Users,
   AlertCircle,
@@ -14,12 +14,13 @@ import {
   ShieldAlert,
   Loader2,
   Eye,
+  ChevronDown,
 } from 'lucide-react'
 import { maskNik, formatWaUrl, formatDateID } from '../adminUtils'
 
 export default function AdminMembersView({
-  members,
-  filteredMembers,
+  members = [],
+  filteredMembers = [],
   memberCounts,
   isLoadingMembers,
   membersError,
@@ -30,6 +31,30 @@ export default function AdminMembersView({
   setMemberKycFilter,
   onOpenDossier,
 }) {
+  const [visibleCount, setVisibleCount] = useState(10)
+
+  // Reset kuota tampil ke 10 setiap kali filter atau pencarian berubah
+  useEffect(() => {
+    setVisibleCount(10)
+  }, [memberKycFilter, memberSearchQuery])
+
+  // Pengurutan data anggota: Prioritas 'pending' teratas, lalu timestamp descending (terbaru ke terlama)
+  const sortedMembers = useMemo(() => {
+    return [...(filteredMembers || [])].sort((a, b) => {
+      const statusA = (a.kyc_status || 'unverified').toLowerCase()
+      const statusB = (b.kyc_status || 'unverified').toLowerCase()
+      if (statusA === 'pending' && statusB !== 'pending') return -1
+      if (statusB === 'pending' && statusA !== 'pending') return 1
+
+      const timeA = a.created_at ? new Date(a.created_at).getTime() : a.id || 0
+      const timeB = b.created_at ? new Date(b.created_at).getTime() : b.id || 0
+      return timeB - timeA
+    })
+  }, [filteredMembers])
+
+  const visibleMembers = useMemo(() => {
+    return sortedMembers.slice(0, visibleCount)
+  }, [sortedMembers, visibleCount])
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header & Metric Strip */}
@@ -37,7 +62,7 @@ export default function AdminMembersView({
         <div>
           <h2 className="text-xl font-bold font-display text-[#F5F5F7] flex items-center gap-2">
             <Users size={20} className="text-[#D90429]" />
-            Daftar Anggota &amp; Kurasi Dokumen KYC
+            Daftar Anggota &amp; Verifikasi Dokumen
           </h2>
           <p className="text-xs text-[#9DA1AD] mt-1 font-sans">
             Verifikasi berkas e-KTP dan identitas pelanggan untuk otoritas hak sewa armada KendaraKu.
@@ -159,8 +184,8 @@ export default function AdminMembersView({
               <th className="p-4">Kontak (WhatsApp &amp; Email)</th>
               <th className="p-4">Nomor NIK &amp; Dokumen SIM</th>
               <th className="p-4">Status Verifikasi</th>
-              <th className="p-4">Bergabung</th>
-              <th className="p-4 text-right">Aksi Dossier</th>
+              <th className="p-4">Tanggal Bergabung</th>
+              <th className="p-4 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5 text-[#F5F5F7]">
@@ -178,8 +203,8 @@ export default function AdminMembersView({
                   <span>Daftar anggota tidak dapat dimuat. Periksa pesan error dan coba lagi.</span>
                 </td>
               </tr>
-            ) : filteredMembers.length > 0 ? (
-              filteredMembers.map((member) => {
+            ) : visibleMembers.length > 0 ? (
+              visibleMembers.map((member) => {
                 const status = (member.kyc_status || 'unverified').toLowerCase()
                 const waUrl = formatWaUrl(member.phone)
 
@@ -312,7 +337,7 @@ export default function AdminMembersView({
                         }`}
                       >
                         <Eye size={13} />
-                        <span>Tinjau Dossier</span>
+                        <span>Lihat Bukti</span>
                       </button>
                     </td>
                   </tr>
@@ -334,6 +359,35 @@ export default function AdminMembersView({
           </tbody>
         </table>
       </div>
+
+      {/* Strip Kontrol Paginasi 10-Item Progressive Load More */}
+      {!isLoadingMembers && sortedMembers.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 text-xs font-mono text-[#9DA1AD]">
+          <span>
+            Menampilkan <strong className="text-[#F5F5F7]">{Math.min(visibleCount, sortedMembers.length)}</strong> dari <strong className="text-[#F5F5F7]">{sortedMembers.length}</strong> anggota terdaftar
+          </span>
+
+          {visibleCount < sortedMembers.length && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + 10)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold transition shadow-sm hover:border-[#D90429]/40 cursor-pointer"
+              >
+                <ChevronDown size={14} className="text-[#D90429]" />
+                <span>Muat 10 Anggota Selanjutnya</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleCount(sortedMembers.length)}
+                className="px-3 py-2 rounded-xl bg-white/[0.02] hover:bg-white/5 border border-white/5 text-[#9DA1AD] hover:text-white transition cursor-pointer"
+              >
+                Tampilkan Semua ({sortedMembers.length})
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

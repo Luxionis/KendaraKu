@@ -7,7 +7,7 @@
  * =============================================================================
  */
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   ArrowRight,
   Loader2,
@@ -15,6 +15,9 @@ import {
   Upload,
   X,
   ExternalLink,
+  CheckCircle2,
+  Clock3,
+  ChevronDown,
 } from 'lucide-react'
 import { formatIDR, getDpPaymentStatusLabel } from '../customerUtils'
 
@@ -37,6 +40,12 @@ export default function ReservationLedgerView({
   searchQuery = '',
 }) {
   const [statusFilter, setStatusFilter] = useState('Semua')
+  const [visibleCount, setVisibleCount] = useState(10)
+
+  // Reset kuota tampil ke 10 setiap kali filter status atau pencarian berubah
+  useEffect(() => {
+    setVisibleCount(10)
+  }, [statusFilter, searchQuery])
 
   const activeVehicles = useMemo(() => {
     return reservations.filter((item) => item.status === 'berlangsung')
@@ -88,6 +97,20 @@ export default function ReservationLedgerView({
       return matchesTab && matchesSearch
     })
   }, [reservations, statusFilter, searchQuery])
+
+  // Pengurutan data reservasi: Tanggal sewa / ID descending (terbaru ke terlama)
+  const sortedReservations = useMemo(() => {
+    return [...filteredReservations].sort((a, b) => {
+      const timeA = a.startDate ? new Date(a.startDate).getTime() : a.rentalId || 0
+      const timeB = b.startDate ? new Date(b.startDate).getTime() : b.rentalId || 0
+      if (timeB !== timeA) return timeB - timeA
+      return (b.rentalId || 0) - (a.rentalId || 0)
+    })
+  }, [filteredReservations])
+
+  const visibleReservations = useMemo(() => {
+    return sortedReservations.slice(0, visibleCount)
+  }, [sortedReservations, visibleCount])
 
   return (
     <section id="reservation-ledger-section" className="space-y-8 animate-fade-in">
@@ -160,9 +183,6 @@ export default function ReservationLedgerView({
       {/* Editorial Header */}
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end border-b border-white/[0.08] pb-6">
         <div>
-          <span className="text-[10px] font-mono tracking-widest uppercase text-[#D90429] font-bold">
-            LEDGER TRANSAKSI &amp; RIWAYAT RESMI
-          </span>
           <h2
             ref={ledgerHeadingRef}
             tabIndex={-1}
@@ -239,7 +259,8 @@ export default function ReservationLedgerView({
         </div>
 
         <span className="text-xs font-mono text-[#9DA1AD]">
-          Menampilkan {filteredReservations.length} dari {reservations.length} transaksi
+          Menampilkan {Math.min(visibleCount, sortedReservations.length)} dari {sortedReservations.length} transaksi
+          {sortedReservations.length !== reservations.length && ` (total ${reservations.length})`}
         </span>
       </div>
 
@@ -261,14 +282,14 @@ export default function ReservationLedgerView({
                 RINCIAN KEUANGAN
               </th>
               <th scope="col" className="py-3.5 px-6 font-semibold text-right">
-                AKSI &amp; DOSSIER
+                AKSI
               </th>
             </tr>
           </thead>
 
           <tbody className="divide-y divide-white/[0.04] text-xs font-sans">
-            {filteredReservations.length > 0 ? (
-              filteredReservations.map((row) => (
+            {visibleReservations.length > 0 ? (
+              visibleReservations.map((row) => (
                 <tr
                   key={row.id}
                   className="hover:bg-white/[0.02] transition-colors"
@@ -303,24 +324,54 @@ export default function ReservationLedgerView({
                   </td>
 
                   <td className="py-4 px-6">
-                    {row.statusTheme === 'emerald' && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#34D399] bg-[#34D399]/10 border border-[#34D399]/30">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] animate-pulse" />
-                        {row.statusLabel}
-                      </span>
+                    <div>
+                      {row.statusTheme === 'emerald' && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#34D399] bg-[#34D399]/10 border border-[#34D399]/30">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] animate-pulse" />
+                          {row.statusLabel}
+                        </span>
+                      )}
+                      {row.statusTheme === 'amber' && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#FBBF24] bg-[#FBBF24]/10 border border-[#FBBF24]/30">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
+                          {row.statusLabel}
+                        </span>
+                      )}
+                      {row.statusTheme === 'gray' && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#9DA1AD] bg-white/[0.04] border border-white/10">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#9DA1AD]" />
+                          {row.statusLabel}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Layer 2: Penegasan Status Finansial (Settlement 100% vs Terkunci DP 30%) */}
+                    {row.status !== 'dibatalkan' && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {row.isFullyPaid ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9.5px] font-mono font-bold text-[#34D399] bg-[#34D399]/10 border border-[#34D399]/30 shadow-sm">
+                            <CheckCircle2 size={11} className="text-[#34D399]" />
+                            LUNAS (SETTLEMENT 100%)
+                          </span>
+                        ) : row.paymentClearance === 'settlement_pending' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9.5px] font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30">
+                            <Clock3 size={11} className="text-amber-400 animate-spin" />
+                            VERIFIKASI PELUNASAN
+                          </span>
+                        ) : row.paymentClearance === 'settlement_rejected' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9.5px] font-mono font-bold text-[#FF647C] bg-[#D90429]/10 border border-[#D90429]/30">
+                            <AlertCircle size={11} />
+                            PELUNASAN DITOLAK
+                          </span>
+                        ) : (row.status === 'disetujui' || row.status === 'berlangsung') && row.paymentClearance === 'dp_verified' ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9.5px] font-mono font-bold text-sky-400 bg-sky-500/10 border border-sky-500/25">
+                            <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                            TERKUNCI DP 30% (SISA 70%)
+                          </span>
+                        ) : null}
+                      </div>
                     )}
-                    {row.statusTheme === 'amber' && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#FBBF24] bg-[#FBBF24]/10 border border-[#FBBF24]/30">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
-                        {row.statusLabel}
-                      </span>
-                    )}
-                    {row.statusTheme === 'gray' && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold text-[#9DA1AD] bg-white/[0.04] border border-white/10">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#9DA1AD]" />
-                        {row.statusLabel}
-                      </span>
-                    )}
+
                     {row.review && (
                       <div className="mt-1">
                         <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded">
@@ -358,6 +409,15 @@ export default function ReservationLedgerView({
                         ? `: ${formatIDR(row.dpAmount)}`
                         : ''}
                     </span>
+                    {row.isFullyPaid ? (
+                      <span className="text-[10px] text-[#34D399] font-semibold block mt-0.5">
+                        ✓ Lunas 100% (Settlement)
+                      </span>
+                    ) : row.balanceDue > 0 ? (
+                      <span className="text-[10px] text-sky-400/90 block mt-0.5">
+                        Sisa tagihan: {formatIDR(row.balanceDue)}
+                      </span>
+                    ) : null}
                   </td>
 
                   <td className="py-4 px-6 text-right">
@@ -390,10 +450,9 @@ export default function ReservationLedgerView({
                       <button
                         type="button"
                         onClick={() => onSelectReservation(row)}
-                        title="Lihat Dossier & Kontrak Reservasi"
+                        title="Lihat Lebih Lanjut"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] text-xs font-mono font-semibold text-white hover:border-[#D90429] hover:bg-[#D90429] transition-all cursor-pointer"
                       >
-                        <span>Dossier</span>
                         <ExternalLink size={12} />
                       </button>
                     </div>
@@ -414,6 +473,35 @@ export default function ReservationLedgerView({
           </tbody>
         </table>
 
+        {/* Strip Kontrol Paginasi 10-Item Progressive Load More */}
+        {sortedReservations.length > 0 && (
+          <div className="px-6 py-3 border-t border-white/[0.08] bg-[#0E0E10] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-[#9DA1AD]">
+            <span>
+              Menampilkan <strong className="text-[#F5F5F7]">{Math.min(visibleCount, sortedReservations.length)}</strong> dari <strong className="text-[#F5F5F7]">{sortedReservations.length}</strong> reservasi
+            </span>
+
+            {visibleCount < sortedReservations.length && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 10)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold transition shadow-sm hover:border-[#D90429]/40 cursor-pointer"
+                >
+                  <ChevronDown size={14} className="text-[#D90429]" />
+                  <span>Muat 10 Reservasi Selanjutnya</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(sortedReservations.length)}
+                  className="px-3 py-1.5 rounded-xl bg-white/[0.02] hover:bg-white/5 border border-white/5 text-[#9DA1AD] hover:text-white transition cursor-pointer"
+                >
+                  Tampilkan Semua ({sortedReservations.length})
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Table Footer */}
         <div className="px-6 py-4 border-t border-white/[0.08] flex items-center justify-between">
           <span className="font-mono text-xs text-[#9DA1AD]">
@@ -422,8 +510,8 @@ export default function ReservationLedgerView({
               : ledgerRefreshError
                 ? 'Menampilkan data terakhir yang berhasil dimuat; pembaruan terakhir gagal.'
                 : isBackendConnected
-                  ? 'Tersinkronisasi langsung dengan database transaksi resmi.'
-                  : 'Ledger belum berhasil tersinkronisasi dengan server.'}
+                  ? 'Tercatat langsung oleh server KendaraKu.'
+                  : 'Belum berhasil tersinkronisasi dengan server.'}
           </span>
           <button
             type="button"

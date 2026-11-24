@@ -1,13 +1,31 @@
-import React from 'react'
-import { ExternalLink, Check, X } from 'lucide-react'
+import React, { useState, useMemo } from 'react'
+import { ExternalLink, Check, X, ChevronDown } from 'lucide-react'
 import { formatIDR } from '../adminUtils'
 
 export default function AdminPaymentsView({
-  payments,
+  payments = [],
   onVerifyPayment,
   onOpenProofModal,
   onOpenRejectModal,
 }) {
+  const [visibleCount, setVisibleCount] = useState(10)
+
+  // Pengurutan data: Prioritas 'pending' teratas, lalu timestamp descending (terbaru ke terlama)
+  const sortedPayments = useMemo(() => {
+    return [...(payments || [])].sort((a, b) => {
+      if (a.status === 'pending' && b.status !== 'pending') return -1
+      if (b.status === 'pending' && a.status !== 'pending') return 1
+
+      const timeA = a.created_at ? new Date(a.created_at).getTime() : a.id || 0
+      const timeB = b.created_at ? new Date(b.created_at).getTime() : b.id || 0
+      return timeB - timeA
+    })
+  }, [payments])
+
+  const visiblePayments = useMemo(() => {
+    return sortedPayments.slice(0, visibleCount)
+  }, [sortedPayments, visibleCount])
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
@@ -37,7 +55,7 @@ export default function AdminPaymentsView({
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5 text-[#F5F5F7]">
-            {payments.map((pay) => (
+            {visiblePayments.map((pay) => (
               <tr key={pay.id} className="hover:bg-white/[0.02] transition">
                 <td className="p-4">
                   <span className="block font-bold text-[#F5F5F7]">
@@ -107,7 +125,7 @@ export default function AdminPaymentsView({
                 </td>
               </tr>
             ))}
-            {payments.length === 0 && (
+            {sortedPayments.length === 0 && (
               <tr>
                 <td colSpan="6" className="p-8 text-center text-xs text-[#9DA1AD]">
                   Tidak ada antrean pembayaran yang tercatat.
@@ -117,6 +135,35 @@ export default function AdminPaymentsView({
           </tbody>
         </table>
       </div>
+
+      {/* Strip Kontrol Paginasi 10-Item Progressive Load More */}
+      {sortedPayments.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 text-xs font-mono text-[#9DA1AD]">
+          <span>
+            Menampilkan <strong className="text-[#F5F5F7]">{Math.min(visibleCount, sortedPayments.length)}</strong> dari <strong className="text-[#F5F5F7]">{sortedPayments.length}</strong> mutasi pembayaran
+          </span>
+
+          {visibleCount < sortedPayments.length && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + 10)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold transition shadow-sm hover:border-[#D90429]/40 cursor-pointer"
+              >
+                <ChevronDown size={14} className="text-[#D90429]" />
+                <span>Muat 10 Data Selanjutnya</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleCount(sortedPayments.length)}
+                className="px-3 py-2 rounded-xl bg-white/[0.02] hover:bg-white/5 border border-white/5 text-[#9DA1AD] hover:text-white transition cursor-pointer"
+              >
+                Tampilkan Semua ({sortedPayments.length})
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

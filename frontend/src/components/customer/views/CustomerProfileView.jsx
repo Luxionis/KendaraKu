@@ -60,21 +60,39 @@ export default function CustomerProfileView({
       phone: profileData?.phone || activeUser?.phone || '',
       role: profileData?.role || activeUser?.role || 'Customer',
       id_card_number: profileData?.id_card_number || activeUser?.id_card_number || '',
-      ktp_photo_url: profileData?.ktp_photo_url || activeUser?.ktp_photo_url || null,
+      ktp_photo_url: profileData?.ktp_photo_url || profileData?.ktp_photo_path || activeUser?.ktp_photo_url || activeUser?.ktp_photo_path || null,
       kyc_status: kycStatus,
       kyc_rejected_reason: kycRejectedReason || profileData?.kyc_rejected_reason || '',
       sim_a_number: profileData?.sim_a_number || activeUser?.sim_a_number || '',
-      sim_a_photo_url: profileData?.sim_a_photo_url || activeUser?.sim_a_photo_url || null,
+      sim_a_photo_url: profileData?.sim_a_photo_url || profileData?.sim_a_photo_path || activeUser?.sim_a_photo_url || activeUser?.sim_a_photo_path || null,
       sim_c_number: profileData?.sim_c_number || activeUser?.sim_c_number || '',
-      sim_c_photo_url: profileData?.sim_c_photo_url || activeUser?.sim_c_photo_url || null,
-      clearance: {
-        can_rent_car: kycStatus === 'verified' && Boolean(profileData?.sim_a_photo_url || activeUser?.sim_a_photo_url),
-        can_rent_motorcycle: kycStatus === 'verified' && Boolean(profileData?.sim_c_photo_url || activeUser?.sim_c_photo_url),
+      sim_c_photo_url: profileData?.sim_c_photo_url || profileData?.sim_c_photo_path || activeUser?.sim_c_photo_url || activeUser?.sim_c_photo_path || null,
+      clearance: profileData?.clearance || {
+        can_rent_car: kycStatus === 'verified' && Boolean(profileData?.sim_a_photo_url || profileData?.sim_a_photo_path || activeUser?.sim_a_photo_url || activeUser?.sim_a_photo_path),
+        can_rent_motorcycle: kycStatus === 'verified' && Boolean(profileData?.sim_c_photo_url || profileData?.sim_c_photo_path || activeUser?.sim_c_photo_url || activeUser?.sim_c_photo_path),
         can_rent_with_chauffeur: kycStatus === 'verified',
-        is_profile_complete: kycStatus === 'verified' && Boolean(profileData?.sim_a_photo_url || profileData?.sim_c_photo_url),
+        is_profile_complete: kycStatus === 'verified' && Boolean(profileData?.sim_a_photo_url || profileData?.sim_a_photo_path || profileData?.sim_c_photo_url || profileData?.sim_c_photo_path),
       },
     }
   }, [profileData, activeUser, kycStatus, kycRejectedReason])
+
+  // Image load error fallback states
+  const [isKtpImgError, setIsKtpImgError] = useState(false)
+  const [isSimAImgError, setIsSimAImgError] = useState(false)
+  const [isSimCImgError, setIsSimCImgError] = useState(false)
+
+  // Reset image errors when document URLs change
+  useEffect(() => {
+    setIsKtpImgError(false)
+  }, [displayProfile.ktp_photo_url])
+
+  useEffect(() => {
+    setIsSimAImgError(false)
+  }, [displayProfile.sim_a_photo_url])
+
+  useEffect(() => {
+    setIsSimCImgError(false)
+  }, [displayProfile.sim_c_photo_url])
 
   // State Formulir Kredensial Akun (TASK-A08 Tahap 2)
   const [credName, setCredName] = useState('')
@@ -131,6 +149,8 @@ export default function CustomerProfileView({
 
   // State Unggah Berkas e-KTP & Proteksi Privasi (UU PDP)
   const [isKtpRevealed, setIsKtpRevealed] = useState(false)
+  const [isSimARevealed, setIsSimARevealed] = useState(false)
+  const [isSimCRevealed, setIsSimCRevealed] = useState(false)
   const [ktpFile, setKtpFile] = useState(null)
   const [ktpPreview, setKtpPreview] = useState(null)
   const [ktpError, setKtpError] = useState('')
@@ -336,7 +356,7 @@ export default function CustomerProfileView({
       }
 
       handleRemoveKtpSelection()
-      showToast(res.data?.message || 'Dokumen e-KTP berhasil diunggah. Menunggu peninjauan kurator.')
+      showToast(res.data?.message || 'Dokumen e-KTP berhasil diunggah. Menunggu peninjauan Admin.')
     } catch (err) {
       const msg =
         err.response?.data?.message ||
@@ -751,57 +771,101 @@ export default function CustomerProfileView({
                 <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0C0E] relative flex items-center justify-center group/ktp">
                   {displayProfile.ktp_photo_url ? (
                     <>
-                      <img
-                        src={resolveStorageUrl(displayProfile.ktp_photo_url)}
-                        alt="Berkas Fisik e-KTP"
-                        loading="lazy"
-                        className={`w-full h-full object-cover transition-all duration-300 ${
-                          isKtpRevealed
-                            ? 'filter brightness-95 filter-none group-hover/ktp:scale-105'
-                            : 'filter blur-xl brightness-50 scale-110 select-none pointer-events-none'
-                        }`}
-                      />
-
-                      {/* Obscured Overlay with Action Button */}
-                      {!isKtpRevealed ? (
-                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 text-center">
-                          <EyeOff size={22} className="text-white/70 mb-1.5 animate-pulse" />
-                          <span className="text-[10px] font-mono uppercase tracking-wider text-white font-semibold">
-                            PRivasi
-                          </span>
-                          <span className="text-[9.5px] font-sans text-[#9DA1AD] mt-0.5 max-w-[200px]">
-                            Identitas e-KTP dilindungi demi keamanan data pribadi Anda.
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setIsKtpRevealed(true)}
-                            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-mono font-semibold text-white transition backdrop-blur-md cursor-pointer shadow-lg hover:border-[#D90429]/50"
-                          >
-                            <Eye size={13} />
-                            <span>Tampilkan Dokumen</span>
-                          </button>
-                        </div>
-                      ) : (
+                      {!isKtpImgError ? (
                         <>
-                          <button
-                            type="button"
-                            onClick={() => setIsKtpRevealed(false)}
-                            className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-[#F5F5F7] border border-white/20 text-[10px] font-mono flex items-center gap-1 backdrop-blur-md transition cursor-pointer"
-                            title="Samarkan kembali berkas e-KTP"
-                          >
-                            <EyeOff size={12} />
-                            <span>Samarkan</span>
-                          </button>
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 pointer-events-none" />
-                          <a
-                            href={resolveStorageUrl(displayProfile.ktp_photo_url)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="absolute bottom-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white backdrop-blur-md border border-white/20 text-[10px] font-mono flex items-center gap-1 opacity-0 group-hover/ktp:opacity-100 transition"
-                          >
-                            <ExternalLink size={12} /> Buka Berkas
-                          </a>
+                          <img
+                            src={resolveStorageUrl(displayProfile.ktp_photo_url)}
+                            alt="Berkas Fisik e-KTP"
+                            loading="lazy"
+                            onError={(e) => {
+                              const currentSrc = e.currentTarget.src
+                              if (currentSrc.includes('://') && !e.currentTarget.dataset.retried) {
+                                e.currentTarget.dataset.retried = 'true'
+                                try {
+                                  e.currentTarget.src = new URL(currentSrc).pathname
+                                  return
+                                } catch {
+                                  // ignore
+                                }
+                              }
+                              setIsKtpImgError(true)
+                            }}
+                            className={`w-full h-full object-cover transition-all duration-300 ${
+                              isKtpRevealed
+                                ? 'filter brightness-95 filter-none group-hover/ktp:scale-105'
+                                : 'filter blur-xl brightness-50 scale-110 select-none pointer-events-none'
+                            }`}
+                          />
+
+                          {/* Obscured Overlay with Action Button */}
+                          {!isKtpRevealed ? (
+                            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 text-center">
+                              <EyeOff size={22} className="text-white/70 mb-1.5 animate-pulse" />
+                              <span className="text-[10px] font-mono uppercase tracking-wider text-white font-semibold">
+                                Privasi
+                              </span>
+                              <span className="text-[9.5px] font-sans text-[#9DA1AD] mt-0.5 max-w-[200px]">
+                                Identitas e-KTP dilindungi demi keamanan data pribadi Anda.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setIsKtpRevealed(true)}
+                                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-mono font-semibold text-white transition backdrop-blur-md cursor-pointer shadow-lg hover:border-[#D90429]/50"
+                              >
+                                <Eye size={13} />
+                                <span>Tampilkan Dokumen</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setIsKtpRevealed(false)}
+                                className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-[#F5F5F7] border border-white/20 text-[10px] font-mono flex items-center gap-1 backdrop-blur-md transition cursor-pointer"
+                                title="Samarkan kembali berkas e-KTP"
+                              >
+                                <EyeOff size={12} />
+                                <span>Samarkan</span>
+                              </button>
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 pointer-events-none" />
+                              <a
+                                href={resolveStorageUrl(displayProfile.ktp_photo_url)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="absolute bottom-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white backdrop-blur-md border border-white/20 text-[10px] font-mono flex items-center gap-1 opacity-0 group-hover/ktp:opacity-100 transition"
+                              >
+                                <ExternalLink size={12} /> Buka Berkas
+                              </a>
+                            </>
+                          )}
                         </>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center p-6 text-center space-y-2 bg-[#0B0C0E] w-full h-full">
+                          <AlertTriangle size={24} className="text-amber-400" />
+                          <span className="font-mono text-xs text-amber-300 font-bold">
+                            Berkas e-KTP Belum Dapat Ditampilkan
+                          </span>
+                          <p className="text-[11px] text-[#9DA1AD] max-w-xs">
+                            Server sedang memproses berkas fisik atau URL membutuhkan penyegaran.
+                          </p>
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setIsKtpImgError(false)}
+                              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] font-mono text-white transition cursor-pointer"
+                            >
+                              Coba Muat Ulang
+                            </button>
+                            <a
+                              href={resolveStorageUrl(displayProfile.ktp_photo_url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-lg border border-white/20 text-[10.5px] font-mono text-[#CBD0DC] hover:text-white transition"
+                            >
+                              Buka di Tab Baru
+                            </a>
+                          </div>
+                        </div>
                       )}
                     </>
                   ) : (
@@ -819,13 +883,13 @@ export default function CustomerProfileView({
               {kycStatus === 'verified' && (
                 <div className="p-3 rounded-xl bg-emerald-500/[0.06] border border-emerald-500/20 text-[11px] font-sans text-emerald-300 flex items-start gap-2">
                   <Lock size={14} className="text-emerald-400 shrink-0 mt-0.5" />
-                  <span>Data KTP telah disetujui kurator dan dilindungi secara hukum (Immutable).</span>
+                  <span>Data KTP telah disetujui Admin dan dilindungi secara hukum (Immutable).</span>
                 </div>
               )}
               {kycStatus === 'rejected' && (
                 <div className="p-3 rounded-xl bg-red-500/[0.06] border border-red-500/20 text-[11px] font-mono text-red-300 space-y-1">
                   <span className="font-bold uppercase tracking-wider block text-red-400 text-[10px]">
-                    Catatan Kurator:
+                    Catatan:
                   </span>
                   <p className="leading-relaxed">
                     {displayProfile.kyc_rejected_reason || 'Foto e-KTP tidak memenuhi standar kurasi atelier.'}
@@ -843,8 +907,7 @@ export default function CustomerProfileView({
                     className="text-amber-400 shrink-0 mt-0.5 animate-pulse"
                   />
                   <span>
-                    Berkas e-KTP Anda sedang diperiksa tim kurator.
-                    Estimasi selesai maks. 1×24 jam.
+                    Berkas e-KTP Anda sedang diperiksa tim Admin.
                   </span>
                 </div>
               )}
@@ -974,26 +1037,114 @@ export default function CustomerProfileView({
 
             {displayProfile.sim_a_photo_url && (
               <div className="space-y-1.5">
-                <span className="text-[10.5px] font-mono text-[#9DA1AD] block">
-                  Berkas Fisik SIM A
-                </span>
-                <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0C0E] relative group/sima">
-                  <img
-                    src={resolveStorageUrl(displayProfile.sim_a_photo_url)}
-                    alt="Berkas foto fisik SIM A yang sudah terdaftar"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover filter brightness-95 transition group-hover/sima:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-50" />
-                  <a
-                    href={resolveStorageUrl(displayProfile.sim_a_photo_url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="absolute bottom-2.5 right-2.5 p-1.5 rounded-lg bg-black/60 text-white backdrop-blur-md border border-white/20 text-[10px] font-mono flex items-center gap-1 opacity-0 group-hover/sima:opacity-100 transition focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#D90429] focus:ring-offset-1 focus:ring-offset-black"
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-mono text-[#9DA1AD] block">
+                    Berkas Fisik SIM A
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsSimARevealed((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 text-[10.5px] font-mono text-[#D90429] hover:text-[#ff3b56] transition cursor-pointer"
                   >
-                    <ExternalLink size={12} aria-hidden="true" /> Buka Berkas
-                  </a>
+                    {isSimARevealed ? <EyeOff size={13} /> : <Eye size={13} />}
+                    <span>{isSimARevealed ? 'Samarkan SIM A' : 'Buka SIM A'}</span>
+                  </button>
+                </div>
+                <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0C0E] relative flex items-center justify-center group/sima">
+                  {!isSimAImgError ? (
+                    <>
+                      <img
+                        src={resolveStorageUrl(displayProfile.sim_a_photo_url)}
+                        alt="Berkas foto fisik SIM A yang sudah terdaftar"
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          const currentSrc = e.currentTarget.src
+                          if (currentSrc.includes('://') && !e.currentTarget.dataset.retried) {
+                            e.currentTarget.dataset.retried = 'true'
+                            try {
+                              e.currentTarget.src = new URL(currentSrc).pathname
+                              return
+                            } catch {
+                              // ignore
+                            }
+                          }
+                          setIsSimAImgError(true)
+                        }}
+                        className={`w-full h-full object-cover transition-all duration-300 ${
+                          isSimARevealed
+                            ? 'filter brightness-95 filter-none group-hover/sima:scale-105'
+                            : 'filter blur-xl brightness-50 scale-110 select-none pointer-events-none'
+                        }`}
+                      />
+
+                      {/* Obscured Overlay with Action Button */}
+                      {!isSimARevealed ? (
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 text-center">
+                          <EyeOff size={22} className="text-white/70 mb-1.5 animate-pulse" />
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-white font-semibold">
+                            Privasi
+                          </span>
+                          <span className="text-[9.5px] font-sans text-[#9DA1AD] mt-0.5 max-w-[200px]">
+                            Dokumen lisensi driver SIM A dilindungi demi keamanan data pribadi Anda.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setIsSimARevealed(true)}
+                            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-mono font-semibold text-white transition backdrop-blur-md cursor-pointer shadow-lg hover:border-[#D90429]/50"
+                          >
+                            <Eye size={13} />
+                            <span>Tampilkan Dokumen</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setIsSimARevealed(false)}
+                            className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-[#F5F5F7] border border-white/20 text-[10px] font-mono flex items-center gap-1 backdrop-blur-md transition cursor-pointer"
+                            title="Samarkan kembali berkas SIM A"
+                          >
+                            <EyeOff size={12} />
+                            <span>Samarkan</span>
+                          </button>
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 pointer-events-none" />
+                          <a
+                            href={resolveStorageUrl(displayProfile.sim_a_photo_url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="absolute bottom-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white backdrop-blur-md border border-white/20 text-[10px] font-mono flex items-center gap-1 opacity-0 group-hover/sima:opacity-100 transition focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#D90429] focus:ring-offset-1 focus:ring-offset-black"
+                          >
+                            <ExternalLink size={12} aria-hidden="true" /> Buka Berkas
+                          </a>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-4 text-center space-y-1.5 bg-[#0B0C0E] w-full h-full">
+                      <AlertTriangle size={20} className="text-amber-400" />
+                      <span className="font-mono text-xs text-amber-300 font-bold">
+                        Gagal Memuat Berkas SIM A
+                      </span>
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setIsSimAImgError(false)}
+                          className="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono text-white transition cursor-pointer"
+                        >
+                          Coba Lagi
+                        </button>
+                        <a
+                          href={resolveStorageUrl(displayProfile.sim_a_photo_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2 py-1 rounded border border-white/20 text-[10px] font-mono text-[#CBD0DC] hover:text-white transition"
+                        >
+                          Buka Tab Baru
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1148,26 +1299,114 @@ export default function CustomerProfileView({
 
             {displayProfile.sim_c_photo_url && (
               <div className="space-y-1.5">
-                <span className="text-[10.5px] font-mono text-[#9DA1AD] block">
-                  Berkas Fisik SIM C
-                </span>
-                <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0C0E] relative group/simc">
-                  <img
-                    src={resolveStorageUrl(displayProfile.sim_c_photo_url)}
-                    alt="Berkas foto fisik SIM C yang sudah terdaftar"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover filter brightness-95 transition group-hover/simc:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-50" />
-                  <a
-                    href={resolveStorageUrl(displayProfile.sim_c_photo_url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="absolute bottom-2.5 right-2.5 p-1.5 rounded-lg bg-black/60 text-white backdrop-blur-md border border-white/20 text-[10px] font-mono flex items-center gap-1 opacity-0 group-hover/simc:opacity-100 transition focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#D90429] focus:ring-offset-1 focus:ring-offset-black"
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-mono text-[#9DA1AD] block">
+                    Berkas Fisik SIM C
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsSimCRevealed((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 text-[10.5px] font-mono text-[#D90429] hover:text-[#ff3b56] transition cursor-pointer"
                   >
-                    <ExternalLink size={12} aria-hidden="true" /> Buka Berkas
-                  </a>
+                    {isSimCRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
+                    <span>{isSimCRevealed ? 'Samarkan SIM C' : 'Buka SIM C'}</span>
+                  </button>
+                </div>
+                <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0C0E] relative flex items-center justify-center group/simc">
+                  {!isSimCImgError ? (
+                    <>
+                      <img
+                        src={resolveStorageUrl(displayProfile.sim_c_photo_url)}
+                        alt="Berkas foto fisik SIM C yang sudah terdaftar"
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          const currentSrc = e.currentTarget.src
+                          if (currentSrc.includes('://') && !e.currentTarget.dataset.retried) {
+                            e.currentTarget.dataset.retried = 'true'
+                            try {
+                              e.currentTarget.src = new URL(currentSrc).pathname
+                              return
+                            } catch {
+                              // ignore
+                            }
+                          }
+                          setIsSimCImgError(true)
+                        }}
+                        className={`w-full h-full object-cover transition-all duration-300 ${
+                          isSimCRevealed
+                            ? 'filter brightness-95 filter-none group-hover/simc:scale-105'
+                            : 'filter blur-xl brightness-50 scale-110 select-none pointer-events-none'
+                        }`}
+                      />
+
+                      {/* Obscured Overlay with Action Button */}
+                      {!isSimCRevealed ? (
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 text-center">
+                          <EyeOff size={22} className="text-white/70 mb-1.5 animate-pulse" />
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-white font-semibold">
+                            Privasi
+                          </span>
+                          <span className="text-[9.5px] font-sans text-[#9DA1AD] mt-0.5 max-w-[200px]">
+                            Dokumen lisensi driver SIM C dilindungi demi keamanan data pribadi Anda.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setIsSimCRevealed(true)}
+                            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-mono font-semibold text-white transition backdrop-blur-md cursor-pointer shadow-lg hover:border-[#D90429]/50"
+                          >
+                            <Eye size={13} />
+                            <span>Tampilkan Dokumen</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setIsSimCRevealed(false)}
+                            className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-[#F5F5F7] border border-white/20 text-[10px] font-mono flex items-center gap-1 backdrop-blur-md transition cursor-pointer"
+                            title="Samarkan kembali berkas SIM C"
+                          >
+                            <EyeOff size={12} />
+                            <span>Samarkan</span>
+                          </button>
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 pointer-events-none" />
+                          <a
+                            href={resolveStorageUrl(displayProfile.sim_c_photo_url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="absolute bottom-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-white backdrop-blur-md border border-white/20 text-[10px] font-mono flex items-center gap-1 opacity-0 group-hover/simc:opacity-100 transition focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#D90429] focus:ring-offset-1 focus:ring-offset-black"
+                          >
+                            <ExternalLink size={12} aria-hidden="true" /> Buka Berkas
+                          </a>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-4 text-center space-y-1.5 bg-[#0B0C0E] w-full h-full">
+                      <AlertTriangle size={20} className="text-amber-400" />
+                      <span className="font-mono text-xs text-amber-300 font-bold">
+                        Gagal Memuat Berkas SIM C
+                      </span>
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setIsSimCImgError(false)}
+                          className="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono text-white transition cursor-pointer"
+                        >
+                          Coba Lagi
+                        </button>
+                        <a
+                          href={resolveStorageUrl(displayProfile.sim_c_photo_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2 py-1 rounded border border-white/20 text-[10px] font-mono text-[#CBD0DC] hover:text-white transition"
+                        >
+                          Buka Tab Baru
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

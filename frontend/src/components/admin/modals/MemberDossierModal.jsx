@@ -164,9 +164,6 @@ export default function MemberDossierModal({
               <ShieldCheck size={18} />
             </div>
             <div>
-              <span className="font-mono text-[10px] uppercase text-[#D90429] font-bold tracking-wider block">
-                DOSSIER IDENTITAS LEGALITAS
-              </span>
               <h3 id="dossier-modal-title" className="text-base font-bold text-[#F5F5F7] font-display">
                 {member.name} (ID #{member.id})
               </h3>
@@ -306,7 +303,17 @@ export default function MemberDossierModal({
                       isImageError ? 'hidden' : isImageLoading ? 'opacity-0' : 'opacity-100'
                     } ${isZoomed ? 'scale-125' : 'group-hover:scale-105'}`}
                     onLoad={() => setIsImageLoading(false)}
-                    onError={() => {
+                    onError={(e) => {
+                      const currentSrc = e.currentTarget.src
+                      if (currentSrc.includes('://') && !e.currentTarget.dataset.retried) {
+                        e.currentTarget.dataset.retried = 'true'
+                        try {
+                          e.currentTarget.src = new URL(currentSrc).pathname
+                          return
+                        } catch {
+                          // ignore
+                        }
+                      }
                       setIsImageLoading(false)
                       setIsImageError(true)
                     }}
@@ -335,15 +342,35 @@ export default function MemberDossierModal({
                     <div
                       role="alert"
                       aria-live="assertive"
-                      className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-[#0B0C0E]"
+                      className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-[#0B0C0E] space-y-2"
                     >
-                      <AlertTriangle size={24} className="text-amber-400 mb-2" aria-hidden="true" />
+                      <AlertTriangle size={24} className="text-amber-400" aria-hidden="true" />
                       <span className="font-mono text-xs text-amber-300 font-bold">
                         Gagal Memuat Berkas {currentDoc.label}
                       </span>
-                      <p className="text-[11px] text-[#9DA1AD] mt-1 max-w-xs">
-                        Berkas foto tidak dapat ditampilkan secara langsung. Silakan gunakan tombol buka tab baru.
+                      <p className="text-[11px] text-[#9DA1AD] max-w-xs">
+                        Berkas foto tidak dapat ditampilkan langsung. Anda dapat mencoba memuat ulang atau membuka berkas di tab baru.
                       </p>
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsImageError(false)
+                            setIsImageLoading(true)
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] font-mono text-white transition cursor-pointer"
+                        >
+                          Muat Ulang
+                        </button>
+                        <a
+                          href={resolveStorageUrl(currentDoc.photo)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded-lg border border-white/20 text-[10.5px] font-mono text-[#CBD0DC] hover:text-white transition inline-flex items-center gap-1"
+                        >
+                          <ExternalLink size={11} /> Buka Tab Baru
+                        </a>
+                      </div>
                     </div>
                   )}
                 </>

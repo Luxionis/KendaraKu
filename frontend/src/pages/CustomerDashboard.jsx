@@ -26,7 +26,7 @@ import {
   Search,
   LogOut,
   Lock,
-  ShieldCheck,
+  User,
 } from 'lucide-react'
 import api from '../api/axios'
 
@@ -503,20 +503,75 @@ export default function CustomerDashboard({ user, onLogout }) {
             const dpPaymentStatus = ['pending', 'verified', 'rejected'].includes(rawDpPaymentStatus)
               ? rawDpPaymentStatus
               : null
+
+            const settlementPayment = Array.isArray(rental?.payments)
+              ? rental.payments.find((payment) => payment?.payment_type === 'settlement')
+              : null
+            const rawSettlementStatus =
+              typeof settlementPayment?.status === 'string'
+                ? settlementPayment.status.toLowerCase()
+                : null
+            const settlementPaymentStatus = ['pending', 'verified', 'rejected'].includes(
+              rawSettlementStatus,
+            )
+              ? rawSettlementStatus
+              : null
+            const settlementPaymentAmount = toFiniteNumber(settlementPayment?.amount)
+
+            const finePayment = Array.isArray(rental?.payments)
+              ? rental.payments.find((payment) => payment?.payment_type === 'fine')
+              : null
+            const rawFineStatus =
+              typeof finePayment?.status === 'string' ? finePayment.status.toLowerCase() : null
+            const finePaymentStatus = ['pending', 'verified', 'rejected'].includes(rawFineStatus)
+              ? rawFineStatus
+              : null
+            const finePaymentAmount = toFiniteNumber(finePayment?.amount)
+
             const rentalNotes = typeof rental?.notes === 'string' ? rental.notes : ''
             const rejectionReason =
               dpPaymentStatus === 'rejected'
                 ? (typeof dpPayment?.notes === 'string' && dpPayment.notes.trim()) ||
                   rentalNotes.match(/Bukti bayar ditolak:\s*([^|]+)/i)?.[1]?.trim() ||
                   null
+                : settlementPaymentStatus === 'rejected'
+                ? (typeof settlementPayment?.notes === 'string' && settlementPayment.notes.trim()) ||
+                  null
                 : null
             const dpPaymentAmount = toFiniteNumber(dpPayment?.amount)
             const verifiedDp = dpPaymentStatus === 'verified' ? dpPaymentAmount : null
+            const verifiedSettlement =
+              settlementPaymentStatus === 'verified' ? settlementPaymentAmount : null
             const totalRentalPrice = toFiniteNumber(rental.grand_total)
             const balanceDue =
               totalRentalPrice !== null && verifiedDp !== null
-                ? Math.max(0, totalRentalPrice - verifiedDp)
+                ? Math.max(0, totalRentalPrice - verifiedDp - (verifiedSettlement || 0))
                 : null
+
+            // Financial Clearance Status:
+            // - 'settled': Lunas 100% (Settlement terverifikasi atau balanceDue <= 0)
+            // - 'settlement_pending': Bukti pelunasan 70% sudah diunggah, menunggu verifikasi admin
+            // - 'settlement_rejected': Bukti pelunasan ditolak
+            // - 'dp_verified': DP 30% terverifikasi, sisa 70% belum dibayar
+            // - 'dp_pending': DP 30% menunggu verifikasi admin
+            // - 'dp_rejected': Bukti DP ditolak
+            // - 'unpaid': Belum ada bukti pembayaran
+            const isFullyPaid =
+              settlementPaymentStatus === 'verified' ||
+              (balanceDue !== null && balanceDue <= 0 && verifiedDp !== null)
+            const paymentClearance = isFullyPaid
+              ? 'settled'
+              : settlementPaymentStatus === 'pending'
+              ? 'settlement_pending'
+              : settlementPaymentStatus === 'rejected'
+              ? 'settlement_rejected'
+              : dpPaymentStatus === 'verified'
+              ? 'dp_verified'
+              : dpPaymentStatus === 'pending'
+              ? 'dp_pending'
+              : dpPaymentStatus === 'rejected'
+              ? 'dp_rejected'
+              : 'unpaid'
             const awaitingCancellationConfirmation =
               pendingLedgerStatusExpectationRef.current?.status === 'cancelled' &&
               rentalMatchesReference(rental, pendingLedgerStatusExpectationRef.current.rental)
@@ -575,6 +630,8 @@ export default function CustomerDashboard({ user, onLogout }) {
                     ? 'cancelled'
                     : rentalStatus === 'pending'
                     ? 'pending'
+                    : rentalStatus === 'approved' || rentalStatus === 'booked'
+                    ? 'disetujui'
                     : null,
                   rawStatus: rentalStatus,
                   statusLabel:
@@ -591,11 +648,12 @@ export default function CustomerDashboard({ user, onLogout }) {
                       : rentalStatus === 'approved' || rentalStatus === 'booked'
                       ? 'RESERVASI DISETUJUI'
                       : 'STATUS RESERVASI TIDAK TERSEDIA',
-                  statusTheme: isItemActive
-                    ? 'emerald'
-                    : rentalStatus === 'pending'
-                    ? 'amber'
-                    : 'gray',
+                  statusTheme:
+                    isItemActive || rentalStatus === 'approved' || rentalStatus === 'booked'
+                      ? 'emerald'
+                      : rentalStatus === 'pending'
+                      ? 'amber'
+                      : 'gray',
                   canCancel:
                     rentalStatus === 'pending' &&
                     !awaitingCancellationConfirmation &&
@@ -609,6 +667,14 @@ export default function CustomerDashboard({ user, onLogout }) {
                   dpPaymentStatus,
                   dpPaid: verifiedDp,
                   balanceDue: balanceDue,
+                  settlementPayment,
+                  settlementPaymentStatus,
+                  settlementPaymentAmount,
+                  finePayment,
+                  finePaymentStatus,
+                  finePaymentAmount,
+                  isFullyPaid,
+                  paymentClearance,
                   rentalItem: item,
                   rawRental: rental,
                   review: item.review || null,
@@ -1028,7 +1094,7 @@ export default function CustomerDashboard({ user, onLogout }) {
                 : 'text-[#9DA1AD] hover:text-[#F5F5F7] hover:bg-white/[0.04]'
             }`}
           >
-            <ShieldCheck size={19} className="stroke-[1.8]" />
+            <User size={19} className="stroke-[1.8]" />
             {activeNav === 'profile' && (
               <span className="absolute -left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-white shadow-[0_0_6px_white]" />
             )}
@@ -1091,7 +1157,7 @@ export default function CustomerDashboard({ user, onLogout }) {
                   }}
                   className="mt-2.5 pt-2 border-t border-white/[0.08] flex items-center gap-2 text-[11px] font-mono text-[#9DA1AD] hover:text-[#F5F5F7] transition-colors cursor-pointer text-left"
                 >
-                  <ShieldCheck size={13} className="text-[#D90429]" />
+                  <User size={13} className="text-[#D90429]" />
                   <span>Profil & Legalitas</span>
                 </button>
 
@@ -1217,6 +1283,12 @@ export default function CustomerDashboard({ user, onLogout }) {
                         : 'unverified'
                 setKycStatus(normalized)
                 setKycRejectedReason(freshUser.kyc_rejected_reason ?? '')
+                try {
+                  const saved = JSON.parse(localStorage.getItem('kendaraku_user') || '{}')
+                  localStorage.setItem('kendaraku_user', JSON.stringify({ ...saved, ...freshUser }))
+                } catch {
+                  // ignore storage error
+                }
               }}
               showToast={showToast}
               onBackToOverview={() => {

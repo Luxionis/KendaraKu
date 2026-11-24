@@ -1,0 +1,1055 @@
+{
+	"info": {
+		"_postman_id": "79df6f4a-kendaraku-api-collection-2026",
+		"name": "KendaraKu Luxury Vehicle Rental API",
+		"description": "Koleksi Postman resmi untuk pengujian seluruh 28 endpoint REST API platform penyewaan kendaraan mewah KendaraKu Bali Atelier.\nDilengkapi dengan otomatisasi Bearer Token Sanctum, skrip environment post-response, serta contoh payload JSON dan multipart.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000/api",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "admin_token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "01. Autentikasi (Public & Protected)",
+			"item": [
+				{
+					"name": "Registrasi Pelanggan Baru",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Penyewa VIP Bali\",\n  \"email\": \"vip_bali@kendaraku.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"phone\": \"081234567891\",\n  \"id_card_number\": \"5171012345670005\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/register",
+							"host": ["{{base_url}}"],
+							"path": ["register"]
+						}
+					}
+				},
+				{
+					"name": "Login Customer (Simpan Token Otomatis)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var data = pm.response.json();",
+									"    pm.collectionVariables.set(\"token\", data.token);",
+									"    console.log(\"Sanctum Customer Token tersimpan:\", data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"customer@kendaraku.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/login",
+							"host": ["{{base_url}}"],
+							"path": ["login"]
+						}
+					}
+				},
+				{
+					"name": "Login Admin (Simpan Admin Token Otomatis)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var data = pm.response.json();",
+									"    pm.collectionVariables.set(\"admin_token\", data.token);",
+									"    console.log(\"Sanctum Admin Token tersimpan:\", data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@kendaraku.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/login",
+							"host": ["{{base_url}}"],
+							"path": ["login"]
+						}
+					}
+				},
+				{
+					"name": "Get Profil Saya (Me)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/me",
+							"host": ["{{base_url}}"],
+							"path": ["me"]
+						}
+					}
+				},
+				{
+					"name": "Logout Pengguna",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/logout",
+							"host": ["{{base_url}}"],
+							"path": ["logout"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "02. Katalog & Kategori (Public)",
+			"item": [
+				{
+					"name": "Daftar Kategori Armada",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/categories",
+							"host": ["{{base_url}}"],
+							"path": ["categories"]
+						}
+					}
+				},
+				{
+					"name": "Katalog Seluruh Armada (All=true)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/vehicles?all=true",
+							"host": ["{{base_url}}"],
+							"path": ["vehicles"],
+							"query": [
+								{
+									"key": "all",
+									"value": "true"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Filter Armada Kategori Hypercar",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/vehicles?category=hypercar",
+							"host": ["{{base_url}}"],
+							"path": ["vehicles"],
+							"query": [
+								{
+									"key": "category",
+									"value": "hypercar"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Detail Armada & Ulasan Bintang",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/vehicles/1",
+							"host": ["{{base_url}}"],
+							"path": ["vehicles", "1"]
+						}
+					}
+				},
+				{
+					"name": "Jadwal Terbooking Unit (Booked Dates)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/vehicles/1/booked-dates",
+							"host": ["{{base_url}}"],
+							"path": ["vehicles", "1", "booked-dates"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "03. Transaksi Sewa & Pembayaran (Customer)",
+			"item": [
+				{
+					"name": "Checkout Keranjang / Reservasi Unit",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "items",
+									"value": "[{\"vehicle_id\": 1, \"start_date\": \"2026-12-15\", \"end_date\": \"2026-12-17\", \"addons\": [{\"name\": \"Chauffeur Service\", \"price\": 450000}]}]",
+									"type": "text"
+								},
+								{
+									"key": "payment_method",
+									"value": "bca",
+									"type": "text"
+								},
+								{
+									"key": "payment_proof",
+									"type": "file",
+									"src": ""
+								},
+								{
+									"key": "notes",
+									"value": "Antar tepat waktu di Bandara I Gusti Ngurah Rai (DPS)",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/rentals",
+							"host": ["{{base_url}}"],
+							"path": ["rentals"]
+						}
+					}
+				},
+				{
+					"name": "Daftar Riwayat Sewa Saya",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/rentals",
+							"host": ["{{base_url}}"],
+							"path": ["rentals"]
+						}
+					}
+				},
+				{
+					"name": "Detail Faktur Kontrak Sewa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/rentals/1",
+							"host": ["{{base_url}}"],
+							"path": ["rentals", "1"]
+						}
+					}
+				},
+				{
+					"name": "Batalkan Reservasi Pending",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/rentals/1/cancel",
+							"host": ["{{base_url}}"],
+							"path": ["rentals", "1", "cancel"]
+						}
+					}
+				},
+				{
+					"name": "Unggah Ulang Bukti Transfer Ditolak",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "payment_proof",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/rentals/1/reupload-payment",
+							"host": ["{{base_url}}"],
+							"path": ["rentals", "1", "reupload-payment"]
+						}
+					}
+				},
+				{
+					"name": "Bayar Pelunasan 70% atau Denda",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "rental_id",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "payment_type",
+									"value": "settlement",
+									"type": "text"
+								},
+								{
+									"key": "payment_method",
+									"value": "transfer",
+									"type": "text"
+								},
+								{
+									"key": "amount",
+									"value": "35000000",
+									"type": "text"
+								},
+								{
+									"key": "payment_proof",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/payments",
+							"host": ["{{base_url}}"],
+							"path": ["payments"]
+						}
+					}
+				},
+				{
+					"name": "Beri Ulasan Bintang & Testimoni Unit",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rental_item_id\": 1,\n  \"rating\": 5,\n  \"comment\": \"Armada Bugatti dalam kondisi prima, audio dan performa sempurna!\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/reviews",
+							"host": ["{{base_url}}"],
+							"path": ["reviews"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "04. Profil Pelanggan & Verifikasi KYC",
+			"item": [
+				{
+					"name": "Dossier Profil Pelanggan",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/profile",
+							"host": ["{{base_url}}"],
+							"path": ["profile"]
+						}
+					}
+				},
+				{
+					"name": "Update Data Diri & Kata Sandi",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"I Made Wijaya Kusuma\",\n  \"phone\": \"081987654321\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/profile",
+							"host": ["{{base_url}}"],
+							"path": ["profile"]
+						}
+					}
+				},
+				{
+					"name": "Upload Berkas Identitas e-KTP",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "id_card_number",
+									"value": "5171012345670001",
+									"type": "text"
+								},
+								{
+									"key": "id_card_photo",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/profile/upload-ktp",
+							"host": ["{{base_url}}"],
+							"path": ["profile", "upload-ktp"]
+						}
+					}
+				},
+				{
+					"name": "Upload Berkas Lisensi SIM A / SIM C",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "license_type",
+									"value": "sim_a",
+									"type": "text"
+								},
+								{
+									"key": "license_photo",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/profile/upload-license",
+							"host": ["{{base_url}}"],
+							"path": ["profile", "upload-license"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "05. Operasional Administrator",
+			"item": [
+				{
+					"name": "Statistik & KPI Dashboard Admin",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/stats",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "stats"]
+						}
+					}
+				},
+				{
+					"name": "Analitik Omset & Utilisasi Armada",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/analytics",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "analytics"]
+						}
+					}
+				},
+				{
+					"name": "Daftar Anggota & Antrean KYC",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/members",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "members"]
+						}
+					}
+				},
+				{
+					"name": "Verifikasi KYC Anggota",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/members/2/verify",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "members", "2", "verify"]
+						}
+					}
+				},
+				{
+					"name": "Tolak Berkas KYC Anggota",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Foto e-KTP tidak terbaca jelas / buram. Silakan unggah ulang.\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/admin/members/2/reject",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "members", "2", "reject"]
+						}
+					}
+				},
+				{
+					"name": "Antrean Pembayaran Pending",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/payments?status=pending",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "payments"],
+							"query": [
+								{
+									"key": "status",
+									"value": "pending"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Verifikasi Pembayaran (Enqueue Email Approval)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/payments/1/verify",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "payments", "1", "verify"]
+						}
+					}
+				},
+				{
+					"name": "Tolak Bukti Pembayaran",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Nominal transfer kurang dari tagihan DP 30%.\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/admin/payments/1/reject",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "payments", "1", "reject"]
+						}
+					}
+				},
+				{
+					"name": "Seluruh Transaksi Sewa Platform",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/rentals",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "rentals"]
+						}
+					}
+				},
+				{
+					"name": "Rekam Serah Terima Armada (BAST)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"officer_name\": \"Wayan Darmawan\",\n  \"location\": \"Garasi Atelier Sanur\",\n  \"recipient_name\": \"I Made Wijaya\",\n  \"recipient_phone\": \"081234567890\",\n  \"inspections\": [\n    {\n      \"vehicle_id\": 1,\n      \"fuel_level\": \"100%\",\n      \"odometer\": 12500,\n      \"condition_notes\": \"Bodi mulus, cat nano-ceramic prima.\"\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/admin/rentals/1/handover",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "rentals", "1", "handover"]
+						}
+					}
+				},
+				{
+					"name": "Ambil Dokumen BAST Resmi",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/rentals/1/bast",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "rentals", "1", "bast"]
+						}
+					}
+				},
+				{
+					"name": "Proses Pengembalian Unit (Partial Return)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rental_item_id\": 1,\n  \"return_date\": \"2026-12-18\",\n  \"late_days\": 1,\n  \"fine_amount\": 3500000,\n  \"damage_notes\": \"BBM 90%, lecet minor splitter depan.\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/admin/returns",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "returns"]
+						}
+					}
+				},
+				{
+					"name": "Laporan Rekapan Pengembalian & Denda",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/returns",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "returns"]
+						}
+					}
+				},
+				{
+					"name": "Tambah Armada Baru",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Ferrari Daytona SP3",
+									"type": "text"
+								},
+								{
+									"key": "category_id",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "license_plate",
+									"value": "DK 33 SP",
+									"type": "text"
+								},
+								{
+									"key": "daily_rate",
+									"value": "75000000",
+									"type": "text"
+								},
+								{
+									"key": "status",
+									"value": "available",
+									"type": "text"
+								},
+								{
+									"key": "image",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/admin/vehicles",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "vehicles"]
+						}
+					}
+				},
+				{
+					"name": "Perbarui Tarif / Status Armada",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"daily_rate\": 70000000,\n  \"status\": \"maintenance\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/admin/vehicles/1",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "vehicles", "1"]
+						}
+					}
+				},
+				{
+					"name": "Hapus Armada (Soft Delete)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/vehicles/1",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "vehicles", "1"]
+						}
+					}
+				}
+			]
+		}
+	]
+}

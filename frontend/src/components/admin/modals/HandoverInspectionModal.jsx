@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import {
   X,
   KeyRound,
@@ -8,7 +8,11 @@ import {
   UserCheck,
   Camera,
   Loader2,
+  ShieldAlert,
+  Lock,
+  AlertCircle,
 } from 'lucide-react'
+import { formatIDR } from '../adminUtils'
 
 export default function HandoverInspectionModal({
   rental,
@@ -68,6 +72,27 @@ export default function HandoverInspectionModal({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onClose, isSubmitting])
 
+  // Evaluasi Status Finansial (Strict Settlement Guard)
+  const { verifiedPaid, balanceDue, isFullySettled, hasPendingSettlement } = useMemo(() => {
+    const payments = Array.isArray(rental?.payments) ? rental.payments : []
+    const verified = payments
+      .filter((p) => p?.status === 'verified' && (p?.payment_type === 'dp' || p?.payment_type === 'settlement'))
+      .reduce((sum, p) => sum + (Number(p?.amount) || 0), 0)
+
+    const grandTotal = Number(rental?.grand_total) || 0
+    const due = Math.max(0, grandTotal - verified)
+    const settlement = payments.find((p) => p?.payment_type === 'settlement')
+    const pendingSettlement = settlement?.status === 'pending'
+    const fullySettled = (due <= 0 && verified > 0) || settlement?.status === 'verified'
+
+    return {
+      verifiedPaid: verified,
+      balanceDue: due,
+      isFullySettled: fullySettled,
+      hasPendingSettlement: pendingSettlement,
+    }
+  }, [rental])
+
   if (!rental) return null
 
   // Handler update field per unit
@@ -100,6 +125,11 @@ export default function HandoverInspectionModal({
   // Submit Handler
   const handleSubmitForm = (e) => {
     e.preventDefault()
+
+    if (!isFullySettled) {
+      alert(`Serah terima armada tidak dapat diproses. Transaksi belum lunas (Sisa tagihan: ${formatIDR(balanceDue)}).`)
+      return
+    }
 
     const formData = new FormData()
     formData.append('handover_location', handoverLocation)
@@ -175,6 +205,23 @@ export default function HandoverInspectionModal({
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmitForm} className="flex flex-col flex-1 min-h-0">
           <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-4">
+            {/* Banner Peringatan Strict Settlement Guard */}
+            {!isFullySettled && (
+              <div className="p-3.5 rounded-2xl border border-amber-500/30 bg-amber-950/20 text-xs font-mono flex items-start gap-3 text-amber-300">
+                <ShieldAlert size={18} className="shrink-0 text-amber-400 mt-0.5" />
+                <div className="space-y-1">
+                  <span className="font-bold text-amber-200 block uppercase tracking-wide">
+                    Perhatian: Transaksi Belum Lunas 100%
+                  </span>
+                  <p className="text-[11px] text-amber-300/80 leading-relaxed font-sans">
+                    {hasPendingSettlement
+                      ? 'Customer telah mengunggah bukti pelunasan tetapi masih menunggu verifikasi admin di menu Pembayaran. BAST serah terima kunci terkunci hingga pelunasan diverifikasi.'
+                      : `Sisa tagihan sewa belum lunas: ${formatIDR(balanceDue)}. Sesuai kebijakan pengamanan armada, serah terima kunci (BAST) hanya dapat disahkan setelah pembayaran lunas 100%.`}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Seksi 1: Ringkasan Penyewa & Legalitas */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-xl border border-white/5 bg-[#0B0C0E] text-xs font-mono">
               <div>
@@ -441,10 +488,18 @@ export default function HandoverInspectionModal({
 
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="flex items-center justify-center gap-1.5 px-5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-bold uppercase tracking-wider text-white shadow-md shadow-cyan-950 transition disabled:opacity-50"
+              disabled={isSubmitting || !isFullySettled}
+              className={`flex items-center justify-center gap-1.5 px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
+                !isFullySettled
+                  ? 'bg-neutral-800 border border-white/10 text-neutral-400 cursor-not-allowed select-none opacity-80'
+                  : 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-md shadow-cyan-950 cursor-pointer disabled:opacity-50'
+              }`}
             >
-              {isSubmitting ? (
+              {!isFullySettled ? (
+                <>
+                  <Lock size={13} className="text-amber-400" /> BAST Terkunci (Wajib Lunas)
+                </>
+              ) : isSubmitting ? (
                 <>
                   <Loader2 size={13} className="animate-spin" /> Mengesahkan BAST...
                 </>

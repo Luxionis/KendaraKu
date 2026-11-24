@@ -195,8 +195,16 @@ class CustomerProfileController extends Controller
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'id_card_number' => $user->id_card_number,
+                'role' => $user->role,
                 'kyc_status' => $user->kyc_status,
                 'ktp_photo_url' => $user->ktp_photo_url,
+                'sim_a_number' => $user->sim_a_number,
+                'sim_a_photo_url' => $user->sim_a_photo_url,
+                'sim_c_number' => $user->sim_c_number,
+                'sim_c_photo_url' => $user->sim_c_photo_url,
             ],
         ]);
     }
@@ -255,6 +263,12 @@ class CustomerProfileController extends Controller
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'id_card_number' => $user->id_card_number,
+                'role' => $user->role,
+                'kyc_status' => $user->kyc_status ?? 'unverified',
+                'ktp_photo_url' => $user->ktp_photo_url,
                 'sim_a_number' => $user->sim_a_number,
                 'sim_a_photo_url' => $user->sim_a_photo_url,
                 'sim_c_number' => $user->sim_c_number,

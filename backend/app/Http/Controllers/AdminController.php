@@ -10,10 +10,12 @@ use App\Models\RentalItem;
 use App\Models\ReturnModel;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Mail\RentalApprovedMail;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 /*
  * =============================================================================
@@ -204,6 +206,12 @@ class AdminController extends Controller
                 // 1. Jika pembayaran DP diverifikasi saat rental masih pending, naikkan status ke approved
                 if ($payment->payment_type === 'dp' && $rental->status === 'pending') {
                     $rental->update(['status' => 'approved']);
+
+                    // Dispatch notifikasi email persetujuan sewa via Laravel Queue (README Bonus)
+                    $rental->loadMissing(['user', 'items.vehicle', 'items.addons', 'payments']);
+                    if ($rental->user && !empty($rental->user->email)) {
+                        Mail::to($rental->user->email)->queue(new RentalApprovedMail($rental));
+                    }
                 }
 
                 // 2. Jika pembayaran settlement atau fine diverifikasi, periksa apakah seluruh unit sudah returned dan denda lunas
@@ -339,11 +347,39 @@ class AdminController extends Controller
         if ($deny = $this->checkAdmin($request)) return $deny;
 
         $admin = $request->user();
-        $rental = Rental::with(['items.vehicle', 'user'])->findOrFail($id);
+        $rental = Rental::with(['items.vehicle', 'user', 'payments'])->findOrFail($id);
 
         if (!in_array($rental->status, ['approved', 'pending'])) {
             return response()->json([
                 'message' => "Transaksi #{$rental->booking_code} tidak dapat diserahterimakan karena berstatus '{$rental->status}'.",
+            ], 422);
+        }
+
+        // Strict Settlement Invariant Guard (fsm-rental):
+        // Serah terima armada hanya boleh disahkan jika transaksi telah LUNAS 100% (Settlement terverifikasi)
+        $verifiedPaid = (float) $rental->payments
+            ->where('status', 'verified')
+            ->whereIn('payment_type', ['dp', 'settlement'])
+            ->sum('amount');
+
+        $grandTotal = (float) $rental->grand_total;
+        $hasPendingSettlement = $rental->payments
+            ->where('payment_type', 'settlement')
+            ->where('status', 'pending')
+            ->isNotEmpty();
+
+        if ($verifiedPaid < $grandTotal) {
+            $balanceDue = $grandTotal - $verifiedPaid;
+            $formattedBalance = number_format($balanceDue, 0, ',', '.');
+
+            if ($hasPendingSettlement) {
+                return response()->json([
+                    'message' => "Armada #{$rental->booking_code} belum dapat diserahterimakan karena bukti pelunasan masih berstatus 'PENDING'. Harap verifikasi bukti pelunasan di menu Pembayaran terlebih dahulu.",
+                ], 422);
+            }
+
+            return response()->json([
+                'message' => "Armada #{$rental->booking_code} belum dapat diserahterimakan karena transaksi belum lunas (sisa tagihan Rp {$formattedBalance}). Serah terima kunci (BAST) hanya dapat dilakukan setelah pelunasan 100% terverifikasi.",
             ], 422);
         }
 

@@ -1245,8 +1245,8 @@ function FleetCatalog({
                       <span
                         className={`absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-mono font-bold ${
                           car.available
-                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                            : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                            ? 'bg-black/80 text-emerald-400 border border-emerald-500/30'
+                            : 'bg-black/80 text-amber-400 border border-amber-500/30'
                         }`}
                       >
                         {car.available ? 'TERSEDIA' : 'DIRESERVASI'}
@@ -2511,7 +2511,7 @@ function HeritageMetrics() {
     {
       id: 0,
       stat: '100%',
-      title: 'Armada Bersertifikasi Resmi APM',
+      title: 'Armada Bersertifikasi Resmi',
       desc: 'Setiap mobil dan motor menjalani uji mekanik komprehensif sebelum dan sesudah disewa. Tidak ada kanibalisasi suku cadang, tidak ada modifikasi abu-abu—hanya performa murni sesuai cetak biru pabrikan.',
       image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85',
       imageAlt: 'Porsche Performance Engineering Cockpit',
@@ -2525,8 +2525,7 @@ function HeritageMetrics() {
     {
       id: 1,
       stat: '24 / 7',
-      unit: 'BALI RAPID SQUAD',
-      desc: 'Dukungan unit servis mobile darurat dan armada towing hidrolik flat-bed bersuspensi udara khusus supercar. Siaga penuh dari jalanan Seminyak, lintasan tol Mandara, hingga ketinggian perbukitan Kintamani.',
+      desc: 'Bingung ingin menyewa kendaraan seperti apa? Tenang Admin kami siap melayani Anda kapan saja dan di mana saja.',
       image: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=85',
       imageAlt: 'Bali Midnight Motoring Concierge',
       specs: [
@@ -2539,7 +2538,6 @@ function HeritageMetrics() {
     {
       id: 2,
       stat: 'DP 30%',
-      unit: 'ESCROW INTEGRITY',
       title: 'Reservasi Transparan & Bebas Khawatir',
       desc: 'Cukup amankan unit dengan uang muka 30%. Sisa pelunasan diselesaikan saat serah terima fisik setelah Anda puas memeriksa kondisi eksterior, interior, dan kelengkapan dokumen resmi kendaraan.',
       image: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=85',
@@ -2685,20 +2683,20 @@ function HowToRentAndFAQ() {
   const steps = [
     {
       num: '01',
-      title: 'Pilih & Kurasi Armada Impian',
+      title: 'Pilih Armada Impian',
       desc: 'Eksplorasi koleksi Hyper Car, Sports Car, Sedan Eksekutif, atau Superbike. Tentukan durasi serta add-on pendukung sesuai agenda Anda.',
       detail: 'Konfirmasi ketersediaan unit real-time via katalog interaktif.',
     },
     {
       num: '02',
       title: 'Verifikasi Identitas & DP 30%',
-      desc: 'Unggah identitas resmi (KTP/Paspor & SIM A/C). Amankan slot reservasi armada dengan transfer uang muka 30% ke rekening escrow resmi.',
+      desc: 'Unggah identitas resmi (KTP/Paspor & SIM A/C). Amankan slot reservasi armada dengan transfer uang muka 30% ke rekening KendaraKu Bali.',
       detail: 'Perjanjian sewa digital diterbitkan instan dalam format PDF terenkripsi.',
     },
     {
       num: '03',
-      title: 'Serah Terima VVIP On-Location',
-      desc: 'Concierge mengantarkan armada bersih steril langsung ke lobi Bandara Ngurah Rai, villa, atau resort pilihan Anda di Bali.',
+      title: 'Serah Terima Langsung Tanpa Ribet',
+      desc: 'Terhalang Waktu untuk menjemput Kendaraan Anda? Tenang, kami siap membantu.',
       detail: 'Inspeksi fisik 5 menit bersama staf, pelunasan sisa 70%, kunci di tangan.',
     },
   ]
@@ -2805,7 +2803,7 @@ function HowToRentAndFAQ() {
                 rel="noreferrer"
                 className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-[#D90429] border border-white/15 px-4 py-2.5 text-xs font-bold text-white transition duration-200"
               >
-                <MessageCircle size={15} /> Hubungi Concierge
+                <MessageCircle size={15} /> Hubungi Kami
               </a>
             </div>
           </div>
@@ -2822,7 +2820,26 @@ function HowToRentAndFAQ() {
  * - Kolom brand atelier & status operasional bandara.
  * - Tautan navigasi armada, legal compliance, dan hak cipta.
  * ============================================================================= */
-function Footer() {
+function Footer({ onSelectCategory }) {
+  const curatedLineup = [
+    { id: 'hypercar', name: 'Hyper Car' },
+    { id: 'sportscar', name: 'Sports Car' },
+    { id: 'sedan', name: 'Executive Sedan' },
+    { id: 'bike', name: 'Superbike' },
+  ]
+
+  const handleCuratedClick = (e, catId) => {
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    if (onSelectCategory) {
+      onSelectCategory(catId)
+    } else {
+      document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }
+
   return (
     <footer className="relative overflow-hidden border-t border-white/[0.08] bg-[#07080A] pt-20 pb-12 text-[#9DA1AD]">
       {/* Subtle Ambient Radial Lighting */}
@@ -2838,7 +2855,7 @@ function Footer() {
                 <span className="text-[#D90429]">Pengantaran Langsung ke Tempat Anda?</span>
               </h3>
               <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#9DA1AD] max-w-xl">
-                Tim VIP Concierge kami siaga melayani permintaan serah terima langsung di lobi Bandara Ngurah Rai, villa privat, helipad, hingga marina yacht di seluruh 9 wilayah Bali.
+                Kami siap mengantarkan Unit Anda kapanpun dan di mana pun. Duduk tenang dan rasakan kemewahan dari pelayanan KendaraKu.
               </p>
             </div>
 
@@ -2850,7 +2867,7 @@ function Footer() {
                 className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#D90429] hover:bg-[#b00020] px-8 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_24px_rgba(217,4,41,0.4)] transition-all duration-200 active:scale-95"
               >
                 <MessageCircle size={16} />
-                <span>Hubungi Concierge 24/7</span>
+                <span>Hubungi Admin KendaraKu 24/7</span>
               </a>
             </div>
           </div>
@@ -2888,26 +2905,21 @@ function Footer() {
               Koleksi Pilihan
             </h4>
             <ul className="mt-4 space-y-2.5 font-mono text-xs">
-              <li>
-                <a href="#katalog" className="transition hover:text-white hover:translate-x-1 inline-block">
-                  Hyper Car Series (Chiron, 765LT)
-                </a>
-              </li>
-              <li>
-                <a href="#katalog" className="transition hover:text-white hover:translate-x-1 inline-block">
-                  Sports Car Apex (Porsche, Ferrari)
-                </a>
-              </li>
-              <li>
-                <a href="#katalog" className="transition hover:text-white hover:translate-x-1 inline-block">
-                  Executive Sedan (BMW 7, S-Class)
-                </a>
-              </li>
-              <li>
-                <a href="#katalog" className="transition hover:text-white hover:translate-x-1 inline-block">
-                  Superbike & Coastal (Panigale, Vespa)
-                </a>
-              </li>
+              {curatedLineup.map((item) => (
+                <li
+                  key={item.id}
+                  onClick={(e) => handleCuratedClick(e, item.id)}
+                  className="cursor-pointer"
+                >
+                  <a
+                    href="#katalog"
+                    onClick={(e) => handleCuratedClick(e, item.id)}
+                    className="transition hover:text-white hover:translate-x-1 inline-block"
+                  >
+                    {item.name}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -2928,13 +2940,8 @@ function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#keunggulan" className="transition hover:text-white hover:translate-x-1 inline-block">
-                  Inspeksi APM 120-Titik
-                </a>
-              </li>
-              <li>
                 <a href="#faq" className="transition hover:text-white hover:translate-x-1 inline-block">
-                  Ketentuan Uang Muka DP 30%
+                  Booking Slot Hanya dengan DP 30%
                 </a>
               </li>
             </ul>
@@ -2949,15 +2956,8 @@ function Footer() {
               <div className="flex items-start gap-2.5">
                 <MapPin size={14} className="text-[#D90429] shrink-0 mt-0.5" />
                 <div>
-                  <span className="block font-bold text-[#F5F5F7]">Main Atelier</span>
+                  <span className="block font-bold text-[#F5F5F7]">Main Garage</span>
                   <span className="text-[#9DA1AD]">Jl. Sunset Road No. 88, Seminyak, Bali</span>
-                </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Clock3 size={14} className="text-[#D90429] shrink-0 mt-0.5" />
-                <div>
-                  <span className="block font-bold text-[#F5F5F7]">Airport Concierge</span>
-                  <span className="text-[#9DA1AD]">Kedatangan Internasional Ngurah Rai (DPS)</span>
                 </div>
               </div>
             </div>
@@ -3418,7 +3418,12 @@ export default function App() {
               </main>
 
               {/* 8. Footer */}
-              <Footer />
+              <Footer
+                onSelectCategory={(catId) => {
+                  setCategory(catId)
+                  document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
+                }}
+              />
 
               {/* Modals & Slide-Over Drawers */}
               <VehicleDetailModal

@@ -278,47 +278,18 @@ export default function LoginPage({ onLoginSuccess }) {
               className="w-full h-full object-cover object-center opacity-35 filter brightness-75 scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C0E] via-[#0B0C0E]/60 to-transparent" />
-          </div>
-
-          {/* Top Tag Telemetry */}
-          <div className="relative z-10 flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3.5 py-1 text-[10px] font-mono tracking-widest text-[#9DA1AD] uppercase backdrop-blur-md">
-              <ShieldCheck size={13} className="text-[#D90429]" />
-              256-Bit Encrypted Portal
-            </span>
-            <span className="text-[11px] font-mono tracking-widest text-white/40 uppercase">
-              DK 1 CHR // APEX FLEET
-            </span>
-          </div>
+          </div>  
 
           {/* Center / Bottom Editorial Quote */}
           <div className="relative z-10 mt-auto pt-24">
-            <span className="text-[11px] font-mono tracking-[0.25em] uppercase text-[#D90429] font-bold block mb-2">
-              Keahlian & Kehormatan
-            </span>
             <h2 className="text-3xl xl:text-4xl font-black font-display tracking-tight text-[#F5F5F7] leading-tight">
               Akselerasi Murni, <br />
-              <span className="text-white/60">Privilese Tanpa Batas.</span>
+              <span className="text-white/60">Privilege Tanpa Batas.</span>
             </h2>
             <p className="mt-4 text-xs xl:text-sm text-[#9DA1AD] leading-relaxed max-w-md font-sans">
               Masuk ke akun KendaraKu Anda untuk mengelola jadwal sewa, status verifikasi uang muka, dan riwayat reservasi armada eksotis di Pulau Dewata.
             </p>
 
-            {/* Quick Metrics */}
-            <div className="mt-6 pt-6 border-t border-white/10 grid grid-cols-3 gap-4">
-              <div>
-                <span className="block text-[10px] font-mono uppercase text-[#636773]">Total Armada</span>
-                <span className="text-base font-bold font-telemetry text-[#F5F5F7]">41 Unit</span>
-              </div>
-              <div>
-                <span className="block text-[10px] font-mono uppercase text-[#636773]">Kategori</span>
-                <span className="text-base font-bold font-telemetry text-[#F5F5F7]">9 Kelas</span>
-              </div>
-              <div>
-                <span className="block text-[10px] font-mono uppercase text-[#636773]">Protokol Layanan</span>
-                <span className="text-base font-bold font-telemetry text-emerald-400">VVIP White-Glove</span>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -327,14 +298,11 @@ export default function LoginPage({ onLoginSuccess }) {
           <div className="rounded-3xl border border-white/[0.1] bg-[#141416]/95 p-6 sm:p-8 backdrop-blur-2xl shadow-2xl shadow-black/80">
             {/* Header Form */}
             <div className="mb-6">
-              <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#D90429] font-bold">
-                Autentikasi Anggota
-              </span>
               <h1 className="text-2xl sm:text-3xl font-black font-display tracking-tight text-[#F5F5F7] mt-1">
                 Selamat Datang
               </h1>
               <p className="mt-1.5 text-xs text-[#9DA1AD] leading-relaxed">
-                Masukkan email dan kata sandi terdaftar untuk masuk ke portal.
+                Masukkan email dan kata sandi Anda untuk masuk ke Dashboard KendaraKu.
               </p>
             </div>
 
@@ -566,7 +534,6 @@ export default function LoginPage({ onLoginSuccess }) {
       <footer className="w-full px-6 py-4 border-t border-white/[0.06] text-center text-[10px] font-mono text-[#636773]">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>&copy; {new Date().getFullYear()} KENDARAKU BALI ATELIER. HAK CIPTA DILINDUNGI.</span>
-          <span className="text-[#9DA1AD]">PROTOKOL PRIVASI & ENKRIPSI VVIP</span>
         </div>
       </footer>
     </div>

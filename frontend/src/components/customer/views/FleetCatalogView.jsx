@@ -7,15 +7,20 @@
  * =============================================================================
  */
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   Search,
   CarFront,
   AlertCircle,
   ArrowRight,
+  Plus,
+  Calendar,
+  CalendarCheck,
+  RotateCcw,
 } from 'lucide-react'
 import FleetVehicleImage from '../FleetVehicleImage'
 import { formatIDR, getFleetAvailabilityLabel } from '../customerUtils'
+import { today, futureDate, durationInDays } from '../../cart/cartUtils'
 
 export default function FleetCatalogView({
   fleetVehicles = [],
@@ -25,9 +30,49 @@ export default function FleetCatalogView({
   fleetCategoryError = '',
   fetchFleetCatalog,
   onSelectVehicle,
+  onAddToCart,
+  tripDates = { start: '', end: '' },
+  onApplyTripDates,
+  onClearTripDates,
 }) {
   const [activeCategory, setActiveCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+
+  // Local state untuk kontrol input tanggal sewa
+  const [localStartDate, setLocalStartDate] = useState(tripDates?.start || '')
+  const [localEndDate, setLocalEndDate] = useState(tripDates?.end || '')
+
+  useEffect(() => {
+    setLocalStartDate(tripDates?.start || '')
+    setLocalEndDate(tripDates?.end || '')
+  }, [tripDates?.start, tripDates?.end])
+
+  const minStartDate = useMemo(() => futureDate(1), [])
+  const minEndDate = useMemo(() => {
+    return localStartDate ? localStartDate : minStartDate
+  }, [localStartDate, minStartDate])
+
+  const isTripFilterActive = Boolean(tripDates?.start && tripDates?.end)
+  const tripDuration = useMemo(() => {
+    if (!isTripFilterActive) return 0
+    return durationInDays(tripDates.start, tripDates.end)
+  }, [isTripFilterActive, tripDates?.start, tripDates?.end])
+
+  const handleApplyDates = (e) => {
+    if (e && e.preventDefault) e.preventDefault()
+    if (!localStartDate || !localEndDate) return
+    if (onApplyTripDates) {
+      onApplyTripDates({ start: localStartDate, end: localEndDate })
+    }
+  }
+
+  const handleResetDates = () => {
+    setLocalStartDate('')
+    setLocalEndDate('')
+    if (onClearTripDates) {
+      onClearTripDates()
+    }
+  }
 
   const filteredFleet = useMemo(() => {
     return fleetVehicles.filter((car) => {
@@ -66,6 +111,103 @@ export default function FleetCatalogView({
         <p className="max-w-md text-xs leading-6 text-[#9DA1AD] font-sans">
           Pilihan kendaraan yang beragam untuk kebutuhan Anda, hanya di KendaraKu.
         </p>
+      </div>
+
+      {/* Real-Time Trip Dates Availability Filter Bar (TASK: Shift-Left UX) */}
+      <div className="rounded-2xl border border-white/[0.08] bg-[#141416] p-4 sm:p-5 shadow-lg">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-[#0B0C0E] text-[#D90429]">
+              <Calendar size={18} />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D90429]">
+                  Jadwal Perjalanan
+                </span>
+                {isTripFilterActive && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9.5px] font-bold text-emerald-400">
+                    <CalendarCheck size={11} />
+                    {tripDuration} Hari Sewa
+                  </span>
+                )}
+              </div>
+              <h3 className="font-display text-sm sm:text-base font-bold text-[#F5F5F7]">
+                Pilih Tanggal untuk Cek Ketersediaan Unit Bebas Bentrok
+              </h3>
+            </div>
+          </div>
+
+          <form onSubmit={handleApplyDates} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0B0C0E] px-3 py-2 text-xs font-mono text-[#F5F5F7] focus-within:border-[#D90429]">
+                <span className="text-[10px] font-bold uppercase text-[#9DA1AD]">Ambil</span>
+                <input
+                  type="date"
+                  aria-label="Tanggal mulai sewa kendaraan"
+                  min={minStartDate}
+                  value={localStartDate}
+                  onChange={(e) => {
+                    const newStart = e.target.value
+                    setLocalStartDate(newStart)
+                    if (localEndDate && localEndDate < newStart) {
+                      setLocalEndDate(newStart)
+                    }
+                  }}
+                  className="bg-transparent text-xs text-[#F5F5F7] [color-scheme:dark] focus:outline-none cursor-pointer"
+                />
+              </label>
+
+              <span className="text-[#636773] text-xs font-mono">→</span>
+
+              <label className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0B0C0E] px-3 py-2 text-xs font-mono text-[#F5F5F7] focus-within:border-[#D90429]">
+                <span className="text-[10px] font-bold uppercase text-[#9DA1AD]">Kembali</span>
+                <input
+                  type="date"
+                  aria-label="Tanggal selesai sewa kendaraan"
+                  min={minEndDate}
+                  value={localEndDate}
+                  onChange={(e) => setLocalEndDate(e.target.value)}
+                  className="bg-transparent text-xs text-[#F5F5F7] [color-scheme:dark] focus:outline-none cursor-pointer"
+                />
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={!localStartDate || !localEndDate}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 rounded-xl bg-[#D90429] px-4 py-2.5 text-xs font-mono font-bold text-white shadow-md shadow-[#D90429]/30 transition hover:bg-[#b00320] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D90429]"
+              >
+                <span>Cek Jadwal</span>
+              </button>
+
+              {isTripFilterActive && (
+                <button
+                  type="button"
+                  onClick={handleResetDates}
+                  title="Batalkan filter jadwal tanggal"
+                  className="flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-xs font-mono text-[#9DA1AD] hover:border-white/20 hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <RotateCcw size={13} />
+                  <span className="hidden sm:inline">Reset</span>
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+
+        {isTripFilterActive && (
+          <div className="mt-3 pt-3 border-t border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs font-mono text-emerald-400">
+            <p className="flex items-center gap-1.5 text-[11px]">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              Menampilkan armada yang bebas jadwal untuk rentang <strong>{tripDates.start}</strong> s/d <strong>{tripDates.end}</strong>.
+            </p>
+            <span className="text-[10px] text-[#9DA1AD]">
+              Harga & ketersediaan terverifikasi otomatis dengan sistem anti-collision.
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Category Filter Pills & Search Input Bar */}
@@ -201,16 +343,16 @@ export default function FleetCatalogView({
 
                 <span
                   className={`absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-mono font-bold ${
-                    car.status === 'available'
-                      ? 'bg-black/80 text-emerald-400 border border-emerald-500/30'
-                      : car.status === 'rented'
-                        ? 'bg-black/80 text-amber-400 border border-amber-500/30'
-                        : car.status === 'maintenance'
-                          ? 'bg-black/80 text-[#D0D2D8] border border-white/15'
+                    isTripFilterActive
+                      ? 'bg-black/90 text-emerald-400 border border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
+                      : car.status === 'available'
+                        ? 'bg-black/80 text-emerald-400 border border-emerald-500/30'
+                        : car.status === 'rented'
+                          ? 'bg-black/80 text-amber-400 border border-amber-500/30'
                           : 'bg-black/80 text-[#D0D2D8] border border-white/15'
                   }`}
                 >
-                  {getFleetAvailabilityLabel(car.status)}
+                  {isTripFilterActive ? '✓ BEBAS JADWAL' : getFleetAvailabilityLabel(car.status)}
                 </span>
               </div>
 
@@ -250,14 +392,29 @@ export default function FleetCatalogView({
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onSelectVehicle(car)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] text-xs font-mono font-semibold text-white hover:border-[#D90429] hover:bg-[#D90429] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D90429]"
-                  >
-                    <span>Detail</span>
-                    <ArrowRight size={13} />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {onAddToCart && (
+                      <button
+                        type="button"
+                        onClick={() => onAddToCart(car)}
+                        disabled={car.status !== 'available'}
+                        title={car.status === 'available' ? 'Tambah ke Keranjang Sewa' : 'Unit Tidak Tersedia'}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D90429]/40 bg-[#D90429]/10 text-xs font-mono font-semibold text-white hover:bg-[#D90429] transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-[#D90429]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D90429]"
+                      >
+                        <Plus size={13} />
+                        <span className="hidden sm:inline">Sewa</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectVehicle(car)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] text-xs font-mono font-semibold text-white hover:border-[#D90429] hover:bg-[#D90429] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D90429]"
+                    >
+                      <span>Detail</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
                 </div>
               </div>
             </article>
@@ -267,21 +424,34 @@ export default function FleetCatalogView({
         <div className="py-16 text-center rounded-2xl border border-white/[0.08] bg-[#141416] p-8">
           <CarFront size={32} className="mx-auto text-[#636773] mb-3" />
           <h3 className="text-lg font-bold text-[#F5F5F7] font-display">
-            Tidak Ditemukan Unit yang Cocok
+            {isTripFilterActive ? 'Tidak Ada Armada Bebas di Jadwal Ini' : 'Tidak Ditemukan Unit yang Cocok'}
           </h3>
           <p className="text-xs text-[#9DA1AD] mt-1 max-w-sm mx-auto">
-            Silakan ubah filter kategori atau kata kunci pencarian Anda.
+            {isTripFilterActive
+              ? `Seluruh armada telah dibooking pelanggan lain pada rentang ${tripDates.start} s/d ${tripDates.end}. Silakan pilih rentang tanggal lain atau batalkan filter jadwal.`
+              : 'Silakan ubah filter kategori atau kata kunci pencarian Anda.'}
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveCategory('all')
-              setSearchQuery('')
-            }}
-            className="mt-4 text-xs font-mono text-[#D90429] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D90429]"
-          >
-            Reset Filter Pencarian →
-          </button>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            {isTripFilterActive && (
+              <button
+                type="button"
+                onClick={handleResetDates}
+                className="rounded-xl bg-[#D90429] px-4 py-2.5 text-xs font-mono font-bold text-white shadow-md shadow-[#D90429]/30 transition hover:bg-[#b00320] cursor-pointer"
+              >
+                Reset Filter Tanggal
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory('all')
+                setSearchQuery('')
+              }}
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-mono text-[#9DA1AD] hover:text-white hover:border-white/20 transition cursor-pointer"
+            >
+              Reset Kategori & Pencarian →
+            </button>
+          </div>
         </div>
       )}
     </section>

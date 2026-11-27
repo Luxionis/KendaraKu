@@ -905,6 +905,76 @@ flowchart TD
   - [x] **[SELESAI - Goesde]** Koleksi Postman JSON v2.1.0 teruji valid dan otomatis menyimpan Bearer token setelah login.
   - [x] **[SELESAI - Goesde]** Berkas `docs/README.md` menyajikan panduan pengujian alur bisnis *End-to-End User Journey*.
 
+### 📌 TASK-G11 [FRONTEND ENHANCEMENT]: Sinkronisasi 4 Kanal Pembayaran Cart, Integrasi Keranjang Customer Dashboard, & Cart Session Isolation Guard
+* **Penanggung Jawab:** Goesde & Astri
+* **Kategori:** *Frontend Architecture, Cart State Isolation, & Multi-Armada Workflow*
+* **Berkas Terkait:**
+  * `frontend/src/components/cart/cartUtils.js` (SSOT Payment channels, add-ons registry, scoped key resolver, normalizer)
+  * `frontend/src/components/cart/MultiItemCartDrawer.jsx` (Slide-over drawer keranjang multi-armada modular)
+  * `frontend/src/components/cart/PaymentPreviewModal.jsx` (Invoice checkout dengan 4 kanal bank resmi BCA, Mandiri, BNI, QRIS)
+  * `frontend/src/components/cart/LogoutCartConfirmModal.jsx` (Modal konfirmasi pencegatan logout saat keranjang ada item)
+  * `frontend/src/components/customer/views/FleetCatalogView.jsx` (Tombol aksi cepat "+ Keranjang" di setiap kartu kendaraan)
+  * `frontend/src/components/customer/modals/FleetSpecificationModal.jsx` (Tombol "+ Keranjang" di samping "Reservasi Sekarang")
+  * `frontend/src/pages/CustomerDashboard.jsx` (Pill button keranjang header, drawer & invoice modal, refresh ledger, & logout guard)
+  * `frontend/src/App.jsx` (Integrasi cart modular, isolasi storage scoped key, migrasi guest cart, & logout guard)
+* **Tujuan & Manfaat:**
+  1. Menyelaraskan 4 kanal transfer bank resmi (BCA, Mandiri, BNI, QRIS) antara landing page dan customer dashboard lengkap dengan checkmark badge.
+  2. Memungkinkan customer menyewa multi-armada, mengatur kuantitas, memilih add-on, dan checkout DP 30% langsung dari dalam dashboard tanpa harus kembali ke landing page.
+  3. Mencegah kebocoran keranjang antar-akun pengguna di perangkat yang sama melalui penyimpanan user-scoped storage key (`kendaraku_cart_${userId}`) dan pencegatan logout via modal konfirmasi (`LogoutCartConfirmModal`).
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** 4 kanal transfer resmi (BCA, Mandiri, BNI, QRIS) tersinkronisasi sempurna di invoice checkout drawer dengan badge checkmark verifikasi.
+  - [x] **[SELESAI - Goesde & Astri]** Tombol "+ Keranjang" terpasang di setiap kartu katalog armada `FleetCatalogView.jsx` dan modal spesifikasi teknis unit.
+  - [x] **[SELESAI - Goesde & Astri]** Header `CustomerDashboard.jsx` memiliki pill button keranjang dengan badge counter unit yang membuka drawer transaksi multi-armada.
+  - [x] **[SELESAI - Goesde]** Keranjang diisolasi per ID pengguna (`kendaraku_cart_${userId}`), mencegah pencampuran keranjang antar-akun di perangkat yang sama.
+  - [x] **[SELESAI - Goesde]** Logout Interception Guard aktif: jika keranjang masih terisi (`cart.length > 0`), modal konfirmasi muncul dan mengharuskan pembersihan keranjang sebelum keluar.
+  - [x] **[SELESAI - Goesde]** Kompilasi frontend lolos 100% tanpa error (`npm run build`, exit code 0).
+
+---
+
+### 📌 TASK-09 [FRONTEND/UX]: Real-Time Availability Checking & Anti-Collision Checkout Guarding (Shift-Left UX)
+* **Pelaksana:** Goesde & Astri
+* **Kategori:** *Customer Journey UX, Anti-Collision Safety Net, & Rental FSM Protection*
+* **Berkas Terkait:**
+  * `frontend/src/components/customer/views/FleetCatalogView.jsx` (Filter tanggal perjalanan, badge bebas jadwal, dan feedback empty state)
+  * `frontend/src/pages/CustomerDashboard.jsx` (State filter jadwal, dynamic query `start_date` & `end_date`, inheritance tanggal ke keranjang)
+  * `frontend/src/components/cart/MultiItemCartDrawer.jsx` (Lookup `booked-dates` otomatis, real-time collision detection, booked ranges tag pills, & circuit breaker tombol checkout)
+  * `frontend/src/components/customer/modals/FleetSpecificationModal.jsx` (Strip jadwal terbooking unit langsung di dalam dossier teknis armada)
+  * `frontend/src/components/customer/modals/DirectReservationModal.jsx` (Mewarisi `initialDates` dari filter katalog dashboard)
+  * `frontend/src/components/cart/PaymentPreviewModal.jsx` (Pre-flight availability safety net sebelum proses transfer pembayaran)
+* **Tujuan & Manfaat:**
+  1. Mengeliminasi *Late Failure Anti-Pattern*: Customer tidak lagi mengalami penolakan HTTP 422 setelah mentransfer uang dan mengunggah berkas bukti pembayaran.
+  2. Menyediakan *Trip Dates Bar* pada katalog armada sehingga customer dapat memfilter unit yang benar-benar bebas jadwal sebelum menyewa.
+  3. Mengunci (*circuit breaker*) tombol checkout keranjang dan menampilkan peringatan visual merah jika tanggal sewa yang dipilih bentrok dengan reservasi pelanggan lain.
+  4. Menyediakan *Pre-Flight Check* di modal invoice pembayaran untuk menangkal *race condition* sebelum transaksi dieksekusi.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** *Trip Dates Filter Bar* terpasang di `FleetCatalogView.jsx` lengkap dengan kalkulasi durasi sewa, validasi min date, dan tombol reset jadwal.
+  - [x] **[SELESAI - Goesde]** Integrasi ke endpoint backend `GET /api/vehicles?start_date=...&end_date=...` dengan badge contextual `✓ BEBAS JADWAL`.
+  - [x] **[SELESAI - Goesde]** Sinkronisasi tanggal sewa dari filter katalog ke dalam item keranjang (`MultiItemCartDrawer`) dan direct booking modal.
+  - [x] **[SELESAI - Goesde & Astri]** Real-time collision guard di `MultiItemCartDrawer.jsx`: input tanggal berwarna merah saat bentrok, muncul banner peringatan, dan tombol checkout dinonaktifkan.
+  - [x] **[SELESAI - Goesde]** Menampilkan daftar tag tanggal sibuk (*Booked Dates Tag Pills*) di `MultiItemCartDrawer.jsx` dan `FleetSpecificationModal.jsx`.
+  - [x] **[SELESAI - Goesde]** Pre-flight collision verification di `PaymentPreviewModal.jsx` sebelum user mengunggah bukti pembayaran.
+  - [x] **[SELESAI - Goesde]** Verifikasi build frontend lolos 100% tanpa error (`npm run build`, exit code 0).
+
+---
+
+### 📌 TASK-10 [FRONTEND/UX]: Penyelarasan Status Ketersediaan Armada di App.jsx Sesuai Database Enum (available, rented, maintenance)
+* **Pelaksana:** Goesde
+* **Kategori:** *Data Integrity, SSOT Alignment, & Dark Luxury Obsidian Badges*
+* **Berkas Terkait:**
+  * `frontend/src/components/customer/customerUtils.js` (Helper `resolveVehicleStatus`)
+  * `frontend/src/App.jsx` (Sinkronisasi status pill dan tombol sewa di `EditorialShowcasePoster`, `FleetCatalog`, dan `VehicleDetailModal`)
+* **Tujuan & Manfaat:**
+  1. Menghilangkan ambiguitas di mana armada berstatus `maintenance` (perawatan/servis bengkel) sebelumnya dicap secara keliru sebagai `DIRESERVASI`.
+  2. Menyelaraskan status ketersediaan armada antara landing page (`App.jsx`) dan dashboard pelanggan (`FleetCatalogView.jsx`) agar 100% konsisten mengacu pada skema enum database (`available`, `rented`, `maintenance`).
+  3. Memanfaatkan helper terpusat `getFleetAvailabilityLabel()` dan `resolveVehicleStatus()` untuk mematuhi prinsip Single Source of Truth (SSOT).
+  4. Mendukung indikator kontekstual `✓ BEBAS JADWAL` saat pencarian rentang tanggal dari Hero Section aktif.
+* **Definition of Done (DoD):**
+  - [x] **[SELESAI - Goesde]** Fungsi `resolveVehicleStatus(car)` ditambahkan ke `customerUtils.js` untuk resolusi aman objek kendaraan dari REST API maupun fallback mockup.
+  - [x] **[SELESAI - Goesde]** `mapApiVehicleData` di `App.jsx` mempertahankan nilai asli string enum database (`v.status`), tidak lagi memotongnya jadi boolean biner.
+  - [x] **[SELESAI - Goesde]** Status pill dan tombol CTA di `EditorialShowcasePoster`, `FleetCatalog`, dan `VehicleDetailModal` mendukung 3 status warna (`available` hijau, `rented` kuning, `maintenance` abu-abu) dan `✓ BEBAS JADWAL`.
+  - [x] **[SELESAI - Goesde]** Tombol `+ Sewa` dan modal detail dinonaktifkan secara presisi dengan title informatif jika unit dalam perawatan bengkel.
+  - [x] **[SELESAI - Goesde]** Kompilasi frontend lolos 100% tanpa error (`npm run build`, exit code 0).
+
 ---
 
 ## 🧪 5. Protokol Pengujian & Jaminan Mutu (CI/CD Quality Assurance)

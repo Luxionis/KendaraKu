@@ -46,6 +46,19 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import CustomerDashboard from './pages/CustomerDashboard'
 import AdminDashboard from './pages/AdminDashboard'
+
+// Modular Cart Components & User-Scoped Isolation Utilities
+import MultiItemCartDrawer from './components/cart/MultiItemCartDrawer'
+import PaymentPreviewModal from './components/cart/PaymentPreviewModal'
+import LogoutCartConfirmModal from './components/cart/LogoutCartConfirmModal'
+import {
+  getCartStorageKey,
+  normalizeCartVehicle,
+} from './components/cart/cartUtils'
+import {
+  getFleetAvailabilityLabel,
+  resolveVehicleStatus,
+} from './components/customer/customerUtils'
 import {
   ArrowRight,
   CalendarDays,
@@ -59,6 +72,7 @@ import {
   Clock3,
   Info,
   Lock,
+  LogOut,
   MapPin,
   Menu,
   MessageCircle,
@@ -476,7 +490,7 @@ export const durationInDays = (start, end) => Math.max(1, Math.ceil((new Date(`$
  * Berisi identitas brand KendaraKu, tautan anchor scroll halus, indikator counter
  * keranjang armada, dan tombol pembuka modal login/status pengguna.
  * ============================================================================= */
-function FloatingNavbar({ cartCount, onOpenCart, user }) {
+function FloatingNavbar({ cartCount, onOpenCart, user, onLogout }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const links = [
     ['Showcase', 'showcase'],
@@ -557,7 +571,7 @@ function FloatingNavbar({ cartCount, onOpenCart, user }) {
 
           {/* User Auth Controls: Multipage Routing (Dashboard Link) */}
           {user.isLoggedIn ? (
-            <div className="hidden sm:flex items-center">
+            <div className="hidden sm:flex items-center gap-2">
               <Link
                 to={user.role === 'admin' ? '/admin' : '/dashboard'}
                 title={user.role === 'admin' ? 'Buka Konsol Administrasi' : 'Buka Dashboard Pelanggan'}
@@ -569,6 +583,18 @@ function FloatingNavbar({ cartCount, onOpenCart, user }) {
                   className="text-[#9DA1AD] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white"
                 />
               </Link>
+
+              {user.role === 'customer' && onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  title="Akhiri Sesi Akun"
+                  aria-label="Akhiri Sesi Akun"
+                  className="rounded-full border border-white/[0.12] bg-white/[0.04] p-2 text-[#9DA1AD] transition hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+                >
+                  <LogOut size={13} />
+                </button>
+              )}
             </div>
           ) : (
             <div className="hidden sm:flex items-center gap-2">
@@ -612,7 +638,7 @@ function FloatingNavbar({ cartCount, onOpenCart, user }) {
               </button>
             ))}
             {user.isLoggedIn ? (
-              <div className="mt-3 pt-3 border-t border-white/10">
+              <div className="mt-3 pt-3 border-t border-white/10 space-y-2">
                 <Link
                   to={user.role === 'admin' ? '/admin' : '/dashboard'}
                   onClick={() => setMobileMenuOpen(false)}
@@ -621,6 +647,19 @@ function FloatingNavbar({ cartCount, onOpenCart, user }) {
                   <span className="text-[11px] uppercase tracking-wider">Dashboard</span>
                   <ArrowRight size={14} className="text-[#9DA1AD]" />
                 </Link>
+                {user.role === 'customer' && onLogout && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false)
+                      onLogout()
+                    }}
+                    className="flex w-full items-center justify-between rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-2.5 font-mono text-xs font-bold tracking-wider uppercase text-red-400 transition hover:bg-red-500/10 hover:border-red-500/40 cursor-pointer"
+                  >
+                    <span>Akhiri Sesi</span>
+                    <LogOut size={13} />
+                  </button>
+                )}
               </div>
             ) : (
               <div className="mt-3 pt-3 border-t border-white/10 flex items-center gap-2">
@@ -1027,9 +1066,22 @@ function EditorialShowcasePoster({ onSelectVehicle, onAddToCart, vehicles = [] }
                             <div className="h-6 w-px bg-white/10 hidden sm:block" />
                             <div className="hidden sm:block">
                               <span className="block text-[9.5px] uppercase tracking-wider text-[#9DA1AD]">Status Unit</span>
-                              <span className={`font-telemetry text-sm sm:text-base font-bold ${car.available ? 'text-emerald-400' : 'text-amber-400'}`}>
-                                {car.available ? 'TERSEDIA' : 'DIRESERVASI'}
-                              </span>
+                              {(() => {
+                                const status = resolveVehicleStatus(car)
+                                return (
+                                  <span
+                                    className={`font-telemetry text-sm sm:text-base font-bold ${
+                                      status === 'available'
+                                        ? 'text-emerald-400'
+                                        : status === 'rented'
+                                          ? 'text-amber-400'
+                                          : 'text-[#D0D2D8]'
+                                    }`}
+                                  >
+                                    {getFleetAvailabilityLabel(status)}
+                                  </span>
+                                )
+                              })()}
                             </div>
                           </div>
                         </div>
@@ -1041,7 +1093,7 @@ function EditorialShowcasePoster({ onSelectVehicle, onAddToCart, vehicles = [] }
                               e.stopPropagation()
                               onSelectVehicle(car)
                             }}
-                            className="w-full sm:w-auto rounded-full border border-white/20 bg-white/10 hover:bg-white/20 px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white backdrop-blur-md transition-all duration-200 active:scale-95 text-center"
+                            className="w-full sm:w-auto rounded-full border border-white/20 bg-white/10 hover:bg-white/20 px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white backdrop-blur-md transition-all duration-200 active:scale-95 text-center cursor-pointer"
                           >
                             Detail Spesifikasi
                           </button>
@@ -1050,7 +1102,15 @@ function EditorialShowcasePoster({ onSelectVehicle, onAddToCart, vehicles = [] }
                               e.stopPropagation()
                               onAddToCart(car)
                             }}
-                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#D90429] hover:bg-[#b00320] px-7 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_24px_rgba(217,4,41,0.5)] transition-all duration-200 active:scale-95"
+                            disabled={resolveVehicleStatus(car) !== 'available'}
+                            title={
+                              resolveVehicleStatus(car) === 'available'
+                                ? 'Sewa Unit Ini'
+                                : resolveVehicleStatus(car) === 'maintenance'
+                                  ? 'Unit Dalam Perawatan'
+                                  : 'Unit Sedang Direservasi'
+                            }
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#D90429] hover:bg-[#b00320] px-7 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_24px_rgba(217,4,41,0.5)] transition-all duration-200 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#D90429] cursor-pointer"
                           >
                             <ShoppingBag size={14} /> Sewa Unit
                           </button>
@@ -1242,15 +1302,25 @@ function FleetCatalog({
                       </span>
 
                       {/* Status Pill */}
-                      <span
-                        className={`absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-mono font-bold ${
-                          car.available
-                            ? 'bg-black/80 text-emerald-400 border border-emerald-500/30'
-                            : 'bg-black/80 text-amber-400 border border-amber-500/30'
-                        }`}
-                      >
-                        {car.available ? 'TERSEDIA' : 'DIRESERVASI'}
-                      </span>
+                      {(() => {
+                        const status = resolveVehicleStatus(car)
+                        const isScheduleActive = Boolean(activeDates?.start && activeDates?.end)
+                        return (
+                          <span
+                            className={`absolute top-3 right-3 rounded-full px-2.5 py-1 text-[10px] font-mono font-bold ${
+                              isScheduleActive
+                                ? 'bg-black/90 text-emerald-400 border border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
+                                : status === 'available'
+                                  ? 'bg-black/80 text-emerald-400 border border-emerald-500/30'
+                                  : status === 'rented'
+                                    ? 'bg-black/80 text-amber-400 border border-amber-500/30'
+                                    : 'bg-black/80 text-[#D0D2D8] border border-white/15'
+                            }`}
+                          >
+                            {isScheduleActive ? '✓ BEBAS JADWAL' : getFleetAvailabilityLabel(status)}
+                          </span>
+                        )
+                      })()}
                     </div>
 
                     {/* Card Content */}
@@ -1298,14 +1368,21 @@ function FleetCatalog({
                         <div className="grid grid-cols-[0.8fr_1.2fr] gap-2">
                           <button
                             onClick={() => onSelectVehicle(car)}
-                            className="rounded-xl border border-white/15 bg-white/5 py-2.5 text-center text-xs font-bold text-[#F5F5F7] transition hover:bg-white/10"
+                            className="rounded-xl border border-white/15 bg-white/5 py-2.5 text-center text-xs font-bold text-[#F5F5F7] transition hover:bg-white/10 cursor-pointer"
                           >
                             Detail
                           </button>
                           <button
                             onClick={() => onAddToCart(car)}
-                            disabled={!car.available}
-                            className="flex items-center justify-center gap-1.5 rounded-xl bg-[#D90429] py-2.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-md shadow-[#D90429]/30 transition hover:bg-[#b00320] disabled:cursor-not-allowed disabled:bg-[#1C1D21] disabled:text-[#636773]"
+                            disabled={resolveVehicleStatus(car) !== 'available'}
+                            title={
+                              resolveVehicleStatus(car) === 'available'
+                                ? 'Tambah ke Keranjang Sewa'
+                                : resolveVehicleStatus(car) === 'maintenance'
+                                  ? 'Unit Dalam Perawatan'
+                                  : 'Unit Sedang Direservasi'
+                            }
+                            className="flex items-center justify-center gap-1.5 rounded-xl bg-[#D90429] py-2.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-md shadow-[#D90429]/30 transition hover:bg-[#b00320] disabled:cursor-not-allowed disabled:bg-[#1C1D21] disabled:text-[#636773] cursor-pointer"
                           >
                             <Plus size={14} /> Sewa
                           </button>
@@ -1444,15 +1521,22 @@ function VehicleDetailModal({ vehicle, onClose, onAddToCart }) {
               <span className="rounded-full border border-white/10 bg-[#0B0C0E] px-3 py-1 font-mono text-[10px] font-bold text-[#F5F5F7]">
                 {vehicle.plate}
               </span>
-              <span
-                className={`rounded-full px-3 py-1 font-mono text-[10px] font-bold ${
-                  vehicle.available
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                }`}
-              >
-                {vehicle.available ? 'TERSEDIA' : 'DIRESERVASI'}
-              </span>
+              {(() => {
+                const status = resolveVehicleStatus(vehicle)
+                return (
+                  <span
+                    className={`rounded-full px-3 py-1 font-mono text-[10px] font-bold ${
+                      status === 'available'
+                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        : status === 'rented'
+                          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                          : 'bg-white/10 text-[#D0D2D8] border border-white/20'
+                    }`}
+                  >
+                    {getFleetAvailabilityLabel(status)}
+                  </span>
+                )
+              })()}
             </div>
 
             <p className="mt-4 text-xs leading-6 text-[#9DA1AD]">
@@ -1500,16 +1584,33 @@ function VehicleDetailModal({ vehicle, onClose, onAddToCart }) {
             </p>
           </div>
 
-          <button
-            disabled={!vehicle.available}
-            onClick={() => {
-              onAddToCart(vehicle)
-              onClose()
-            }}
-            className="flex items-center gap-2 rounded-xl bg-[#D90429] px-6 py-3 text-xs font-extrabold uppercase tracking-wider text-white shadow-lg shadow-[#D90429]/40 transition hover:bg-[#b00320] disabled:bg-neutral-800 disabled:text-neutral-500"
-          >
-            <ShoppingBag size={15} /> Tambah ke Keranjang
-          </button>
+          {(() => {
+            const status = resolveVehicleStatus(vehicle)
+            const isAvailable = status === 'available'
+            return (
+              <button
+                disabled={!isAvailable}
+                onClick={() => {
+                  onAddToCart(vehicle)
+                  onClose()
+                }}
+                className={`flex items-center gap-2 rounded-xl px-6 py-3 text-xs font-extrabold uppercase tracking-wider transition ${
+                  isAvailable
+                    ? 'bg-[#D90429] text-white shadow-lg shadow-[#D90429]/40 hover:bg-[#b00320] cursor-pointer'
+                    : 'bg-[#1C1D21] text-[#636773] cursor-not-allowed border border-white/10'
+                }`}
+              >
+                <ShoppingBag size={15} />
+                <span>
+                  {isAvailable
+                    ? 'Tambah ke Keranjang'
+                    : status === 'maintenance'
+                      ? 'Unit Dalam Perawatan'
+                      : 'Unit Sedang Direservasi'}
+                </span>
+              </button>
+            )
+          })()}
         </div>
       </div>
     </div>
@@ -1518,330 +1619,8 @@ function VehicleDetailModal({ vehicle, onClose, onAddToCart }) {
 
 /* =============================================================================
  * 3.6 MULTI-ITEM CART DRAWER (DRAWER KERANJANG MULTI-ARMADA)
- * Komponen ini untuk: Panel geser (slide-over) sisi kanan yang menampilkan daftar
- * armada sewa yang dipilih oleh customer beserta kalkulasi keuangan instan.
- * Kemampuan Utama:
- * - Menampilkan seluruh unit yang dipilih dalam satu invoice terpadu.
- * - Modifikasi tanggal sewa (start & end date) per kendaraan secara mandiri.
- * - Pemilihan add-on layanan opsional (Chauffeur VVIP, Gear Set Balap, Zero Waiver).
- * - Perhitungan otomatis diskon durasi (10% jika >= 3 hari, 20% jika >= 7 hari).
- * - Kalkulasi Down Payment (DP 30%) dan sisa pelunasan 70%.
+ * Komponen ini kini dimodularisasi ke: ./components/cart/MultiItemCartDrawer.jsx
  * ============================================================================= */
-function MultiItemCartDrawer({
-  isOpen,
-  onClose,
-  cart,
-  onUpdateItemDates,
-  onUpdateQuantity,
-  onToggleAddon,
-  onRemoveItem,
-  onCheckout,
-}) {
-  if (!isOpen) return null
-
-  // Akumulasi total kuantitas seluruh armada fisik di dalam keranjang
-  const totalCartUnits = cart.reduce((sum, item) => sum + (item.quantity || 1), 0)
-
-  /* Logic Kalkulasi Finansial Keranjang:
-   * Menghitung subtotal tarif dasar (dailyRate * days * quantity),
-   * total diskon durasi bertingkat, serta total add-on per hari dikalikan kuantitas.
-   */
-  const { subtotal, addonsTotal, discountTotal } = cart.reduce(
-    (acc, item) => {
-      const days = durationInDays(item.startDate, item.endDate)
-      const qty = item.quantity || 1
-      const basePrice = item.vehicle.dailyRate * days * qty
-      // Diskon otomatis: 10% untuk sewa >= 3 hari, 20% untuk sewa >= 7 hari
-      const discount = days >= 7 ? basePrice * 0.2 : days >= 3 ? basePrice * 0.1 : 0
-
-      // Akumulasi harga layanan tambahan yang dipilih per unit dikalikan kuantitas
-      const itemAddons = item.selectedAddons.reduce((sum, addonId) => {
-        const addon = ADDONS_REGISTRY.find((a) => a.id === addonId)
-        return sum + (addon ? addon.pricePerDay * days * qty : 0)
-      }, 0)
-
-      acc.subtotal += basePrice
-      acc.discountTotal += discount
-      acc.addonsTotal += itemAddons
-      return acc
-    },
-    { subtotal: 0, addonsTotal: 0, discountTotal: 0 },
-  )
-
-  // Total akhir yang harus dibayar (tidak boleh negatif)
-  const finalGrandTotal = Math.max(0, subtotal - discountTotal + addonsTotal)
-  // Uang muka wajib 30% dari grand total transaksi
-  const finalDp = Math.round(finalGrandTotal * 0.3)
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Keranjang Sewa Multi-Armada"
-      className="fixed inset-0 z-50 overflow-hidden bg-black/75 backdrop-blur-sm"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className="absolute right-0 top-0 flex h-full w-full max-w-lg flex-col border-l border-white/10 bg-[#141416] shadow-2xl">
-        {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-          <div>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D90429]">
-              TRANSACTION DRAWER
-            </span>
-            <h3 className="text-lg font-bold text-[#F5F5F7] font-display">
-              Keranjang Sewa ({totalCartUnits} Unit)
-            </h3>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Tutup keranjang"
-            className="rounded-full p-2 text-[#9DA1AD] hover:bg-white/10 hover:text-white"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Drawer Item List */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
-          {cart.length === 0 ? (
-            <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center">
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-[#1C1D21] text-[#636773]">
-                <CarFront size={28} />
-              </span>
-              <p className="mt-4 font-bold text-[#F5F5F7] font-display">Keranjang Masih Kosong</p>
-              <p className="mt-1 text-xs text-[#9DA1AD] max-w-xs">
-                Pilih armada dari katalog atau showcase untuk menyusun perjalanan eksklusif Anda di Bali.
-              </p>
-              <button
-                onClick={() => {
-                  onClose()
-                  document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
-                }}
-                className="mt-5 rounded-full bg-[#D90429] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-md shadow-[#D90429]/30"
-              >
-                Eksplorasi Armada
-              </button>
-            </div>
-          ) : (
-            cart.map((item) => {
-              const days = durationInDays(item.startDate, item.endDate)
-              const applicableAddons = ADDONS_REGISTRY.filter((a) =>
-                a.applicableCategories.includes(item.vehicle.category),
-              )
-
-              return (
-                <div
-                  key={item.cartItemId}
-                  className="rounded-2xl border border-white/10 bg-[#0B0C0E] p-4 shadow-lg"
-                >
-                  {/* Top Bar: Vehicle Info & Remove Button */}
-                  <div className="flex items-start justify-between gap-3 border-b border-white/5 pb-3">
-                    <div className="flex gap-3">
-                      <img
-                        src={item.vehicle.image}
-                        alt={item.vehicle.name}
-                        className="h-16 w-20 rounded-xl object-cover"
-                      />
-                      <div>
-                        <span className="font-mono text-[9px] uppercase tracking-wider text-[#D90429]">
-                          {item.vehicle.category} · {item.vehicle.plate}
-                        </span>
-                        <h4 className="text-sm font-bold text-[#F5F5F7] font-display">
-                          {item.vehicle.name}
-                        </h4>
-                        <p className="mt-0.5 font-mono text-xs font-bold text-[#F5F5F7]">
-                          {formatRupiah(item.vehicle.dailyRate)}
-                          <span className="text-[10px] font-normal text-[#9DA1AD]"> / hari</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {/* Stepper Counter Kuantitas Multi-Armada (TASK-08) */}
-                      <div className="flex items-center rounded-lg border border-white/10 bg-[#141416] p-0.5 shadow-inner">
-                        <button
-                          type="button"
-                          disabled={(item.quantity || 1) <= 1}
-                          onClick={() => onUpdateQuantity && onUpdateQuantity(item.cartItemId, (item.quantity || 1) - 1)}
-                          aria-label={`Kurangi kuantitas ${item.vehicle.name}`}
-                          className="flex h-6 w-6 items-center justify-center rounded-md text-[#9DA1AD] transition hover:bg-white/10 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent disabled:cursor-not-allowed cursor-pointer"
-                        >
-                          <Minus size={12} />
-                        </button>
-
-                        <span className="min-w-6 px-1 text-center font-mono text-xs font-bold text-[#F5F5F7]">
-                          {item.quantity || 1}
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() => onUpdateQuantity && onUpdateQuantity(item.cartItemId, (item.quantity || 1) + 1)}
-                          aria-label={`Tambah kuantitas ${item.vehicle.name}`}
-                          className="flex h-6 w-6 items-center justify-center rounded-md text-[#9DA1AD] transition hover:bg-white/10 hover:text-white cursor-pointer"
-                        >
-                          <Plus size={12} />
-                        </button>
-                      </div>
-
-                      {/* Tombol Hapus Item */}
-                      <button
-                        type="button"
-                        onClick={() => onRemoveItem(item.cartItemId)}
-                        aria-label={`Hapus ${item.vehicle.name}`}
-                        className="rounded-lg p-1.5 text-[#636773] transition hover:bg-white/5 hover:text-red-400 cursor-pointer"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Independent Date Picker per Unit */}
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-mono">
-                    <label className="block">
-                      <span className="text-[9px] text-[#9DA1AD] uppercase">Ambil</span>
-                      <input
-                        type="date"
-                        min={today()}
-                        value={item.startDate}
-                        onChange={(e) =>
-                          onUpdateItemDates(
-                            item.cartItemId,
-                            e.target.value,
-                            e.target.value >= item.endDate ? futureDate(durationInDays(today(), e.target.value) + 1) : item.endDate,
-                          )
-                        }
-                        className="mt-1 w-full rounded-lg border border-white/10 bg-[#141416] px-2.5 py-1.5 text-[11px] text-[#F5F5F7] [color-scheme:dark] focus:border-[#D90429] focus:outline-none"
-                      />
-                    </label>
-
-                    <label className="block">
-                      <span className="text-[9px] text-[#9DA1AD] uppercase">Kembali</span>
-                      <input
-                        type="date"
-                        min={item.startDate}
-                        value={item.endDate}
-                        onChange={(e) => onUpdateItemDates(item.cartItemId, item.startDate, e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-white/10 bg-[#141416] px-2.5 py-1.5 text-[11px] text-[#F5F5F7] [color-scheme:dark] focus:border-[#D90429] focus:outline-none"
-                      />
-                    </label>
-                  </div>
-
-                  {/* Add-on Toggles for this specific Unit */}
-                  {applicableAddons.length > 0 && (
-                    <div className="mt-3 border-t border-white/5 pt-3">
-                      <span className="block text-[10px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-1.5">
-                        Layanan Tambahan (Add-On):
-                      </span>
-                      <div className="space-y-1.5">
-                        {applicableAddons.map((addon) => {
-                          const isChecked = item.selectedAddons.includes(addon.id)
-                          return (
-                            <label
-                              key={addon.id}
-                              className={`flex cursor-pointer items-center justify-between rounded-lg border p-2 text-[11px] transition ${
-                                isChecked
-                                  ? 'border-[#D90429]/40 bg-[#D90429]/10 text-white'
-                                  : 'border-white/5 bg-[#141416] text-[#9DA1AD] hover:border-white/15'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="checkbox"
-                                  checked={isChecked}
-                                  onChange={() => onToggleAddon(item.cartItemId, addon.id)}
-                                  className="accent-[#D90429] rounded"
-                                />
-                                <span>{addon.name}</span>
-                              </div>
-                              <span className="font-mono text-[10px] text-[#F5F5F7]">
-                                +{formatRupiah(addon.pricePerDay)}/hari
-                              </span>
-                            </label>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Unit Line Total */}
-                  <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-2 font-mono text-xs">
-                    <span className="text-[#9DA1AD]">
-                      Total ({days} Hari × {item.quantity || 1} Unit):
-                    </span>
-                    <span className="font-bold text-[#F5F5F7]">
-                      {formatRupiah(
-                        (item.vehicle.dailyRate * days +
-                          item.selectedAddons.reduce((sum, id) => {
-                            const a = ADDONS_REGISTRY.find((x) => x.id === id)
-                            return sum + (a ? a.pricePerDay * days : 0)
-                          }, 0)) *
-                          (item.quantity || 1),
-                      )}
-                    </span>
-                  </div>
-                </div>
-              )
-            })
-          )}
-        </div>
-
-        {/* Drawer Footer: Grand Total & DP 30% Breakdown */}
-        {cart.length > 0 && (
-          <div className="border-t border-white/10 bg-[#0B0C0E] p-6">
-            <div className="space-y-2 font-mono text-xs">
-              <div className="flex justify-between text-[#9DA1AD]">
-                <span>Total Sewa Armada</span>
-                <span>{formatRupiah(subtotal)}</span>
-              </div>
-
-              {addonsTotal > 0 && (
-                <div className="flex justify-between text-[#9DA1AD]">
-                  <span>Total Layanan Tambahan</span>
-                  <span>+{formatRupiah(addonsTotal)}</span>
-                </div>
-              )}
-
-              {discountTotal > 0 && (
-                <div className="flex justify-between text-emerald-400">
-                  <span>Diskon Durasi Terpasang</span>
-                  <span>−{formatRupiah(discountTotal)}</span>
-                </div>
-              )}
-
-              <div className="flex justify-between border-t border-white/10 pt-2 text-sm font-bold text-[#F5F5F7]">
-                <span>Grand Total Transaksi</span>
-                <span className="font-telemetry">{formatRupiah(finalGrandTotal)}</span>
-              </div>
-
-              {/* DP 30% Mandatory Highlight */}
-              <div className="mt-2 flex items-center justify-between rounded-xl border border-[#D90429]/40 bg-[#D90429]/10 p-3 text-sm">
-                <div>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#D90429] block">
-                    Uang Muka Wajib (DP 30%)
-                  </span>
-                  <span className="text-xs text-[#9DA1AD]">Pelunasan saat serah terima</span>
-                </div>
-                <span className="font-telemetry font-black text-lg text-white">
-                  {formatRupiah(finalDp)}
-                </span>
-              </div>
-            </div>
-
-            {/* Checkout Action Button */}
-            <button
-              onClick={onCheckout}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#D90429] py-3.5 text-xs font-extrabold uppercase tracking-widest text-white shadow-xl shadow-[#D90429]/40 transition hover:bg-[#b00320] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D90429]"
-            >
-              Konfirmasi Pemesanan <ArrowRight size={15} />
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
 
 /* =============================================================================
  * 3.7 QUICK AUTH MODAL (MODAL IDENTITAS PEMESAN CEPAT)
@@ -1993,304 +1772,8 @@ function QuickAuthModal({ isOpen, onClose, onAuthSuccess }) {
 
 /* =============================================================================
  * 3.8 PAYMENT PREVIEW MODAL (INVOICE DP 30% & INSTRUKSI PEMBAYARAN)
- * Komponen ini untuk: Modal faktur tagihan dan konfirmasi uang muka pemesanan.
- * Alur Proses:
- * - Menampilkan rincian tagihan dinamis dan uang muka DP 30% wajib.
- * - Kanal transfer bank resmi: BCA & BNI dummy a/n PT KendaraKu Bali Atelier.
- * - Validasi wajib unggah berkas bukti struk transfer fisik (JPG, PNG, PDF maks 5MB).
- * - Mengirim data sewa multi-armada dan berkas struk ke backend POST /api/rentals.
+ * Komponen ini kini dimodularisasi ke: ./components/cart/PaymentPreviewModal.jsx
  * ============================================================================= */
-function PaymentPreviewModal({ isOpen, onClose, cart, user, onPaymentSuccess }) {
-  const [method, setMethod] = useState('bca')
-  const [proofFile, setProofFile] = useState(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState('')
-  const [bookingResult, setBookingResult] = useState(null)
-
-  // Akumulasi total kuantitas unit fisik di keranjang
-  const totalUnits = cart.reduce((sum, item) => sum + (item.quantity || 1), 0)
-
-  // Perhitungan Grand Total & DP 30% Multi-Kuantitas (TASK-08)
-  const { subtotal, addonsTotal, discountTotal } = cart.reduce(
-    (acc, item) => {
-      const days = durationInDays(item.startDate, item.endDate)
-      const qty = item.quantity || 1
-      const basePrice = item.vehicle.dailyRate * days * qty
-      const discount = days >= 7 ? basePrice * 0.2 : days >= 3 ? basePrice * 0.1 : 0
-      const itemAddons = item.selectedAddons.reduce((sum, addonId) => {
-        const addon = ADDONS_REGISTRY.find((a) => a.id === addonId)
-        return sum + (addon ? addon.pricePerDay * days * qty : 0)
-      }, 0)
-      acc.subtotal += basePrice
-      acc.discountTotal += discount
-      acc.addonsTotal += itemAddons
-      return acc
-    },
-    { subtotal: 0, addonsTotal: 0, discountTotal: 0 },
-  )
-
-  const grandTotal = Math.max(0, subtotal - discountTotal + addonsTotal)
-  const dpAmount = Math.round(grandTotal * 0.3)
-
-  if (!isOpen) return null
-
-  /* Function handleConfirmPayment:
-   * Menangani submit pembayaran DP secara riil ke REST API backend Laravel.
-   * Validasi wajib melampirkan berkas bukti struk sebelum pengiriman.
-   */
-  const handleConfirmPayment = async (e) => {
-    e.preventDefault()
-    setSubmitError('')
-
-    if (!proofFile) {
-      setSubmitError('Bukti transfer pembayaran (struk) wajib diunggah untuk verifikasi admin.')
-      return
-    }
-
-    setIsSubmitting(true)
-
-    try {
-      // Serialisasi multi-kuantitas: ekspansi array sesuai kuantitas unit yang dipilih (TASK-08)
-      const itemsPayload = cart.flatMap((item) => {
-        const qty = item.quantity || 1
-        const singleItem = {
-          vehicle_id: item.vehicle.id,
-          start_date: item.startDate,
-          end_date: item.endDate,
-          addons: item.selectedAddons.map((addonId) => {
-            const a = ADDONS_REGISTRY.find((x) => x.id === addonId)
-            return {
-              id: addonId,
-              name: a ? a.name : addonId,
-              pricePerDay: a ? a.pricePerDay : 0,
-            }
-          }),
-        }
-        return Array.from({ length: qty }, () => singleItem)
-      })
-
-      const formData = new FormData()
-      formData.append('items', JSON.stringify(itemsPayload))
-      formData.append('payment_method', method)
-      formData.append('payment_proof', proofFile)
-
-      const res = await api.post('/rentals', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      })
-
-      const createdRental = res.data.rental
-      const result = {
-        bookingCode: createdRental.booking_code,
-        grandTotal: Number(createdRental.grand_total),
-        dpAmount: createdRental.payments?.[0]?.amount
-          ? Number(createdRental.payments[0].amount)
-          : dpAmount,
-        user,
-        itemsCount: createdRental.items?.length || totalUnits,
-        method: method.toUpperCase(),
-        paidAt: new Date().toLocaleString('id-ID'),
-      }
-
-      setBookingResult(result)
-      onPaymentSuccess(createdRental)
-    } catch (err) {
-      const errorMsg =
-        err.response?.data?.message ||
-        err.response?.data?.errors?.payment_proof?.[0] ||
-        'Gagal memproses transaksi reservasi. Pastikan koneksi server aktif dan coba lagi.'
-      setSubmitError(errorMsg)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Pembayaran DP 30%"
-      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/85 p-4 backdrop-blur-md"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) onClose()
-      }}
-    >
-      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-white/15 bg-[#141416] p-7 shadow-2xl">
-        {bookingResult ? (
-          // Success State
-          <div className="py-6 text-center">
-            <span className="grid h-16 w-16 place-items-center rounded-full bg-emerald-500/10 text-emerald-400 mx-auto">
-              <CheckCircle2 size={36} />
-            </span>
-
-            <h3 className="mt-4 text-2xl font-black font-display text-[#F5F5F7]">
-              Pemesanan Berhasil Dicatat!
-            </h3>
-            <p className="mt-2 text-xs text-[#9DA1AD] max-w-sm mx-auto leading-relaxed">
-              Bukti transfer Down Payment (DP 30%) telah kami terima dan masuk ke antrean verifikasi admin. Anda dapat memantau status persetujuan di Portal Dashboard Pelanggan.
-            </p>
-
-            <div className="mt-6 rounded-2xl border border-white/10 bg-[#0B0C0E] p-4 font-mono text-xs text-left space-y-2">
-              <div className="flex justify-between border-b border-white/5 pb-2">
-                <span className="text-[#9DA1AD]">Nomor Booking</span>
-                <span className="font-extrabold text-[#D90429]">{bookingResult.bookingCode}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#9DA1AD]">Nama Penyewa</span>
-                <span className="text-white font-bold">{bookingResult.user.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#9DA1AD]">Jumlah Unit</span>
-                <span className="text-white">{bookingResult.itemsCount} Kendaraan</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#9DA1AD]">Uang Muka (DP 30%)</span>
-                <span className="text-emerald-400 font-bold">{formatRupiah(bookingResult.dpAmount)}</span>
-              </div>
-              <div className="flex justify-between border-t border-white/5 pt-2">
-                <span className="text-[#9DA1AD]">Kanal Transfer</span>
-                <span className="text-white">{bookingResult.method}</span>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-col gap-2">
-              <Link
-                to="/dashboard"
-                onClick={onClose}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D90429] py-3 text-xs font-bold uppercase tracking-wider text-white shadow-xl shadow-[#D90429]/40 hover:bg-[#b00320] transition"
-              >
-                Pantau di Dashboard Saya <ArrowRight size={14} />
-              </Link>
-              <button
-                onClick={onClose}
-                className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 text-xs font-mono text-[#9DA1AD] hover:bg-white/10 hover:text-white transition"
-              >
-                Tutup & Kembali ke Beranda
-              </button>
-            </div>
-          </div>
-        ) : (
-          // Payment Form State
-          <form onSubmit={handleConfirmPayment}>
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D90429]">
-                  INVOICE CHECKOUT
-                </span>
-                <h3 className="text-xl font-bold text-[#F5F5F7] font-display">Pembayaran DP 30%</h3>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Tutup pembayaran"
-                className="rounded-full p-2 text-[#9DA1AD] hover:bg-white/10 hover:text-white"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {submitError && (
-              <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400 font-sans">
-                {submitError}
-              </div>
-            )}
-
-            {/* Invoice Summary */}
-            <div className="mt-4 rounded-2xl border border-white/10 bg-[#0B0C0E] p-4 font-mono text-xs">
-              <div className="flex justify-between text-[#9DA1AD] mb-1">
-                <span>Total Tagihan ({totalUnits} Unit):</span>
-                <span>{formatRupiah(grandTotal)}</span>
-              </div>
-              {discountTotal > 0 && (
-                <div className="flex justify-between text-emerald-400 mb-1">
-                  <span>Diskon Durasi Terpasang:</span>
-                  <span>−{formatRupiah(discountTotal)}</span>
-                </div>
-              )}
-              {addonsTotal > 0 && (
-                <div className="flex justify-between text-[#9DA1AD] mb-1">
-                  <span>Total Layanan Tambahan:</span>
-                  <span>+{formatRupiah(addonsTotal)}</span>
-                </div>
-              )}
-              <div className="flex justify-between border-t border-white/10 pt-2 text-sm font-bold">
-                <span className="text-white">Nominal DP 30% Wajib:</span>
-                <span className="text-[#D90429] font-telemetry text-base">{formatRupiah(dpAmount)}</span>
-              </div>
-            </div>
-
-            {/* Payment Method Selector */}
-            <div className="mt-5">
-              <span className="block text-[11px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-2">
-                Pilih Rekening Transfer Tujuan
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
-                {[
-                  ['bca', 'Bank BCA', '7720-9182-33', 'a/n PT KendaraKu Bali Atelier'],
-                  ['bni', 'Bank BNI', '0829-1029-384', 'a/n PT KendaraKu Bali Atelier'],
-                ].map(([id, label, acc, holder]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setMethod(id)}
-                    className={`rounded-xl border p-3 text-left transition ${
-                      method === id
-                        ? 'border-[#D90429] bg-[#D90429]/10 text-white'
-                        : 'border-white/10 bg-[#0B0C0E] text-[#9DA1AD] hover:border-white/20'
-                    }`}
-                  >
-                    <span className="block font-bold text-[#F5F5F7]">{label}</span>
-                    <span className="mt-1 block font-mono text-xs font-semibold text-[#D90429]">{acc}</span>
-                    <span className="text-[10px] text-[#9DA1AD]">{holder}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Receipt Upload Dropzone */}
-            <div className="mt-5">
-              <span className="block text-[11px] font-mono uppercase tracking-wider text-[#9DA1AD] mb-2">
-                Unggah Bukti Struk Transfer <span className="text-[#D90429]">*Wajib</span>
-              </span>
-              <label className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-5 text-center transition ${
-                proofFile
-                  ? 'border-emerald-500/50 bg-emerald-500/5'
-                  : 'border-white/20 bg-[#0B0C0E] hover:border-[#D90429]/60'
-              }`}>
-                <Upload size={22} className={proofFile ? 'text-emerald-400' : 'text-[#D90429]'} />
-                <span className="mt-2 text-xs font-bold text-[#F5F5F7]">
-                  {proofFile ? proofFile.name : 'Pilih Berkas Struk Pembayaran'}
-                </span>
-                <span className="mt-0.5 text-[10px] text-[#9DA1AD]">
-                  JPG, PNG, atau PDF · Maksimal 5 MB
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/jpg,application/pdf"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] || null
-                    setProofFile(f)
-                    if (f) setSubmitError('')
-                  }}
-                  className="sr-only"
-                />
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#D90429] py-3.5 text-xs font-extrabold uppercase tracking-widest text-white shadow-xl shadow-[#D90429]/40 transition hover:bg-[#b00320] disabled:bg-[#1C1D21] disabled:text-[#636773]"
-            >
-              {isSubmitting ? 'Mengirim Transaksi & Berkas...' : <><Check size={16} /> Konfirmasi Pembayaran DP 30%</>}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
-  )
-}
 
 /* =============================================================================
  * 3.9 SERVICES SECTION (PILAR LAYANAN & PENGALAMAN EKSKLUSIF)
@@ -3000,16 +2483,10 @@ export default function App() {
 
   // State Modal & Panel Drawer
   const [selectedVehicle, setSelectedVehicle] = useState(null)
-  const [cart, setCart] = useState([])
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isAuthOpen, setIsAuthOpen] = useState(false)
   const [isPaymentOpen, setIsPaymentOpen] = useState(false)
-
-  // Akumulasi total kuantitas seluruh armada fisik di keranjang (TASK-08)
-  const totalCartUnits = useMemo(
-    () => cart.reduce((sum, item) => sum + (item.quantity || 1), 0),
-    [cart],
-  )
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false)
 
   // State Pengguna (Customer Session)
   const [user, setUser] = useState(() => {
@@ -3022,6 +2499,46 @@ export default function App() {
       return { isLoggedIn: false, name: '', phone: '', email: '', role: 'customer' }
     }
   })
+
+  // State Keranjang Sewa Multi-Armada (User-Scoped Isolation)
+  const [cart, setCart] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem('kendaraku_user')
+      const parsedUser = savedUser ? JSON.parse(savedUser) : null
+      const key = getCartStorageKey(parsedUser)
+      const savedCart = localStorage.getItem(key)
+      return savedCart ? JSON.parse(savedCart) : []
+    } catch {
+      return []
+    }
+  })
+
+  // Akumulasi total kuantitas seluruh armada fisik di keranjang (TASK-08)
+  const totalCartUnits = useMemo(
+    () => cart.reduce((sum, item) => sum + (item.quantity || 1), 0),
+    [cart],
+  )
+
+  // Auto-sync keranjang sewa ke localStorage dengan scoped key
+  useEffect(() => {
+    try {
+      const key = getCartStorageKey(user)
+      localStorage.setItem(key, JSON.stringify(cart))
+    } catch {
+      // ignore
+    }
+  }, [cart, user])
+
+  // Sinkronisasi pergantian sesi user ID (muat keranjang milik akun tersebut)
+  useEffect(() => {
+    try {
+      const key = getCartStorageKey(user)
+      const savedCart = localStorage.getItem(key)
+      setCart(savedCart ? JSON.parse(savedCart) : [])
+    } catch {
+      setCart([])
+    }
+  }, [user?.id])
 
   /* Sinkronisasi Sesi Global: Tangkap pembaruan localStorage antar-tab/modal */
   useEffect(() => {
@@ -3055,7 +2572,8 @@ export default function App() {
       category: v.category?.slug || '',
       categoryName: v.category?.name || 'Armada',
       categoryDescription: v.category?.description || '',
-      available: v.status === 'available',
+      status: v.status || (v.available ? 'available' : 'rented'),
+      available: v.status ? v.status === 'available' : Boolean(v.available),
       dailyRate: parseFloat(v.daily_rate),
       plate: v.license_plate,
       image: v.image_url || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=85',
@@ -3196,28 +2714,29 @@ export default function App() {
       return
     }
 
+    const norm = normalizeCartVehicle(vehicle)
     setCart((prev) => {
       // Cek apakah kendaraan ini sudah ada di keranjang
-      const existing = prev.find((item) => item.vehicle.id === vehicle.id)
+      const existing = prev.find((item) => String(item.vehicle.id) === String(norm.id))
       if (existing) {
-        triggerToast(`Kuantitas ${vehicle.name} bertambah (+1) di keranjang!`)
+        triggerToast(`Kuantitas ${norm.name} bertambah (+1) di keranjang!`)
         return prev.map((item) =>
-          item.vehicle.id === vehicle.id
+          String(item.vehicle.id) === String(norm.id)
             ? { ...item, quantity: (item.quantity || 1) + 1 }
             : item,
         )
       }
 
       const newItem = {
-        cartItemId: `${vehicle.id}-${Date.now()}`,
-        vehicle,
+        cartItemId: `${norm.id}-${Date.now()}`,
+        vehicle: norm,
         startDate: globalDates.start,
         endDate: globalDates.end,
         selectedAddons: [],
         quantity: 1,
       }
 
-      triggerToast(`${vehicle.name} ditambahkan ke keranjang!`)
+      triggerToast(`${norm.name} ditambahkan ke keranjang!`)
       return [...prev, newItem]
     })
     setIsCartOpen(true)
@@ -3301,17 +2820,33 @@ export default function App() {
     setUser(userData)
     try {
       localStorage.setItem('kendaraku_user', JSON.stringify(userData))
+      // Migrasi item keranjang guest ke user-scoped cart key jika ada
+      const guestKey = 'kendaraku_cart_guest'
+      const guestCartRaw = localStorage.getItem(guestKey)
+      if (guestCartRaw) {
+        const guestItems = JSON.parse(guestCartRaw)
+        if (Array.isArray(guestItems) && guestItems.length > 0) {
+          const userKey = getCartStorageKey(userData)
+          const existingUserCart = localStorage.getItem(userKey)
+          const userItems = existingUserCart ? JSON.parse(existingUserCart) : []
+          const merged = [...userItems, ...guestItems]
+          localStorage.setItem(userKey, JSON.stringify(merged))
+          localStorage.removeItem(guestKey)
+          setCart(merged)
+        }
+      }
     } catch {
       // ignore
     }
     triggerToast(`Selamat datang, ${userData.name}!`)
 
     if (pendingVehicle) {
+      const norm = normalizeCartVehicle(pendingVehicle)
       setCart((prev) => {
-        const existing = prev.find((item) => item.vehicle.id === pendingVehicle.id)
+        const existing = prev.find((item) => String(item.vehicle.id) === String(norm.id))
         if (existing) {
           return prev.map((item) =>
-            item.vehicle.id === pendingVehicle.id
+            String(item.vehicle.id) === String(norm.id)
               ? { ...item, quantity: (item.quantity || 1) + 1 }
               : item,
           )
@@ -3319,8 +2854,8 @@ export default function App() {
         return [
           ...prev,
           {
-            cartItemId: `${pendingVehicle.id}-${Date.now()}`,
-            vehicle: pendingVehicle,
+            cartItemId: `${norm.id}-${Date.now()}`,
+            vehicle: norm,
             startDate: globalDates.start,
             endDate: globalDates.end,
             selectedAddons: [],
@@ -3329,7 +2864,7 @@ export default function App() {
         ]
       })
       setIsCartOpen(true)
-      triggerToast(`${pendingVehicle.name} berhasil diamankan ke keranjang!`)
+      triggerToast(`${norm.name} berhasil diamankan ke keranjang!`)
     } else if (cart.length > 0) {
       setIsPaymentOpen(true)
     }
@@ -3341,7 +2876,40 @@ export default function App() {
    */
   const handlePaymentSuccess = () => {
     setCart([])
+    try {
+      localStorage.removeItem(getCartStorageKey(user))
+    } catch {
+      // ignore
+    }
     triggerToast('Pemesanan sukses! Berkas bukti transfer DP 30% sedang ditinjau admin.')
+  }
+
+  /* Logout Interception Guard (Rule 1 & Rule 3):
+   * Mencegah sesi keranjang bocor antar-akun customer.
+   * Jika keranjang masih terisi unit, munculkan konfirmasi sebelum keluar.
+   */
+  const handleCustomerLogoutRequest = () => {
+    if (cart.length > 0) {
+      setIsLogoutConfirmOpen(true)
+    } else {
+      executeCustomerLogout()
+    }
+  }
+
+  const executeCustomerLogout = () => {
+    setIsLogoutConfirmOpen(false)
+    try {
+      const key = getCartStorageKey(user)
+      localStorage.removeItem(key)
+      localStorage.removeItem('kendaraku_user')
+      localStorage.removeItem('kendaraku_token')
+    } catch {
+      // ignore
+    }
+    setCart([])
+    setUser({ isLoggedIn: false, name: '', phone: '', email: '', role: 'customer' })
+    triggerToast('Sesi akun Anda telah diakhiri.')
+    navigate('/')
   }
 
   return (
@@ -3357,6 +2925,7 @@ export default function App() {
                 cartCount={totalCartUnits}
                 onOpenCart={() => setIsCartOpen(true)}
                 user={user}
+                onLogout={handleCustomerLogoutRequest}
               />
 
               {/* Main Content Area */}
@@ -3457,6 +3026,13 @@ export default function App() {
                 onPaymentSuccess={handlePaymentSuccess}
               />
 
+              <LogoutCartConfirmModal
+                isOpen={isLogoutConfirmOpen}
+                onClose={() => setIsLogoutConfirmOpen(false)}
+                onConfirm={executeCustomerLogout}
+                cart={cart}
+              />
+
               {/* Floating WhatsApp Quick Action Button */}
               <a
                 href="https://wa.me/6281234567890"
@@ -3489,17 +3065,14 @@ export default function App() {
           element={
             <CustomerDashboard
               user={user}
-              onLogout={() => {
-                setUser({ isLoggedIn: false, name: '', phone: '', email: '', role: 'customer' })
-                try {
-                  localStorage.removeItem('kendaraku_user')
-                  localStorage.removeItem('kendaraku_token')
-                } catch {
-                  // ignore
-                }
-                triggerToast('Sesi akun Anda telah diakhiri.')
-                navigate('/')
-              }}
+              cart={cart}
+              setCart={setCart}
+              onAddToCart={handleAddToCart}
+              onUpdateQuantity={handleUpdateQuantity}
+              onUpdateItemDates={handleUpdateItemDates}
+              onToggleAddon={handleToggleAddon}
+              onRemoveItem={handleRemoveItem}
+              onLogout={handleCustomerLogoutRequest}
             />
           }
         />

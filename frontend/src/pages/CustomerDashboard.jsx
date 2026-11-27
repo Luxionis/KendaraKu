@@ -54,7 +54,27 @@ import KycVerificationGateModal from '../components/customer/modals/KycVerificat
 import ReviewModal from '../components/customer/modals/ReviewModal'
 import SettlementPaymentModal from '../components/customer/modals/SettlementPaymentModal'
 
-export default function CustomerDashboard({ user, onLogout }) {
+// Modular Cart Components & Utilities
+import MultiItemCartDrawer from '../components/cart/MultiItemCartDrawer'
+import PaymentPreviewModal from '../components/cart/PaymentPreviewModal'
+import LogoutCartConfirmModal from '../components/cart/LogoutCartConfirmModal'
+import {
+  getCartStorageKey,
+  normalizeCartVehicle,
+  futureDate,
+} from '../components/cart/cartUtils'
+
+export default function CustomerDashboard({
+  user,
+  onLogout,
+  cart: externalCart,
+  setCart: externalSetCart,
+  onAddToCart: externalAddToCart,
+  onUpdateQuantity: externalUpdateQuantity,
+  onUpdateItemDates: externalUpdateItemDates,
+  onToggleAddon: externalToggleAddon,
+  onRemoveItem: externalRemoveItem,
+}) {
   // Sesi Pengguna Aktif & Role Guard
   const activeUser = useMemo(() => {
     if (user && typeof user === 'object') return user
@@ -106,6 +126,144 @@ export default function CustomerDashboard({ user, onLogout }) {
   const [isKycGateModalOpen, setIsKycGateModalOpen] = useState(false)
   const [activeReviewItem, setActiveReviewItem] = useState(null)
   const [activeSettlementModal, setActiveSettlementModal] = useState(null)
+
+  // Cart State (Synchronized via user-scoped storage key kendaraku_cart_userId)
+  const cartKey = useMemo(() => getCartStorageKey(activeUser), [activeUser])
+  const [internalCart, setInternalCart] = useState(() => {
+    try {
+      const saved = localStorage.getItem(getCartStorageKey(activeUser))
+      return saved ? JSON.parse(saved) : []
+    } catch {
+      return []
+    }
+  })
+
+  const cart = externalCart !== undefined ? externalCart : internalCart
+  const setCart = externalSetCart || setInternalCart
+
+  // Auto-persist cart if internally managed
+  useEffect(() => {
+    if (externalCart === undefined) {
+      try {
+        localStorage.setItem(cartKey, JSON.stringify(cart))
+      } catch {
+        // ignore
+      }
+    }
+  }, [cart, cartKey, externalCart])
+
+  const totalCartUnits = useMemo(
+    () => cart.reduce((sum, item) => sum + (item.quantity || 1), 0),
+    [cart],
+  )
+
+  const [isCartOpen, setIsCartOpen] = useState(false)
+  const [isPaymentOpen, setIsPaymentOpen] = useState(false)
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false)
+  const [tripFilterDates, setTripFilterDates] = useState({ start: '', end: '' })
+
+  const handleAddToCart = (vehicle) => {
+    if (externalAddToCart) {
+      externalAddToCart(vehicle)
+      return
+    }
+    const norm = normalizeCartVehicle(vehicle)
+    setCart((prev) => {
+      const existing = prev.find((item) => item.vehicle.id === norm.id)
+      if (existing) {
+        showToast(`Kuantitas ${norm.name} bertambah (+1) di keranjang!`)
+        return prev.map((item) =>
+          item.vehicle.id === norm.id
+            ? { ...item, quantity: (item.quantity || 1) + 1 }
+            : item,
+        )
+      }
+      const newItem = {
+        cartItemId: `${norm.id}-${Date.now()}`,
+        vehicle: norm,
+        startDate: tripFilterDates.start || futureDate(1),
+        endDate: tripFilterDates.end || futureDate(2),
+        selectedAddons: [],
+        quantity: 1,
+      }
+      showToast(`${norm.name} ditambahkan ke keranjang!`)
+      return [...prev, newItem]
+    })
+    setIsCartOpen(true)
+  }
+
+  const handleUpdateQuantity = (cartItemId, newQty) => {
+    if (externalUpdateQuantity) {
+      externalUpdateQuantity(cartItemId, newQty)
+      return
+    }
+    if (newQty < 1) return
+    setCart((prev) =>
+      prev.map((item) =>
+        item.cartItemId === cartItemId ? { ...item, quantity: Math.max(1, newQty) } : item,
+      ),
+    )
+  }
+
+  const handleUpdateItemDates = (cartItemId, startDate, endDate) => {
+    if (externalUpdateItemDates) {
+      externalUpdateItemDates(cartItemId, startDate, endDate)
+      return
+    }
+    setCart((prev) =>
+      prev.map((item) =>
+        item.cartItemId === cartItemId ? { ...item, startDate, endDate } : item,
+      ),
+    )
+  }
+
+  const handleToggleAddon = (cartItemId, addonId) => {
+    if (externalToggleAddon) {
+      externalToggleAddon(cartItemId, addonId)
+      return
+    }
+    setCart((prev) =>
+      prev.map((item) => {
+        if (item.cartItemId !== cartItemId) return item
+        const exists = (item.selectedAddons || []).includes(addonId)
+        return {
+          ...item,
+          selectedAddons: exists
+            ? item.selectedAddons.filter((id) => id !== addonId)
+            : [...(item.selectedAddons || []), addonId],
+        }
+      }),
+    )
+  }
+
+  const handleRemoveItem = (cartItemId) => {
+    if (externalRemoveItem) {
+      externalRemoveItem(cartItemId)
+      return
+    }
+    setCart((prev) => prev.filter((item) => item.cartItemId !== cartItemId))
+  }
+
+  // Logout Interception Handler (Rule 1 & Rule 3)
+  const handleTriggerLogout = () => {
+    setIsUserMenuOpen(false)
+    if (cart.length > 0) {
+      setIsLogoutConfirmOpen(true)
+    } else {
+      if (onLogout) onLogout()
+    }
+  }
+
+  const handleConfirmLogoutWithClearCart = () => {
+    setIsLogoutConfirmOpen(false)
+    try {
+      localStorage.removeItem(cartKey)
+    } catch {
+      // ignore
+    }
+    setCart([])
+    if (onLogout) onLogout()
+  }
 
   // Cancel Action State & Accessibility Refs
   const [isCancelling, setIsCancelling] = useState(false)
@@ -220,6 +378,18 @@ export default function CustomerDashboard({ user, onLogout }) {
         searchInputRef.current?.focus()
       }
       if (e.key === 'Escape') {
+        if (isCartOpen) {
+          setIsCartOpen(false)
+          return
+        }
+        if (isPaymentOpen) {
+          setIsPaymentOpen(false)
+          return
+        }
+        if (isLogoutConfirmOpen) {
+          setIsLogoutConfirmOpen(false)
+          return
+        }
         if (directBookingVehicle) {
           setDirectBookingVehicle(null)
           return
@@ -235,7 +405,7 @@ export default function CustomerDashboard({ user, onLogout }) {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [directBookingVehicle, isKycGateModalOpen])
+  }, [directBookingVehicle, isKycGateModalOpen, isCartOpen, isPaymentOpen, isLogoutConfirmOpen])
 
   // Focus management on route/nav switches
   useEffect(() => {
@@ -245,17 +415,24 @@ export default function CustomerDashboard({ user, onLogout }) {
   }, [activeNav, selectedFleetModal, directBookingVehicle])
 
   /* =========================================================================
-   * DATA FETCHING PARALEL: GET /api/categories, GET /api/vehicles?all=true
+   * DATA FETCHING PARALEL: GET /api/categories, GET /api/vehicles (dengan anti-collision filter)
    * ========================================================================= */
-  const fetchFleetCatalog = useCallback(async () => {
+  const fetchFleetCatalog = useCallback(async (customDates = null) => {
     setIsLoadingFleet(true)
     setFleetError('')
     setFleetCategoryError('')
 
+    const dates = customDates !== null ? customDates : tripFilterDates
+    const vehicleParams = { all: 'true' }
+    if (dates?.start && dates?.end) {
+      vehicleParams.start_date = dates.start
+      vehicleParams.end_date = dates.end
+    }
+
     try {
       const [categoriesRes, vehiclesRes] = await Promise.allSettled([
         api.get('/categories'),
-        api.get('/vehicles', { params: { all: 'true' } }),
+        api.get('/vehicles', { params: vehicleParams }),
       ])
 
       if (categoriesRes.status === 'fulfilled' && Array.isArray(categoriesRes.value.data)) {
@@ -390,7 +567,22 @@ export default function CustomerDashboard({ user, onLogout }) {
     } finally {
       setIsLoadingFleet(false)
     }
-  }, [])
+  }, [tripFilterDates])
+
+  const handleApplyTripDates = useCallback(
+    async (dates) => {
+      setTripFilterDates(dates)
+      await fetchFleetCatalog(dates)
+      showToast(`Menampilkan armada bebas jadwal: ${dates.start} s/d ${dates.end}`)
+    },
+    [fetchFleetCatalog, showToast],
+  )
+
+  const handleClearTripDates = useCallback(async () => {
+    setTripFilterDates({ start: '', end: '' })
+    await fetchFleetCatalog({ start: '', end: '' })
+    showToast('Filter jadwal dibatalkan. Menampilkan seluruh armada.')
+  }, [fetchFleetCatalog, showToast])
 
   /* =========================================================================
    * DATA FETCHING PARALEL: GET /api/rentals, GET /api/profile, fetchFleetCatalog
@@ -1166,8 +1358,7 @@ export default function CustomerDashboard({ user, onLogout }) {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
-                      setIsUserMenuOpen(false)
-                      onLogout()
+                      handleTriggerLogout()
                     }}
                     className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-2 text-[11px] font-mono text-[#D90429] hover:text-[#ff3b56] transition-colors cursor-pointer group/btn"
                   >
@@ -1220,6 +1411,24 @@ export default function CustomerDashboard({ user, onLogout }) {
               Ctrl + K
             </span>
           </div>
+
+          {/* Cart Trigger Pill Button */}
+          <button
+            type="button"
+            onClick={() => setIsCartOpen(true)}
+            aria-label={`Buka keranjang sewa (${totalCartUnits} unit)`}
+            className="group relative flex items-center gap-2.5 rounded-full border border-white/[0.12] bg-[#141416] px-3.5 py-2 text-xs font-mono font-semibold tracking-wider text-[#F5F5F7] transition-all hover:border-[#D90429]/60 hover:bg-[#D90429]/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D90429] cursor-pointer shrink-0"
+          >
+            <CarFront size={16} className="text-[#D90429] transition-transform duration-200 group-hover:-translate-y-0.5" />
+            <span className="hidden sm:inline text-[11px] uppercase tracking-wider">Keranjang</span>
+            {totalCartUnits > 0 ? (
+              <span className="grid h-4.5 min-w-4.5 place-items-center rounded-full bg-[#D90429] px-1 text-[9.5px] font-extrabold text-white font-mono shadow-[0_0_10px_rgba(217,4,41,0.5)]">
+                {totalCartUnits}
+              </span>
+            ) : (
+              <span className="text-white/30 text-[10px]">0</span>
+            )}
+          </button>
         </header>
 
         {/* Dashboard Content Container */}
@@ -1233,6 +1442,10 @@ export default function CustomerDashboard({ user, onLogout }) {
               fleetCategoryError={fleetCategoryError}
               fetchFleetCatalog={fetchFleetCatalog}
               onSelectVehicle={(car) => setSelectedFleetModal(car)}
+              onAddToCart={handleAddToCart}
+              tripDates={tripFilterDates}
+              onApplyTripDates={handleApplyTripDates}
+              onClearTripDates={handleClearTripDates}
             />
           ) : activeNav === 'ledger' ? (
             <ReservationLedgerView
@@ -1325,12 +1538,65 @@ export default function CustomerDashboard({ user, onLogout }) {
         vehicle={selectedFleetModal}
         onClose={() => setSelectedFleetModal(null)}
         onReserve={handleOpenDirectBooking}
+        onAddToCart={handleAddToCart}
         directBookingTriggerRef={directBookingTriggerRef}
+      />
+
+      {/* Modal: Drawer Keranjang Multi-Armada */}
+      <MultiItemCartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cart={cart}
+        onUpdateQuantity={handleUpdateQuantity}
+        onUpdateItemDates={handleUpdateItemDates}
+        onToggleAddon={handleToggleAddon}
+        onRemoveItem={handleRemoveItem}
+        onCheckout={() => {
+          setIsCartOpen(false)
+          setIsPaymentOpen(true)
+        }}
+        onExploreClick={() => {
+          setActiveNav('fleet')
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }}
+      />
+
+      {/* Modal: Invoice Pembayaran DP 30% Multi-Armada */}
+      <PaymentPreviewModal
+        isOpen={isPaymentOpen}
+        onClose={() => setIsPaymentOpen(false)}
+        cart={cart}
+        user={activeUser}
+        isInsideDashboard={true}
+        onPaymentSuccess={(createdRental) => {
+          setCart([])
+          try {
+            localStorage.removeItem(cartKey)
+          } catch {
+            // ignore
+          }
+          showToast('Pemesanan sukses! Berkas bukti transfer DP 30% sedang ditinjau admin.')
+          fetchRentals()
+          fetchStats()
+        }}
+        onNavigateToLedger={() => {
+          setActiveNav('ledger')
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }}
+      />
+
+      {/* Modal: Logout Interception Guard (Pencegahan Sesi Keranjang Bocor) */}
+      <LogoutCartConfirmModal
+        isOpen={isLogoutConfirmOpen}
+        onClose={() => setIsLogoutConfirmOpen(false)}
+        onConfirm={handleConfirmLogoutWithClearCart}
+        cart={cart}
       />
 
       {/* Modal 2: Direct Reservation Modal In-Dashboard */}
       <DirectReservationModal
         vehicle={directBookingVehicle}
+        initialDates={tripFilterDates}
         onClose={() => setDirectBookingVehicle(null)}
         onSuccess={handleDirectBookingSuccess}
         kycStatus={kycStatus}

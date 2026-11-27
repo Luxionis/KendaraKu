@@ -7,7 +7,9 @@
  * =============================================================================
  */
 
-import { X, ArrowRight, MessageCircle, Star } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { X, ArrowRight, MessageCircle, Star, Plus, Calendar } from 'lucide-react'
+import api from '../../../api/axios'
 import FleetVehicleImage from '../FleetVehicleImage'
 import { formatIDR, getFleetAvailabilityLabel } from '../customerUtils'
 
@@ -15,8 +17,27 @@ export default function FleetSpecificationModal({
   vehicle,
   onClose,
   onReserve,
+  onAddToCart,
   directBookingTriggerRef,
 }) {
+  const [bookedDates, setBookedDates] = useState([])
+
+  useEffect(() => {
+    if (!vehicle?.id) return
+    let isMounted = true
+    api
+      .get(`/vehicles/${vehicle.id}/booked-dates`)
+      .then((res) => {
+        if (isMounted) {
+          setBookedDates(res.data?.booked_dates || [])
+        }
+      })
+      .catch(() => {})
+    return () => {
+      isMounted = false
+    }
+  }, [vehicle?.id])
+
   if (!vehicle) return null
 
   return (
@@ -100,6 +121,31 @@ export default function FleetSpecificationModal({
           </div>
         </div>
 
+        {/* Jadwal Terbooking Aktif Unit Ini */}
+        {bookedDates.length > 0 && (
+          <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-3.5 space-y-2 font-mono text-xs text-amber-300">
+            <div className="flex items-center justify-between">
+              <span className="font-bold flex items-center gap-1.5 text-[11px] text-amber-400">
+                <Calendar size={13} />
+                Jadwal Sibuk / Terisi Unit Ini:
+              </span>
+              <span className="text-[10px] text-amber-300/80">
+                {bookedDates.length} rentang terbooking
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {bookedDates.map((b, idx) => (
+                <span
+                  key={idx}
+                  className="inline-flex items-center px-2 py-0.5 rounded bg-black/50 border border-amber-500/30 text-[10.5px] text-amber-200"
+                >
+                  {b.start_date} s/d {b.end_date}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Rating & Ulasan Pelanggan Faktual (README.md Section 8) */}
         <div className="p-3.5 rounded-xl bg-[#0B0C0E] border border-amber-500/20 space-y-2 font-mono text-xs">
           <div className="flex items-center justify-between">
@@ -164,6 +210,19 @@ export default function FleetSpecificationModal({
             >
               Tutup
             </button>
+            {onAddToCart && vehicle.status === 'available' && (
+              <button
+                type="button"
+                onClick={() => {
+                  onAddToCart(vehicle)
+                  onClose()
+                }}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#D90429]/40 bg-[#D90429]/10 hover:bg-[#D90429] text-xs font-mono font-bold text-white transition-all cursor-pointer shadow-md shadow-[#D90429]/20"
+              >
+                <Plus size={14} />
+                <span>+ Keranjang</span>
+              </button>
+            )}
             {/* Tombol Reservasi Langsung In-Dashboard (TASK-06) */}
             <button
               type="button"

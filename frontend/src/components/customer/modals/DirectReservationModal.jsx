@@ -27,6 +27,7 @@ export default function DirectReservationModal({
   onSuccess,
   kycStatus,
   onKycGateTrigger,
+  initialDates = null,
 }) {
   const tomorrowStr = useMemo(() => {
     const tomorrow = new Date()
@@ -51,10 +52,10 @@ export default function DirectReservationModal({
     }
 
     return {
-      start: formatYMD(dStart),
-      end: formatYMD(dEnd),
+      start: initialDates?.start || formatYMD(dStart),
+      end: initialDates?.end || formatYMD(dEnd),
     }
-  }, [])
+  }, [initialDates?.start, initialDates?.end])
 
   const [form, setForm] = useState({
     startDate: defaultDates.start,
@@ -63,6 +64,16 @@ export default function DirectReservationModal({
     paymentProof: null,
     notes: '',
   })
+
+  useEffect(() => {
+    if (vehicle) {
+      setForm((prev) => ({
+        ...prev,
+        startDate: initialDates?.start || defaultDates.start,
+        endDate: initialDates?.end || defaultDates.end,
+      }))
+    }
+  }, [vehicle, initialDates?.start, initialDates?.end, defaultDates.start, defaultDates.end])
   const [filePreview, setFilePreview] = useState(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)

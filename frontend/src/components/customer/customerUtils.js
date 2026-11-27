@@ -34,6 +34,18 @@ export const getFleetAvailabilityLabel = (status) => {
   return 'STATUS TIDAK TERSEDIA'
 }
 
+/**
+ * Menyelesaikan status ketersediaan armada secara aman (safe resolver).
+ * Mendukung objek dari REST API backend (status string) maupun fallback mockup (available boolean).
+ */
+export const resolveVehicleStatus = (car) => {
+  if (car?.status) return car.status
+  if (typeof car?.available === 'boolean') {
+    return car.available ? 'available' : 'rented'
+  }
+  return 'available'
+}
+
 export const isRentalReference = (rental) =>
   Boolean(rental && ((rental.id !== null && rental.id !== undefined) || rental.booking_code))
 

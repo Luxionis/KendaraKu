@@ -18,6 +18,7 @@ return [
 
     'allowed_origins' => [
         env('FRONTEND_URL', 'http://localhost:5173'),
+        'https://frontend-c-klp-01.manpits.xyz',
         'http://127.0.0.1:5173',
         'http://localhost:5173',
     ],

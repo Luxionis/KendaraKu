@@ -12,7 +12,7 @@ RUN apk add --no-cache \
     oniguruma-dev \
     sqlite-dev \
     linux-headers \
-    && docker-php-ext-install pdo pdo_mysql pdo_sqlite mbstring bcmath intl opcache
+    && docker-php-ext-install pdo pdo_mysql pdo_sqlite mbstring bcmath intl opcache gd
 
 # Get latest Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer

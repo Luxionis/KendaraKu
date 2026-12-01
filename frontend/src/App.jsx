@@ -39,13 +39,13 @@
  * =============================================================================
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { Link, Route, Routes, useNavigate } from 'react-router-dom'
 import api from './api/axios'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import CustomerDashboard from './pages/CustomerDashboard'
-import AdminDashboard from './pages/AdminDashboard'
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const CustomerDashboard = lazy(() => import('./pages/CustomerDashboard'))
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 
 // Modular Cart Components & User-Scoped Isolation Utilities
 import MultiItemCartDrawer from './components/cart/MultiItemCartDrawer'
@@ -2914,7 +2914,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0B0C0E] text-[#F5F5F7] font-sans selection:bg-[#D90429] selection:text-white">
-      <Routes>
+      <Suspense fallback={<div className="min-h-screen bg-[#0B0C0E] flex items-center justify-center text-[#F5F5F7] text-sm">Memuat halaman...</div>}>
+        <Routes>
         {/* Route Utama: Landing Page & Katalog Lengkap */}
         <Route
           path="/"
@@ -3097,7 +3098,8 @@ export default function App() {
             />
           }
         />
-      </Routes>
+        </Routes>
+      </Suspense>
 
       {/* Toast Feedback Notification (Global di seluruh rute halaman) */}
       {toast && (

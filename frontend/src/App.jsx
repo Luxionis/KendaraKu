@@ -2610,9 +2610,13 @@ export default function App() {
         /* Map setiap vehicle dari API ke shape yang digunakan komponen FE */
         const vehicles = mapApiVehicleData(vehicleRes.data)
         setApiVehicles(vehicles)
-      } catch {
+      } catch (err) {
+        console.error('[API Error] Gagal memuat data awal:', err)
         /* Jika API gagal, aplikasi tetap jalan dengan data FLEET_DATABASE lokal */
-        setApiError('Backend tidak tersedia. Menampilkan data lokal.')
+        const message = err.response
+          ? `Server error (${err.response.status}). Menampilkan data lokal.`
+          : 'Backend tidak tersedia. Menampilkan data lokal.'
+        setApiError(message)
       } finally {
         setIsLoading(false)
       }
@@ -2680,8 +2684,12 @@ export default function App() {
       const mapped = mapApiVehicleData(res.data)
       setApiVehicles(mapped)
       triggerToast('Filter jadwal dibatalkan. Menampilkan seluruh koleksi armada.')
-    } catch {
-      setApiError('Backend tidak tersedia. Menampilkan data lokal.')
+    } catch (err) {
+      console.error('[API Error] Gagal mereset filter jadwal:', err)
+      const message = err.response
+        ? `Server error (${err.response.status}). Menampilkan data lokal.`
+        : 'Backend tidak tersedia. Menampilkan data lokal.'
+      setApiError(message)
     } finally {
       setIsLoading(false)
     }

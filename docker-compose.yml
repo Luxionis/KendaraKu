@@ -96,6 +96,7 @@ services:
       - /app/node_modules
     environment:
       - VITE_API_URL=http://localhost:8000/api
+      - VITE_PROXY_TARGET=http://backend:8000
     depends_on:
       - backend
     networks:

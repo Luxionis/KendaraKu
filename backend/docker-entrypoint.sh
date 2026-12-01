@@ -25,5 +25,15 @@ if [ ! -L /var/www/html/public/storage ]; then
     php artisan storage:link || true
 fi
 
+# Jalankan migrasi database otomatis agar tabel selalu siap
+echo "Running database migrations..."
+php artisan migrate --force || true
+
+# Jalankan seeder awal jika tabel categories masih kosong
+if [ "$(php artisan tinker --execute='echo \App\Models\Category::count();' 2>/dev/null | tail -n 1)" = "0" ]; then
+    echo "Seeding initial database..."
+    php artisan db:seed --force || true
+fi
+
 # Jalankan command utama
 exec "$@"

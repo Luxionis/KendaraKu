@@ -410,29 +410,7 @@ export const FLEET_DATABASE = [
 ]
 
 /* Registri opsi layanan tambahan (Add-ons) yang dapat dipilih di keranjang sewa */
-export const ADDONS_REGISTRY = [
-  {
-    id: 'addon-driver',
-    name: 'Chauffeur VVIP Service',
-    description: 'Pengemudi profesional tersertifikasi protokol privasi dan keselamatan VVIP.',
-    pricePerDay: 350000,
-    applicableCategories: ['hypercar', 'sportscar', 'sedan'],
-  },
-  {
-    id: 'addon-gear',
-    name: 'AGV Pista GP RR & Dainese Gear Set',
-    description: 'Helm balap FIM homologated dan jaket protektor kulit premium.',
-    pricePerDay: 75000,
-    applicableCategories: ['bike'],
-  },
-  {
-    id: 'addon-waiver',
-    name: 'Zero-Deductible Damage Waiver',
-    description: 'Perlindungan komprehensif tanpa potongan klaim untuk bodi, kaca, dan velg.',
-    pricePerDay: 250000,
-    applicableCategories: ['hypercar', 'sportscar', 'sedan', 'bike'],
-  },
-]
+export { ADDONS_REGISTRY } from './components/cart/cartUtils'
 
 /* Registri data tanya jawab FAQ seputar persyaratan & alur sewa KendaraKu */
 export const FAQS_DATA = [
